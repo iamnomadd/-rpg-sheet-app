@@ -14,6 +14,7 @@ import '../../services/rpg_file_service.dart';
 import '../../app/abyss_resource_art.dart';
 import '../../app/abyss_tab_art.dart';
 import '../../app/abyss_attribute_art.dart';
+import '../../app/abyss_skill_art.dart';
 import '../../app/abyss_theme.dart';
 import '../../app/theme.dart';
 import '../../app/condition_presets.dart';

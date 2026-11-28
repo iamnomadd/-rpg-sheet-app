@@ -51,7 +51,8 @@ class _SkillsTab extends StatelessWidget {
   Widget _skillTile(BuildContext context, String skill) {
     final attribute = resolveSkillRoll(system, character, skill);
     return Card(margin: cardSpacingMargin, child: ListTile(
-      leading: const Icon(Icons.psychology),
+      // 1.3.83: ícone ilustrado da perícia (pelo nome).
+      leading: SkillArtIcon(skill, size: 32),
       title: Text(skill),
       subtitle: Text(
         attribute == null ? 'Segure para escolher o atributo' : 'Rola com $attribute',
