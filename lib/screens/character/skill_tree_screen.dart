@@ -325,7 +325,7 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancelar')),
+            OutlinedButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancelar')),
             FilledButton(
               onPressed: () {
                 final trimmed = name.text.trim();
@@ -534,7 +534,7 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
             title: const Text('Remover a habilidade?'),
             content: Text('Remover também a habilidade $linked das Habilidades?'),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Manter')),
+              OutlinedButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Manter')),
               FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Remover')),
             ],
           ),
@@ -582,7 +582,7 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
               ),
           ]),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
+            OutlinedButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
             FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Excluir')),
           ],
         ),
@@ -704,7 +704,7 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
                   ),
                   if (canRaise && rank > 0) ...[
                     const SizedBox(width: 6),
-                    TextButton(
+                    OutlinedButton(
                       onPressed: () {
                         Navigator.pop(sheetContext);
                         _lower(character, node);

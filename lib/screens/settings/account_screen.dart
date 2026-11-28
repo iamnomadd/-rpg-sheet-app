@@ -36,7 +36,7 @@ class _AccountScreenState extends State<AccountScreen> {
       title:const Text('Sair da conta?'),
       content:const Text('Suas fichas locais continuarão neste dispositivo. A sincronização da conta será desconectada até você entrar novamente.'),
       actions:[
-        TextButton(onPressed:()=>Navigator.pop(context,false),child:const Text('Cancelar')),
+        OutlinedButton(onPressed:()=>Navigator.pop(context,false),child:const Text('Cancelar')),
         FilledButton(onPressed:()=>Navigator.pop(context,true),child:const Text('Sair')),
       ],
     ));

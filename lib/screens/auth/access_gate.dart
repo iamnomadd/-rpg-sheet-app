@@ -71,7 +71,7 @@ class _AccessGateState extends State<AccessGate>{
         TextField(controller:controller,autofocus:true,keyboardType:TextInputType.emailAddress,autocorrect:false,decoration:const InputDecoration(labelText:'E-mail',prefixIcon:Icon(Icons.alternate_email))),
       ]),
       actions:[
-        TextButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('Cancelar')),
+        OutlinedButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('Cancelar')),
         FilledButton(onPressed:()=>Navigator.pop(dialogContext,controller.text.trim()),child:const Text('Enviar link')),
       ],
     ));
@@ -130,7 +130,7 @@ class _AccessGateState extends State<AccessGate>{
       const SizedBox(height:18),
       FilledButton.icon(onPressed:_saveNewPassword,icon:const Icon(Icons.check),label:const Text('Salvar senha')),
       const SizedBox(height:6),
-      TextButton(onPressed:()=>setState((){_recovery=null;_error=null;}),child:const Text('Cancelar')),
+      OutlinedButton(onPressed:()=>setState((){_recovery=null;_error=null;}),child:const Text('Cancelar')),
     ]),
   )))));
 

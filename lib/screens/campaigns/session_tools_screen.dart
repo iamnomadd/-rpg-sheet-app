@@ -452,7 +452,7 @@ class SessionToolsScreen extends StatelessWidget {
         content:
             const Text('A rodada voltará para 1. A iniciativa será mantida.'),
         actions: [
-          TextButton(
+          OutlinedButton(
               onPressed: () => Navigator.pop(context, false),
               child: const Text('Cancelar')),
           FilledButton(
@@ -544,7 +544,7 @@ class SessionToolsScreen extends StatelessWidget {
                   ),
                 ),
                 actions: [
-                  TextButton(
+                  OutlinedButton(
                       onPressed: () => Navigator.pop(dialogContext, false),
                       child: const Text('Cancelar')),
                   FilledButton(
@@ -624,7 +624,7 @@ class SessionToolsScreen extends StatelessWidget {
         content: const Text(
             'A iniciativa e o estado de turno serão encerrados. Fichas, recursos e condições serão mantidos.'),
         actions: [
-          TextButton(
+          OutlinedButton(
               onPressed: () => Navigator.pop(context, false),
               child: const Text('Cancelar')),
           FilledButton(
@@ -658,7 +658,7 @@ class SessionToolsScreen extends StatelessWidget {
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(labelText: 'Iniciativa')),
               actions: [
-                TextButton(
+                OutlinedButton(
                     onPressed: () => Navigator.pop(dialogContext),
                     child: const Text('Cancelar')),
                 FilledButton(
@@ -767,7 +767,7 @@ class SessionToolsScreen extends StatelessWidget {
                             const InputDecoration(labelText: 'Iniciativa')),
                   ]),
                   actions: [
-                    TextButton(
+                    OutlinedButton(
                         onPressed: () => Navigator.pop(dialogContext, false),
                         child: const Text('Cancelar')),
                     FilledButton(
@@ -845,7 +845,7 @@ class SessionToolsScreen extends StatelessWidget {
             decoration:
                 const InputDecoration(hintText: 'Ex.: Envenenado — Goblin')),
         actions: [
-          TextButton(
+          OutlinedButton(
               onPressed: () => Navigator.pop(context),
               child: const Text('Cancelar')),
           FilledButton(
@@ -1049,7 +1049,7 @@ class SessionToolsScreen extends StatelessWidget {
                   'Turnos, acontecimentos, lembretes e decisões rápidas...'),
         ),
         actions: [
-          TextButton(
+          OutlinedButton(
               onPressed: () => Navigator.pop(context, false),
               child: const Text('Cancelar')),
           FilledButton(

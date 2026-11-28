@@ -132,9 +132,9 @@ class _ActionsTabState extends State<_ActionsTab> with SingleTickerProviderState
                   ],
                   const SizedBox(height: 20),
                   Row(children: [
-                    TextButton(onPressed: () => setSheetState(selected.clear), child: const Text('Limpar')),
+                    OutlinedButton(onPressed: () => setSheetState(selected.clear), child: const Text('Limpar')),
                     const Spacer(),
-                    TextButton(onPressed: () => Navigator.pop(sheetContext), child: const Text('Cancelar')),
+                    OutlinedButton(onPressed: () => Navigator.pop(sheetContext), child: const Text('Cancelar')),
                     const SizedBox(width: 8),
                     FilledButton(onPressed: () => Navigator.pop(sheetContext, selected), child: const Text('Aplicar')),
                   ]),

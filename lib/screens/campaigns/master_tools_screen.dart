@@ -180,7 +180,7 @@ class MasterToolsScreen extends StatelessWidget {
                     decoration: const InputDecoration(
                         hintText: 'Ex.: Salão do castelo durante o banquete')),
                 actions: [
-                  TextButton(
+                  OutlinedButton(
                       onPressed: () => Navigator.pop(context, false),
                       child: const Text('Cancelar')),
                   FilledButton(
@@ -206,7 +206,7 @@ class MasterToolsScreen extends StatelessWidget {
                     decoration: const InputDecoration(
                         hintText: 'Ex.: Revelar a pista do medalhão')),
                 actions: [
-                  TextButton(
+                  OutlinedButton(
                       onPressed: () => Navigator.pop(context),
                       child: const Text('Cancelar')),
                   FilledButton(
@@ -246,7 +246,7 @@ class MasterToolsScreen extends StatelessWidget {
                     decoration: const InputDecoration(
                         hintText: 'Segredos, planos, pistas e lembretes...')),
                 actions: [
-                  TextButton(
+                  OutlinedButton(
                       onPressed: () => Navigator.pop(context, false),
                       child: const Text('Cancelar')),
                   FilledButton(
@@ -273,7 +273,7 @@ class MasterToolsScreen extends StatelessWidget {
                     decoration: const InputDecoration(
                         hintText: 'O que aconteceu na sessão?')),
                 actions: [
-                  TextButton(
+                  OutlinedButton(
                       onPressed: () => Navigator.pop(context),
                       child: const Text('Cancelar')),
                   FilledButton(
@@ -295,7 +295,7 @@ class MasterToolsScreen extends StatelessWidget {
                 content: const Text(
                     'Os acontecimentos registrados serão removidos.'),
                 actions: [
-                  TextButton(
+                  OutlinedButton(
                       onPressed: () => Navigator.pop(context, false),
                       child: const Text('Cancelar')),
                   FilledButton(

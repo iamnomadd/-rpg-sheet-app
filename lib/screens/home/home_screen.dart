@@ -72,7 +72,7 @@ class HomeScreen extends StatelessWidget {
             ],
           ),
           actions: [
-            TextButton.icon(
+            OutlinedButton.icon(
               onPressed: () {
                 example = true;
                 Navigator.pop(dialogContext);
@@ -80,7 +80,7 @@ class HomeScreen extends StatelessWidget {
               icon: const Icon(Icons.auto_stories_outlined),
               label: const Text('Ficha de exemplo'),
             ),
-            TextButton(
+            OutlinedButton(
               onPressed: () => Navigator.pop(dialogContext),
               child: const Text('Cancelar'),
             ),
@@ -349,7 +349,7 @@ class _CharacterCard extends StatelessWidget {
           'A ficha de ${character.name} será removida deste dispositivo.',
         ),
         actions: [
-          TextButton(
+          OutlinedButton(
             onPressed: () => Navigator.pop(context, false),
             child: const Text('Cancelar'),
           ),

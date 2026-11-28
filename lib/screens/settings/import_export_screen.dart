@@ -120,7 +120,7 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
               ),
             ),
             actions: [
-              TextButton(
+              OutlinedButton(
                 onPressed: () => Navigator.pop(dialogContext, false),
                 child: const Text('Cancelar'),
               ),

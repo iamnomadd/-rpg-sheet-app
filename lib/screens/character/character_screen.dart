@@ -13,6 +13,7 @@ import 'player_turn_banner.dart';
 import '../../services/rpg_file_service.dart';
 import '../../app/abyss_resource_art.dart';
 import '../../app/abyss_tab_art.dart';
+import '../../app/abyss_attribute_art.dart';
 import '../../app/abyss_theme.dart';
 import '../../app/theme.dart';
 import '../../app/condition_presets.dart';
@@ -57,6 +58,9 @@ class _CharacterScreenState extends State<CharacterScreen> {
   final _tabBarController = ScrollController();
   final _tabKeys = <String, GlobalKey>{};
   int? _followedTab;
+  // Destino de um TOQUE na aba (1.3.82): enquanto a animação passa pelas
+  // páginas do meio, a marcação fica fixa no destino e a barra rola uma vez.
+  int? _tapTarget;
   final _resourceDeltas = ResourceDeltaEvents();
 
   @override
@@ -125,7 +129,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+          OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
           FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Salvar')),
         ],
       ),
@@ -182,6 +186,41 @@ class _CharacterScreenState extends State<CharacterScreen> {
     if (mounted) setState(() {});
   }
 
+  /// Toque numa aba: marca o destino na hora e anima até ele. Com "reduzir
+  /// movimento", pula direto (como antes).
+  Future<void> _goToTab(int index, bool reduceMotion) async {
+    final previousTab = tab;
+    setState(() => tab = index);
+    if (reduceMotion) {
+      _tapTarget = null;
+      _tabController.jumpToPage(index);
+      return;
+    }
+    // Tocar noutra aba durante a animação: o destino passa a ser a nova.
+    _tapTarget = index;
+    final distance = (index - previousTab).abs();
+    try {
+      await _tabController.animateToPage(
+        index,
+        duration: Duration(milliseconds: (380 + (distance - 1).clamp(0, 3) * 40).toInt()),
+        curve: Curves.easeInOutCubic,
+      );
+    } catch (_) {
+      // Animação interrompida: sincroniza abaixo.
+    }
+    // Só o último toque sincroniza (um toque mais novo ou o arrasto assumiram).
+    if (!mounted || _tapTarget != index) return;
+    _tapTarget = null;
+    _syncTabWithPage();
+  }
+
+  /// Deixa a aba marcada igual à página realmente atual.
+  void _syncTabWithPage() {
+    if (!mounted || !_tabController.hasClients) return;
+    final page = _tabController.page?.round();
+    if (page != null && page != tab) setState(() => tab = page);
+  }
+
   /// Rola a barra de abas para a aba [id] ficar visível e o mais centralizada
   /// possível (nas pontas, só até o limite). Só a barra rola: a rolagem
   /// vertical da ficha não muda. Com "reduzir movimento", pula direto.
@@ -210,7 +249,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
         title: Text('Editar $name'),
         content: TextField(controller: controller, autofocus: true, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Valor')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+          OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
           FilledButton(onPressed: () => Navigator.pop(context, int.tryParse(controller.text)), child: const Text('Salvar')),
         ],
       ),
@@ -230,7 +269,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
         title: Text(name),
         content: TextField(controller: controller, autofocus: true, textCapitalization: TextCapitalization.sentences, minLines: 5, maxLines: 12, decoration: const InputDecoration(hintText: 'Escreva aqui...')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+          OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
           FilledButton(onPressed: () => Navigator.pop(context, controller.text), child: const Text('Salvar')),
         ],
       ),
@@ -314,7 +353,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
                 IconButton(tooltip: 'Aprovar', icon: const Icon(Icons.check), onPressed: () async { await CloudService.updateLinkStatus(session, '${r['id']}', 'approved'); if (dialogContext.mounted) Navigator.pop(dialogContext); }),
               ]),
             )).toList())),
-        actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Fechar'))],
+        actions: [OutlinedButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Fechar'))],
       ));
     } catch (e) {
       debugPrint('Consultar solicitações falhou: $e');
@@ -452,20 +491,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
                             final index = entry.key, id = entry.value, selected = tab == index;
                             return InkWell(
                               key: _tabKeys.putIfAbsent(id, () => GlobalKey(debugLabel: 'tab-$id')),
-                              onTap: () {
-                                final previousTab = tab;
-                                setState(() => tab = index);
-                                if (reduceMotion) {
-                                  _tabController.jumpToPage(index);
-                                } else {
-                                  final distance = (index - previousTab).abs();
-                                  _tabController.animateToPage(
-                                    index,
-                                    duration: Duration(milliseconds: (380 + (distance - 1).clamp(0, 3) * 40).toInt()),
-                                    curve: Curves.easeInOutCubic,
-                                  );
-                                }
-                              },
+                              onTap: () => _goToTab(index, reduceMotion),
                               child: AbyssTabCell(
                                 selected: selected,
                                 reduceMotion: reduceMotion,
@@ -483,11 +509,24 @@ class _CharacterScreenState extends State<CharacterScreen> {
                 ),
               ),
             ],
-            body: PageView(
+            // O arrasto do usuário manda: se ele pegar as páginas no meio da
+            // animação de um toque, a marcação volta a seguir a página.
+            body: NotificationListener<ScrollStartNotification>(
+              onNotification: (notification) {
+                if (notification.depth == 0 && notification.dragDetails != null && _tapTarget != null) {
+                  _tapTarget = null;
+                  _syncTabWithPage();
+                }
+                return false;
+              },
+              child: PageView(
               controller: _tabController,
               allowImplicitScrolling: true,
-              onPageChanged: (index) { if (mounted) setState(() => tab = index); },
+              // Durante a animação de um toque, as páginas do meio não mudam a
+              // aba marcada (ela já está no destino).
+              onPageChanged: (index) { if (mounted && _tapTarget == null) setState(() => tab = index); },
               children: order.map((id) => RepaintBoundary(child: _tabPage(id, c, system))).toList(),
+            ),
             ),
           );
         },

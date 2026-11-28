@@ -358,7 +358,7 @@ class _SystemsScreenState extends State<SystemsScreen> {
           'O sistema "${system.name}" será removido. Personagens existentes não serão apagados.',
         ),
         actions: [
-          TextButton(
+          OutlinedButton(
             onPressed: () => Navigator.pop(context, false),
             child: const Text('Cancelar'),
           ),

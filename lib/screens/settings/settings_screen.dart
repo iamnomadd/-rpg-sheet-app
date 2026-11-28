@@ -181,7 +181,7 @@ class SettingsScreen extends StatelessWidget {
         title: const Text('Limpar histórico?'),
         content: const Text('As fichas, sistemas e campanhas não serão alterados.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
+          OutlinedButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
           FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Limpar')),
         ],
       ),
@@ -241,7 +241,7 @@ class _ClearAllDialogState extends State<_ClearAllDialog> {
           ]),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
+          OutlinedButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
           FilledButton(onPressed: _ok ? () => Navigator.pop(context, true) : null, child: const Text('Apagar')),
         ],
       );

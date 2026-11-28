@@ -56,6 +56,9 @@ class _AttributesResourcesTab extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
+                        // 1.3.82: ícone ilustrado acima do nome.
+                        AttributeArtIcon(name, size: abyssAttributeIconSize),
+                        const SizedBox(height: 4),
                         Text(
                           name,
                           maxLines: 1,

@@ -39,7 +39,7 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
           ),
         ]),
         actions: [
-          TextButton(
+          OutlinedButton(
               onPressed: () => Navigator.pop(context),
               child: const Text('Cancelar')),
           FilledButton(
@@ -326,7 +326,7 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
         content: Text(
             'A campanha “${campaign.name}” será excluída. As fichas não serão apagadas.'),
         actions: [
-          TextButton(
+          OutlinedButton(
               onPressed: () => Navigator.pop(context, false),
               child: const Text('Cancelar')),
           FilledButton(

@@ -44,7 +44,7 @@ class _InviteManagerScreenState extends State<InviteManagerScreen> {
           items:const [DropdownMenuItem(value:0,child:Text('Sem expiração')),DropdownMenuItem(value:7,child:Text('7 dias')),DropdownMenuItem(value:30,child:Text('30 dias'))],
           onChanged:(v)=>setLocal(()=>days=v??0)),
       ]),
-      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),
+      actions:[OutlinedButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),
         FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Criar convite'))],
     )));
     if(ok!=true||_session==null)return;
@@ -66,7 +66,7 @@ class _InviteManagerScreenState extends State<InviteManagerScreen> {
     if(_session==null)return;
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Revogar convite?'),
       content:Text('O código ${item['code']} deixará de aceitar novos acessos.'),
-      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),
+      actions:[OutlinedButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),
         FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Revogar'))]));
     if(ok==true){await CloudService.revokeInviteAdmin(_session!,item['id'].toString());await _load();}
   }
