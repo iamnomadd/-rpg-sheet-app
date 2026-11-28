@@ -820,7 +820,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
                       decoration: const InputDecoration(labelText: 'Nível')),
                 ])),
                 actions: [
-                  TextButton(
+                  OutlinedButton(
                       onPressed: () => Navigator.pop(d, false),
                       child: const Text('Cancelar')),
                   FilledButton(
@@ -858,7 +858,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
                     keyboardType: TextInputType.number,
                     autofocus: true),
                 actions: [
-                  TextButton(
+                  OutlinedButton(
                       onPressed: () => Navigator.pop(d),
                       child: const Text('Cancelar')),
                   FilledButton(
@@ -974,7 +974,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
             ],
           ),
           actions: [
-            TextButton(
+            OutlinedButton(
               onPressed: () => Navigator.pop(dialogContext, false),
               child: const Text('Cancelar'),
             ),
@@ -1024,7 +1024,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
           decoration: InputDecoration(labelText: label, hintText: 'Ex.: 15'),
         ),
         actions: [
-          TextButton(
+          OutlinedButton(
             onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Cancelar'),
           ),
@@ -1144,7 +1144,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
                                   const InputDecoration(labelText: 'Descrição'))
                         ]),
                         actions: [
-                          TextButton(
+                          OutlinedButton(
                               onPressed: () => Navigator.pop(d, false),
                               child: const Text('Cancelar')),
                           FilledButton(
@@ -1233,7 +1233,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
                                   const InputDecoration(labelText: 'Descrição'))
                         ]),
                         actions: [
-                          TextButton(
+                          OutlinedButton(
                               onPressed: () => Navigator.pop(d, false),
                               child: const Text('Cancelar')),
                           FilledButton(

@@ -189,7 +189,7 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
               ]),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancelar')),
+              OutlinedButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancelar')),
               FilledButton(
                 onPressed: () {
                   final n = name.text.trim();

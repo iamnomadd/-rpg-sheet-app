@@ -1072,6 +1072,9 @@ const abyssCardInset = EdgeInsets.fromLTRB(12, 10, 12, 10);
 
 /// Grade dos atributos: no Abissal a altura da célula acompanha o texto
 /// (escala de fonte) em vez da proporção fixa, para nada ser cortado.
+/// Tamanho do ícone do atributo nos cards da aba Status.
+const abyssAttributeIconSize = 32.0;
+
 SliverGridDelegate abyssAttributeGridDelegate(BuildContext context) {
   final theme = Theme.of(context).textTheme;
   final scaler = MediaQuery.textScalerOf(context);
@@ -1080,7 +1083,8 @@ SliverGridDelegate abyssAttributeGridDelegate(BuildContext context) {
     crossAxisCount: 2,
     crossAxisSpacing: 8,
     mainAxisSpacing: 8,
-    mainAxisExtent: math.max(67.0, 20 + lineHeight(theme.bodyLarge) + lineHeight(theme.headlineSmall) + 4),
+    // 1.3.82: + ícone do atributo (32) e o espaço abaixo dele (4).
+    mainAxisExtent: math.max(67.0 + abyssAttributeIconSize + 4, 20 + abyssAttributeIconSize + 4 + lineHeight(theme.bodyLarge) + lineHeight(theme.headlineSmall) + 4),
   );
 }
 

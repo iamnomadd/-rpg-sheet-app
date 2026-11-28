@@ -242,7 +242,7 @@ class _CustomSpriteSheetState extends State<_CustomSpriteSheet> {
               label: const Text('Imagens separadas'),
             ),
             if (_hasImages)
-              TextButton.icon(
+              OutlinedButton.icon(
                 onPressed: editable ? _remove : null,
                 icon: const Icon(Icons.delete_outline),
                 label: const Text('Remover imagens próprias'),
@@ -366,8 +366,8 @@ class _SheetPreviewDialogState extends State<_SheetPreviewDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
-        TextButton(onPressed: () => Navigator.pop(context, const _PreviewResult({}, separate: true)), child: const Text('Usar imagens separadas')),
+        OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+        OutlinedButton(onPressed: () => Navigator.pop(context, const _PreviewResult({}, separate: true)), child: const Text('Usar imagens separadas')),
         FilledButton(onPressed: images == null ? null : () => Navigator.pop(context, _PreviewResult(images)), child: const Text('Salvar')),
       ],
     );
@@ -422,14 +422,14 @@ class _SeparateImagesDialogState extends State<_SeparateImagesDialog> {
                 subtitle: Text(pose == 'normal' ? 'Obrigatório' : 'Opcional'),
                 trailing: _busyPose == pose
                     ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
-                    : TextButton(onPressed: _busyPose == null ? () => _choose(pose) : null, child: const Text('Escolher')),
+                    : OutlinedButton(onPressed: _busyPose == null ? () => _choose(pose) : null, child: const Text('Escolher')),
               ),
             if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
           ]),
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+        OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
         FilledButton(
           onPressed: _images.containsKey('normal') && _busyPose == null ? () => Navigator.pop(context, Map<String, String>.from(_images)) : null,
           child: const Text('Salvar'),

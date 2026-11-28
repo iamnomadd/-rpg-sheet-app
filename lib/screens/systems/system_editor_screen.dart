@@ -101,7 +101,7 @@ class _SystemEditorScreenState extends State<SystemEditorScreen> {
         title: const Text('Descartar alterações?'),
         content: const Text('As mudanças neste sistema ainda não foram salvas.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Continuar editando')),
+          OutlinedButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Continuar editando')),
           FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Sair sem salvar')),
         ],
       ),
@@ -167,7 +167,7 @@ class _SystemEditorScreenState extends State<SystemEditorScreen> {
                 onSubmitted: (_) => submit(),
               ),
               actions: [
-                TextButton(
+                OutlinedButton(
                   onPressed: () => Navigator.pop(dialogContext),
                   child: const Text('Cancelar'),
                 ),
@@ -237,7 +237,7 @@ class _SystemEditorScreenState extends State<SystemEditorScreen> {
         title: Text('Excluir $type?'),
         content: Text('"$item" será removido da estrutura do sistema. Dados já preenchidos em fichas antigas serão preservados internamente.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
+          OutlinedButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
           FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Excluir')),
         ],
       ),
@@ -333,7 +333,7 @@ class _SystemEditorScreenState extends State<SystemEditorScreen> {
         title: const Text('Aplicar estrutura inicial?'),
         content: const Text('Isso substitui atributos, perícias, recursos e seções que estão no editor. Nada é salvo até você tocar em Salvar sistema.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
+          OutlinedButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
           FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Aplicar')),
         ],
       ),
@@ -551,7 +551,7 @@ class _SystemEditorScreenState extends State<SystemEditorScreen> {
                     decoration: const InputDecoration(labelText: 'Número de faces', hintText: 'Ex.: 20'),
                   ),
                   actions: [
-                    TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+                    OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
                     FilledButton(onPressed: () => Navigator.pop(context, int.tryParse(controller.text)), child: const Text('Adicionar')),
                   ],
                 ),

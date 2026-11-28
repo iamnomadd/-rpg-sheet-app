@@ -255,7 +255,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
                       maxLines: 4)
                 ]),
                 actions: [
-                  TextButton(
+                  OutlinedButton(
                       onPressed: () => Navigator.pop(context, false),
                       child: const Text('Cancelar')),
                   FilledButton(
@@ -293,7 +293,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
                                                 : selected.remove(ch.id))))
                                     .toList())),
                     actions: [
-                      TextButton(
+                      OutlinedButton(
                           onPressed: () => Navigator.pop(context, false),
                           child: const Text('Cancelar')),
                       FilledButton(
@@ -339,7 +339,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
                                             : hidden.add(id)));
                               }).toList())),
                   actions: [
-                    TextButton(
+                    OutlinedButton(
                         onPressed: () => Navigator.pop(context, false),
                         child: const Text('Cancelar')),
                     FilledButton(
@@ -366,7 +366,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
                     autofocus: true,
                     decoration: InputDecoration(labelText: 'Nome do $label')),
                 actions: [
-                  TextButton(
+                  OutlinedButton(
                       onPressed: () => Navigator.pop(context),
                       child: const Text('Cancelar')),
                   FilledButton(
@@ -398,7 +398,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
                             ? 'Segredos, planos, pistas e informações do mestre...'
                             : 'Anotações da sessão, pistas, acontecimentos...')),
                 actions: [
-                  TextButton(
+                  OutlinedButton(
                       onPressed: () => Navigator.pop(context, false),
                       child: const Text('Cancelar')),
                   FilledButton(

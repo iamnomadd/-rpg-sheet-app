@@ -84,7 +84,7 @@ class _MasterScreenState extends State<MasterScreen>
                     decoration: const InputDecoration(labelText: 'Descrição')),
               ]),
               actions: [
-                TextButton(
+                OutlinedButton(
                     onPressed: () => Navigator.pop(context, false),
                     child: const Text('Cancelar')),
                 FilledButton(
@@ -486,7 +486,7 @@ class _MasterScreenState extends State<MasterScreen>
                   decoration: const InputDecoration(
                       labelText: 'Código da ficha', hintText: 'AB12-CD34')),
               actions: [
-                TextButton(
+                OutlinedButton(
                     onPressed: () => Navigator.pop(context),
                     child: const Text('Cancelar')),
                 FilledButton(
@@ -609,7 +609,7 @@ class _MasterScreenState extends State<MasterScreen>
                     maxLines: 2),
               ])),
               actions: [
-                TextButton(
+                OutlinedButton(
                     onPressed: () => Navigator.pop(context, false),
                     child: const Text('Cancelar')),
                 FilledButton(
@@ -743,7 +743,7 @@ class _MasterScreenState extends State<MasterScreen>
                                                 : selected.remove(ch.id))))
                                     .toList())),
                     actions: [
-                      TextButton(
+                      OutlinedButton(
                           onPressed: () => Navigator.pop(context, false),
                           child: const Text('Cancelar')),
                       FilledButton(
@@ -948,7 +948,7 @@ class _MasterScreenState extends State<MasterScreen>
                               setD(() => systemId = v ?? systemId)),
                     ]),
                     actions: [
-                      TextButton(
+                      OutlinedButton(
                           onPressed: () => Navigator.pop(d, false),
                           child: const Text('Cancelar')),
                       FilledButton(
@@ -1339,7 +1339,7 @@ class _MasterScreenState extends State<MasterScreen>
                     private ? 'Notas privadas do Mestre' : 'Notas da campanha'),
                 content: TextField(controller: ctrl, minLines: 6, maxLines: 12),
                 actions: [
-                  TextButton(
+                  OutlinedButton(
                       onPressed: () => Navigator.pop(context, false),
                       child: const Text('Cancelar')),
                   FilledButton(

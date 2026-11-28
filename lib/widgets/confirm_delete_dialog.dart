@@ -14,7 +14,7 @@ Future<bool> confirmDelete(
       title: Text(title),
       content: Text(message),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
+        OutlinedButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
         FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(confirmLabel)),
       ],
     ),

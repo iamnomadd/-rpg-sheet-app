@@ -139,7 +139,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancelar')),
+          OutlinedButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancelar')),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, [email.text, password.text]),
             child: const Text('Entrar e recuperar'),
@@ -182,7 +182,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
                 title: const Text('Substituir o backup da nuvem?'),
                 content: Text('Este aparelho está vazio. Enviar agora vai substituir o backup da nuvem, que tem ${counts.characters} ficha(s) e ${counts.campaigns} campanha(s). Continuar?'),
                 actions: [
-                  TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
+                  OutlinedButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
                   FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Substituir')),
                 ],
               ),
@@ -201,7 +201,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
                 title: const Text('Substituir o backup da nuvem?'),
                 content: Text('Este aparelho foi apagado e depois alterado. Enviar agora vai substituir o backup da nuvem, que tem ${counts.characters} ficha(s) e ${counts.campaigns} campanha(s). Continuar?'),
                 actions: [
-                  TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
+                  OutlinedButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
                   FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Substituir')),
                 ],
               ),
@@ -231,7 +231,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
             title: const Text('Restaurar da nuvem?'),
             content: const Text('Os dados locais de fichas, sistemas, campanhas, rolagens e preferências serão substituídos pelo backup da nuvem.'),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
+              OutlinedButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
               FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Restaurar')),
             ],
           ),
