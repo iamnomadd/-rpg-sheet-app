@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../app/abyss_art_icon.dart';
+import '../../app/abyss_attribute_art.dart';
+import '../../app/abyss_resource_art.dart';
+import '../../app/abyss_tab_art.dart';
+import '../../app/abyss_theme.dart';
 import '../../app/condition_presets.dart';
 import '../../models/campaign.dart';
 import '../../models/character.dart';
@@ -172,14 +177,23 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(children: [
-                      Icon(icon),
+                      // 1.3.84: arte do recurso pelo nome (Vida → res_life);
+                      // sem nome (sem recurso), o ícone de antes.
+                      if (abyssResourceArt(name) case final art?)
+                        AbyssArtIcon(art,
+                            key: ValueKey('npc-resource-art-$name'),
+                            size: abyssArtTitleSize)
+                      else
+                        Icon(icon),
                       const SizedBox(width: 8),
                       Expanded(
                           child: Text(name.isEmpty ? 'Recurso' : name,
                               style: const TextStyle(
                                   fontWeight: FontWeight.w800))),
-                      Text('$value / $max',
-                          style: Theme.of(context).textTheme.titleMedium),
+                      Flexible(
+                          child: Text('$value / $max',
+                              textAlign: TextAlign.end,
+                              style: Theme.of(context).textTheme.titleMedium)),
                     ]),
                     const SizedBox(height: 10),
                     LinearProgressIndicator(
@@ -191,15 +205,20 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
           ),
         );
 
-    Widget sectionTitle(IconData icon, String text, {String? trailing}) =>
+    // 1.3.84: título compacto (Cinzel + filete) com a arte do card, ou sem
+    // ícone quando não há arte que sirva.
+    Widget sectionTitle(String? art, String text, {String? trailing}) =>
         Row(children: [
-          Icon(icon, size: 20),
-          const SizedBox(width: 8),
-          Expanded(
-              child: Text(text,
-                  style: const TextStyle(fontWeight: FontWeight.w800))),
+          if (art != null) ...[
+            AbyssArtIcon(art, size: abyssArtTitleSize),
+            const SizedBox(width: 8),
+          ],
+          Expanded(child: AbyssTabTitle(text, compact: true)),
           if (trailing != null)
-            Text(trailing, style: Theme.of(context).textTheme.labelLarge),
+            Flexible(
+                child: Text(trailing,
+                    textAlign: TextAlign.end,
+                    style: Theme.of(context).textTheme.labelLarge)),
         ]);
 
     final ordered = <String>[];
@@ -229,7 +248,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    sectionTitle(Icons.bolt_outlined, 'Sessão',
+                    sectionTitle(abyssSectionArt('session'), 'Sessão',
                         trailing: 'Nível ${sheet.level}'),
                     const SizedBox(height: 10),
                     Wrap(spacing: 8, runSpacing: 8, children: [
@@ -292,8 +311,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      sectionTitle(
-                          Icons.health_and_safety_outlined, 'Condições',
+                      sectionTitle(null, 'Condições',
                           trailing: '${sheet.conditions.length}'),
                       const SizedBox(height: 10),
                       if (sheet.conditions.isEmpty)
@@ -321,7 +339,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    sectionTitle(Icons.hexagon_outlined, 'Atributos'),
+                    sectionTitle(abyssSectionArt('attributes'), 'Atributos'),
                     const SizedBox(height: 10),
                     if (sheet.attributes.isEmpty)
                       const Text('Nenhum atributo configurado.')
@@ -331,6 +349,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
                         runSpacing: 8,
                         children: sheet.attributes.entries
                             .map((e) => ActionChip(
+                                  avatar: AttributeArtIcon(e.key, size: 20),
                                   label: Text('${e.key}: ${e.value}'),
                                   onPressed: () => _editAttribute(
                                       campaign, npc, sheet, e.key),
@@ -356,7 +375,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      sectionTitle(Icons.flash_on_outlined, 'Ações rápidas'),
+                      sectionTitle(abyssSectionArt('actions'), 'Ações rápidas'),
                       const SizedBox(height: 10),
                       if (quick.isEmpty)
                         const Text('Nenhuma ação cadastrada.')
@@ -394,7 +413,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      sectionTitle(Icons.auto_awesome_outlined, 'Habilidades',
+                      sectionTitle(abyssSectionArt('abilities'), 'Habilidades',
                           trailing: '${sheet.abilities.length}'),
                       const SizedBox(height: 10),
                       if (sheet.abilities.isEmpty)
@@ -429,7 +448,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      sectionTitle(Icons.inventory_2_outlined, 'Inventário',
+                      sectionTitle(abyssSectionArt('inventory'), 'Inventário',
                           trailing: '${sheet.inventory.length} item(ns)'),
                       const SizedBox(height: 10),
                       if (sheet.inventory.isEmpty)
@@ -552,8 +571,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
       ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('Condições ativas',
-              style: Theme.of(context).textTheme.titleMedium),
+          const AbyssTabTitle('Condições ativas'),
           const SizedBox(height: 8),
           if (sheet.conditions.isEmpty)
             const Card(
@@ -596,9 +614,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
     final artSize = actionArtSize(context.watch<AppState>().compactMode);
     return ListView(padding: const EdgeInsets.all(16), children: [
       Row(children: [
-        Expanded(
-            child: Text('Ataques',
-                style: Theme.of(context).textTheme.titleMedium)),
+        const Expanded(child: AbyssTabTitle('Ataques')),
         IconButton(
             onPressed: () => _addAction(campaign, npc, sheet, weapon: true),
             icon: const Icon(Icons.add))
@@ -635,9 +651,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
       }),
       const SizedBox(height: 14),
       Row(children: [
-        Expanded(
-            child: Text('Poderes / Magias',
-                style: Theme.of(context).textTheme.titleMedium)),
+        const Expanded(child: AbyssTabTitle('Poderes / Magias')),
         IconButton(
             onPressed: () => _addAction(campaign, npc, sheet, weapon: false),
             icon: const Icon(Icons.add))
@@ -692,9 +706,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
         padding: const EdgeInsets.all(16),
         children: [
           Row(children: [
-            Expanded(
-                child: Text(title,
-                    style: Theme.of(context).textTheme.titleMedium)),
+            Expanded(child: AbyssTabTitle(title)),
             IconButton(
                 onPressed: () => _addSimpleItem(
                     campaign, npc, sheet, title, items, descriptions),
@@ -739,8 +751,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
     final ctrl =
         TextEditingController(text: sheet.sectionNotes['npcNotes'] ?? '');
     return ListView(padding: const EdgeInsets.all(16), children: [
-      Text('Notas privadas do Mestre',
-          style: Theme.of(context).textTheme.titleMedium),
+      const AbyssTabTitle('Notas privadas do Mestre'),
       const SizedBox(height: 8),
       TextField(
           controller: ctrl,

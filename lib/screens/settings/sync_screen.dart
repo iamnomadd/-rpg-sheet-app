@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../app/abyss_art_icon.dart';
+import '../../app/abyss_theme.dart';
 import '../../services/app_state.dart';
 import '../../services/cloud_service.dart';
 import '../../services/rpg_file_service.dart';
@@ -272,7 +274,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
           const SizedBox(height: 12),
           Card(
             child: ListTile(
-              leading: const Icon(Icons.import_export),
+              leading: AbyssArtIcon(abyssSettingsArt('cfg_import_export')),
               title: const Text('Importar, exportar e backup local'),
               subtitle: const Text('Compartilhe fichas, sistemas e campanhas ou restaure arquivos .rpg.'),
               trailing: const Icon(Icons.chevron_right),
@@ -328,7 +330,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Proteja sua nuvem', style: Theme.of(context).textTheme.titleMedium),
+                    const AbyssTabTitle('Proteja sua nuvem', compact: true),
                     const SizedBox(height: 6),
                     const Text('Opcional. Vincule um e-mail para recuperar suas fichas caso troque de aparelho, remova o PWA ou limpe os dados do navegador.'),
                     const SizedBox(height: 14),
@@ -368,7 +370,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
               onChanged: busy ? null : state.setAutoSync,
               title: const Text('Sincronização automática'),
               subtitle: Text(state.syncStatus),
-              secondary: const Icon(Icons.devices_outlined),
+              secondary: AbyssArtIcon(abyssSettingsArt('cfg_sync')),
             ),
             ExpansionTile(
               tilePadding: EdgeInsets.zero,
@@ -390,7 +392,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Dados deste aparelho', style: Theme.of(context).textTheme.titleMedium),
+                const AbyssTabTitle('Dados deste aparelho', compact: true),
                 const SizedBox(height: 10),
                 Text('${state.characters.length} fichas • ${state.systems.length} sistemas'),
                 Text('${state.campaigns.length} campanhas • ${state.savedRolls.length} rolagens favoritas'),

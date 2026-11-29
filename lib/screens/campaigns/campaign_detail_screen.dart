@@ -88,7 +88,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
             _section(
                 context,
                 'Personagens',
-                Icons.people,
+                null,
                 visibleIds.map((id) {
                   final found = state.characters.where((x) => x.id == id);
                   final name =
@@ -101,7 +101,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
             _section(
                 context,
                 'NPCs',
-                Icons.person_search,
+                null,
                 [
                   ...c.npcs,
                   ...c.npcSheets.map((e) {
@@ -116,7 +116,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
             _section(
                 context,
                 'Locais',
-                Icons.map,
+                'assets/icons/action/item_map.webp',
                 c.locations,
                 masterMode
                     ? () => _textList(context, c, 'Local', c.locations)
@@ -133,7 +133,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
             if (masterMode)
               Card(
                   child: ListTile(
-                leading: const Icon(Icons.dashboard_customize_outlined),
+                leading: const AbyssArtIcon('assets/icons/skills/skill_war.webp'),
                 title: const Text('Painel do Mestre'),
                 subtitle: Text(c.masterScene.isEmpty
                     ? '${c.masterObjectives.length} objetivo(s) • ${c.sessionLog.length} registro(s)'
@@ -147,7 +147,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
             if (masterMode)
               Card(
                   child: ListTile(
-                leading: const Icon(Icons.sports_martial_arts),
+                leading: AbyssArtIcon(abyssSectionArt('session')!),
                 title: const Text('Sessão de RPG'),
                 subtitle: Text(
                     'Rodada ${c.sessionRound} • ${c.initiative.length} na iniciativa • ${c.conditions.length} condições'),
@@ -208,7 +208,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
     }
   }
 
-  Widget _section(BuildContext context, String title, IconData icon,
+  Widget _section(BuildContext context, String title, String? art,
           List<String> values, VoidCallback? add, {bool editable = false}) =>
       Card(
           child: Padding(
@@ -217,11 +217,12 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(children: [
-                      Icon(icon),
-                      const SizedBox(width: 8),
-                      Expanded(
-                          child: Text(title,
-                              style: Theme.of(context).textTheme.titleMedium)),
+                      // 1.3.84: arte quando existe uma que sirva; senão, sem ícone.
+                      if (art != null) ...[
+                        AbyssArtIcon(art, size: abyssArtTitleSize),
+                        const SizedBox(width: 8),
+                      ],
+                      Expanded(child: AbyssTabTitle(title, compact: true)),
                       if (add != null)
                         IconButton(onPressed: add, icon: const Icon(Icons.add))
                     ]),

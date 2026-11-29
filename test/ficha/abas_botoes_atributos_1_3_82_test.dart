@@ -149,7 +149,7 @@ void main() {
       }
       expect(kept, {
         'lib/screens/auth/access_gate.dart': 1, // "Esqueci minha senha" (link)
-        'lib/screens/systems/system_editor_screen.dart': 3, // "Dados padrão", "Limpar" (dados) e "Adicionar" (ações da seção)
+        'lib/screens/systems/system_editor_screen.dart': 1, // "Adicionar" (ações da seção); o card "Dados" saiu na 1.3.84
         'lib/screens/character/character_actions_tab.dart': 1, // "Alterar" ao lado do título "Condições ativas"
         'lib/screens/campaigns/master_tools_screen.dart': 1, // "Limpar registro" (ação solta do card)
         'lib/widgets/save_failed_banner.dart': 1, // "Tentar de novo" (única ação do aviso)

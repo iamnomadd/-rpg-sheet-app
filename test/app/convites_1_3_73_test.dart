@@ -57,7 +57,8 @@ void main() {
       final tile = find.widgetWithText(ListTile, 'Gerenciar convites');
       expect(tile, findsOneWidget);
       expect(find.descendant(of: tile, matching: find.text('Crie, copie e revogue códigos de acesso ao Grimório.')), findsOneWidget);
-      expect(find.descendant(of: tile, matching: find.byIcon(Icons.confirmation_number_outlined)), findsOneWidget);
+      // 1.3.84: o ícone do item virou a arte skill_nobility.
+      expect(find.descendant(of: tile, matching: find.byKey(const ValueKey('abyss-art-assets/icons/skills/skill_nobility.webp'))), findsOneWidget);
       expect(tester.getTopLeft(tile).dy, lessThan(tester.getTopLeft(find.text('Manutenção')).dy));
     });
 

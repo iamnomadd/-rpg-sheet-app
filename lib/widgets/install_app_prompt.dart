@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../app/abyss_art_icon.dart';
 import '../services/web_platform.dart';
 
 /// Texto da instrução de instalação no iPhone/iPad.
@@ -50,7 +51,7 @@ class _InstallAppPromptState extends State<InstallAppPrompt> {
         if (widget.asListTile) {
           return ListTile(
             key: const ValueKey('install-app'),
-            leading: const Icon(Icons.install_mobile_outlined),
+            leading: AbyssArtIcon(abyssSettingsArt('cfg_install')),
             title: const Text('Instalar app'),
             subtitle: const Text('Coloca o Grimório na tela inicial do aparelho.'),
             onTap: _install,
@@ -64,11 +65,11 @@ class _InstallAppPromptState extends State<InstallAppPrompt> {
         );
       case InstallState.ios:
         if (widget.asListTile) {
-          return const ListTile(
-            key: ValueKey('install-app-ios'),
-            leading: Icon(Icons.ios_share),
-            title: Text('Instalar app'),
-            subtitle: Text(iosInstallInstruction),
+          return ListTile(
+            key: const ValueKey('install-app-ios'),
+            leading: AbyssArtIcon(abyssSettingsArt('cfg_install')),
+            title: const Text('Instalar app'),
+            subtitle: const Text(iosInstallInstruction),
           );
         }
         return Text(

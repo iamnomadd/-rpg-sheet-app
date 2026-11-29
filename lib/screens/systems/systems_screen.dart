@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../app/abyss_art_icon.dart';
 import '../../models/rpg_system.dart';
 import '../../services/app_state.dart';
 import '../../services/rpg_file_service.dart';
@@ -273,11 +274,7 @@ class _SystemsScreenState extends State<SystemsScreen> {
               (system) => Card(
                 margin: cardSpacingMargin,
                 child: ListTile(
-                  leading: CircleAvatar(
-                    child: Icon(
-                      system.id == 'generic' ? Icons.public : Icons.auto_awesome,
-                    ),
-                  ),
+                  leading: AbyssArtIcon(abyssSettingsArt('cfg_system'), key: ValueKey('system-art-${system.id}')),
                   title: Text(system.name),
                   subtitle: Text(
                     '${_isBuiltIn(system.id) ? 'Preset oficial do app' : 'Sistema personalizado'}\n'

@@ -263,7 +263,7 @@ class _MasterScreenState extends State<MasterScreen>
             child: ListTile(
                 contentPadding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-                leading: const Icon(Icons.movie_filter_outlined),
+                leading: AbyssArtIcon(abyssSectionArt('general')!),
                 title: const Text('Cena atual'),
                 subtitle: Text(c.masterScene.isEmpty
                     ? 'Nenhuma cena definida.'
@@ -298,11 +298,8 @@ class _MasterScreenState extends State<MasterScreen>
         Expanded(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(c.combatActive ? 'Combate ativo' : 'Painel do Mestre',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w700)),
+          AbyssTabTitle(c.combatActive ? 'Combate ativo' : 'Painel do Mestre',
+              compact: true),
           const SizedBox(height: 2),
           Text(
               _syncBusy
@@ -363,8 +360,7 @@ class _MasterScreenState extends State<MasterScreen>
                 onTap: () => _linkByCode(context, c))),
         if (c.linkedCharacters.isNotEmpty) ...[
           const SizedBox(height: 8),
-          Text('Vínculos remotos',
-              style: Theme.of(context).textTheme.titleMedium),
+          const AbyssTabTitle('Vínculos remotos', compact: true),
           ...c.linkedCharacters.map((x) {
             final snap = Map<String, dynamic>.from(x['snapshot'] as Map? ?? {});
             final resources =
@@ -439,8 +435,7 @@ class _MasterScreenState extends State<MasterScreen>
         ],
         Row(children: [
           Expanded(
-              child: Text('Jogadores locais',
-                  style: Theme.of(context).textTheme.titleMedium)),
+              child: AbyssTabTitle('Jogadores locais', compact: true)),
           IconButton(
               tooltip: 'Selecionar fichas locais',
               onPressed: () => _pickLocalPlayers(context, state, c),
@@ -763,8 +758,7 @@ class _MasterScreenState extends State<MasterScreen>
         Expanded(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('NPCs e Monstros',
-              style: Theme.of(context).textTheme.titleMedium),
+          const AbyssTabTitle('NPCs e Monstros', compact: true),
           const SizedBox(height: 2),
           Text('Fichas controladas pelo Mestre',
               style: Theme.of(context).textTheme.bodySmall)
@@ -1121,11 +1115,9 @@ class _MasterScreenState extends State<MasterScreen>
                             : Icons.pause_circle_outline),
                         const SizedBox(width: 10),
                         Expanded(
-                            child: Text(
-                                c.combatActive
-                                    ? 'Combate ativo'
-                                    : 'Sem combate ativo',
-                                style: Theme.of(context).textTheme.titleLarge)),
+                            child: AbyssTabTitle(c.combatActive
+                                ? 'Combate ativo'
+                                : 'Sem combate ativo')),
                         Text('Rodada ${c.sessionRound}')
                       ]),
                       if (current != null) ...[
@@ -1157,8 +1149,14 @@ class _MasterScreenState extends State<MasterScreen>
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Ordem de iniciativa',
-                            style: Theme.of(context).textTheme.titleMedium),
+                        Row(children: [
+                          AbyssArtIcon(abyssSkillArt('Iniciativa'),
+                              size: abyssArtTitleSize),
+                          const SizedBox(width: 8),
+                          const Expanded(
+                              child: AbyssTabTitle('Ordem de iniciativa',
+                                  compact: true)),
+                        ]),
                         ...ordered.asMap().entries.map((e) {
                           final active = c.combatActive && e.key == ix;
                           final finished = e.value['done'] == true;
@@ -1214,8 +1212,7 @@ class _MasterScreenState extends State<MasterScreen>
       ]),
       if (c.sessionLog.isNotEmpty) ...[
         const SizedBox(height: 16),
-        Text('Histórico recente',
-            style: Theme.of(context).textTheme.titleMedium),
+        const AbyssTabTitle('Histórico recente', compact: true),
         ...c.sessionLog.reversed.take(5).map((e) => ListTile(
             dense: true, leading: const Icon(Icons.history), title: Text(e)))
       ],
@@ -1271,8 +1268,7 @@ class _MasterScreenState extends State<MasterScreen>
                                   Theme.of(sheetContext).textTheme.titleLarge))
                     ]),
                     const SizedBox(height: 16),
-                    Text('Recursos',
-                        style: Theme.of(sheetContext).textTheme.titleMedium),
+                    const AbyssTabTitle('Recursos', compact: true),
                     if (resources.isEmpty)
                       const Padding(
                           padding: EdgeInsets.symmetric(vertical: 8),
@@ -1280,11 +1276,13 @@ class _MasterScreenState extends State<MasterScreen>
                     ...resources.entries.map((r) => ListTile(
                         dense: true,
                         contentPadding: EdgeInsets.zero,
+                        leading: abyssResourceArt(r.key) == null
+                            ? null
+                            : AbyssArtIcon(abyssResourceArt(r.key)!),
                         title: Text(r.key),
                         trailing: Text('${r.value}/${max[r.key] ?? r.value}'))),
                     const SizedBox(height: 8),
-                    Text('Condições',
-                        style: Theme.of(sheetContext).textTheme.titleMedium),
+                    const AbyssTabTitle('Condições', compact: true),
                     if (conditions.isEmpty)
                       const Padding(
                           padding: EdgeInsets.symmetric(vertical: 8),
@@ -1294,7 +1292,11 @@ class _MasterScreenState extends State<MasterScreen>
                           spacing: 8,
                           runSpacing: 8,
                           children: conditions
-                              .map((x) => Chip(label: Text(x)))
+                              .map((x) => Chip(
+                                  avatar: conditionArtFor(x) == null
+                                      ? null
+                                      : ConditionIcon(x),
+                                  label: Text(x)))
                               .toList()),
                   ]),
             )));

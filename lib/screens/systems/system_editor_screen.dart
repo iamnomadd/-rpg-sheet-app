@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../app/abyss_art_icon.dart';
 import '../../app/abyss_theme.dart';
 import '../../models/rpg_system.dart';
 import '../../services/app_state.dart';
@@ -434,9 +435,9 @@ class _SystemEditorScreenState extends State<SystemEditorScreen> {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.account_tree_outlined),
+                      const AbyssArtIcon('assets/icons/sections/section_scene.webp', size: abyssArtTitleSize),
                       const SizedBox(width: 10),
-                      Expanded(child: Text('Estrutura do sistema', style: Theme.of(context).textTheme.titleMedium)),
+                      const Expanded(child: AbyssTabTitle('Estrutura do sistema', compact: true)),
                     ],
                   ),
                   const SizedBox(height: 10),
@@ -494,7 +495,7 @@ class _SystemEditorScreenState extends State<SystemEditorScreen> {
           const SizedBox(height: 10),
           _EditorSection(
             title: 'Atributos',
-            icon: Icons.bar_chart,
+            art: 'assets/icons/sections/section_status.webp',
             description: 'Características principais do personagem.',
             items: attributes,
             onAdd: () => _addTo(attributes, 'Novo atributo', 'Ex.: Força'),
@@ -504,7 +505,7 @@ class _SystemEditorScreenState extends State<SystemEditorScreen> {
           ),
           _EditorSection(
             title: 'Perícias',
-            icon: Icons.psychology,
+            art: 'assets/icons/sections/section_skills.webp',
             description: 'Perícias ou competências que o sistema utiliza.',
             items: skills,
             onAdd: () => _addTo(skills, 'Nova perícia', 'Ex.: Furtividade'),
@@ -516,7 +517,7 @@ class _SystemEditorScreenState extends State<SystemEditorScreen> {
           ),
           _EditorSection(
             title: 'Recursos',
-            icon: Icons.favorite,
+            art: 'assets/icons/resources/res_life.webp',
             description: 'Recursos como Vida, Mana, Sanidade ou Estamina.',
             items: resources,
             onAdd: () => _addTo(resources, 'Novo recurso', 'Ex.: Sanidade'),
@@ -526,45 +527,13 @@ class _SystemEditorScreenState extends State<SystemEditorScreen> {
           ),
           _EditorSection(
             title: 'Seções da ficha',
-            icon: Icons.view_agenda,
+            art: 'assets/icons/sections/section_sections.webp',
             description: 'Áreas personalizadas exibidas na aba Seções.',
             items: sections,
             onAdd: () => _addTo(sections, 'Nova seção', 'Ex.: Magias'),
             onEdit: (i) => _editItem(sections, i, 'Editar seção', 'Nome da seção', _sectionRenames),
             onDelete: (i) => _confirmDelete(sections, i, 'seção'),
             onReorder: (a, b) => _reorder(sections, a, b),
-          ),
-          _DiceEditorSection(
-            dice: dice,
-            onDefaults: () => setState(() => dice = [4, 6, 8, 10, 12, 20, 100]),
-            onClear: () => setState(dice.clear),
-            onAdd: () async {
-              final controller = TextEditingController();
-              final value = await showDialog<int>(
-                context: context,
-                builder: (_) => AlertDialog(
-                  title: const Text('Novo dado'),
-                  content: TextField(textCapitalization: TextCapitalization.sentences, 
-                    controller: controller,
-                    autofocus: true,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Número de faces', hintText: 'Ex.: 20'),
-                  ),
-                  actions: [
-                    OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
-                    FilledButton(onPressed: () => Navigator.pop(context, int.tryParse(controller.text)), child: const Text('Adicionar')),
-                  ],
-                ),
-              );
-              controller.dispose();
-              if (value != null && value >= 2 && value <= 1000 && !dice.contains(value)) {
-                setState(() {
-                  dice.add(value);
-                  dice.sort();
-                });
-              }
-            },
-            onDelete: (i) => setState(() => dice.removeAt(i)),
           ),
           // Árvore de Habilidades (1.3.77): o sistema decide quais funções a
           // árvore mostra. Tudo desligado = árvore como antes da 1.3.76.
@@ -574,8 +543,8 @@ class _SystemEditorScreenState extends State<SystemEditorScreen> {
             clipBehavior: Clip.antiAlias,
             child: ExpansionTile(
               initiallyExpanded: true,
-              leading: const Icon(Icons.account_tree_outlined),
-              title: const Text('Árvore de Habilidades'),
+              leading: const AbyssArtIcon('assets/icons/sections/section_tree.webp', size: abyssArtTitleSize),
+              title: const AbyssTabTitle('Árvore de Habilidades', compact: true),
               subtitle: const Text('Funções extras da árvore. Desligar só esconde; nada é apagado.'),
               childrenPadding: const EdgeInsets.only(bottom: 8),
               children: [
@@ -650,57 +619,11 @@ class _CountChip extends StatelessWidget {
   }
 }
 
-class _DiceEditorSection extends StatelessWidget {
-  final List<int> dice;
-  final VoidCallback onAdd;
-  final VoidCallback onDefaults;
-  final VoidCallback onClear;
-  final ValueChanged<int> onDelete;
-
-  const _DiceEditorSection({required this.dice, required this.onAdd, required this.onDefaults, required this.onClear, required this.onDelete});
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      margin: cardSpacingMargin,
-      child: Padding(
-        padding: abyssCardInset,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            const Icon(Icons.casino),
-            const SizedBox(width: 10),
-            Expanded(child: Text('Dados', style: Theme.of(context).textTheme.titleMedium)),
-            IconButton(onPressed: onAdd, tooltip: 'Adicionar dado', icon: const Icon(Icons.add_circle_outline)),
-          ]),
-          const Text('Defina quais dados aparecem para este sistema na tela de rolagem.'),
-          const SizedBox(height: 8),
-          Wrap(spacing: 8, children: [
-            TextButton.icon(onPressed: onDefaults, icon: const Icon(Icons.restart_alt, size: 18), label: const Text('Dados padrão')),
-            TextButton.icon(onPressed: dice.isEmpty ? null : onClear, icon: const Icon(Icons.clear_all, size: 18), label: const Text('Limpar')),
-          ]),
-          const SizedBox(height: 4),
-          if (dice.isEmpty)
-            const Text('Nenhum dado configurado. Os dados padrão serão usados.')
-          else
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: dice.asMap().entries.map((entry) {
-                return InputChip(
-                  label: Text('d${entry.value}'),
-                  onDeleted: () => onDelete(entry.key),
-                );
-              }).toList(),
-            ),
-        ]),
-      ),
-    );
-  }
-}
-
 class _EditorSection extends StatelessWidget {
   final String title;
-  final IconData icon;
+
+  /// Ilustração do título da seção (1.3.84).
+  final String art;
   final String description;
   final List<String> items;
   final VoidCallback onAdd;
@@ -712,7 +635,7 @@ class _EditorSection extends StatelessWidget {
 
   const _EditorSection({
     required this.title,
-    required this.icon,
+    required this.art,
     required this.description,
     required this.items,
     required this.onAdd,
@@ -730,10 +653,10 @@ class _EditorSection extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: ExpansionTile(
         initiallyExpanded: true,
-        leading: Icon(icon),
+        leading: AbyssArtIcon(art, size: abyssArtTitleSize),
         title: Row(
           children: [
-            Expanded(child: Text(title)),
+            Expanded(child: AbyssTabTitle(title, compact: true)),
             Badge(label: Text('${items.length}')),
           ],
         ),
