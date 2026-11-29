@@ -235,9 +235,9 @@ void main() {
         expect(find.byIcon(old), findsNothing, reason: '$old');
       }
       _expectArt(tester, _art('assets/icons/sections/section_status.webp'), 'assets/icons/sections/section_status.webp', size: 28);
-      // "Condições" não tem arte própria: título sem ícone.
+      // 1.3.85: "Condições" ganhou a arte master_conditions.
       final condRow = find.ancestor(of: find.widgetWithText(AbyssTabTitle, 'Condições'), matching: find.byType(Row)).first;
-      expect(find.descendant(of: condRow, matching: find.byType(AbyssArtIcon)), findsNothing);
+      expect(find.descendant(of: condRow, matching: _art(abyssMasterArt('master_conditions'))), findsOneWidget);
       await _finish(tester);
     });
 
@@ -297,8 +297,9 @@ void main() {
       _expectArt(tester, find.descendant(of: initRow, matching: _art('assets/icons/skills/skill_initiative.webp')), 'assets/icons/skills/skill_initiative.webp', size: 28);
       final resRow = find.ancestor(of: find.widgetWithText(AbyssTabTitle, 'Recursos rápidos'), matching: find.byType(Row)).first;
       _expectArt(tester, find.descendant(of: resRow, matching: _art('assets/icons/resources/res_life.webp')), 'assets/icons/resources/res_life.webp', size: 28);
+      // 1.3.85: "Condições gerais" ganhou a arte master_conditions.
       final condRow = find.ancestor(of: find.widgetWithText(AbyssTabTitle, 'Condições gerais'), matching: find.byType(Row)).first;
-      expect(find.descendant(of: condRow, matching: find.byType(AbyssArtIcon)), findsNothing);
+      expect(find.descendant(of: condRow, matching: _art(abyssMasterArt('master_conditions'))), findsOneWidget);
       for (final old in [Icons.format_list_numbered, Icons.healing]) {
         expect(find.byIcon(old), findsNothing, reason: '$old');
       }

@@ -248,7 +248,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    sectionTitle(abyssSectionArt('session'), 'Sessão',
+                    sectionTitle(abyssMasterArt('master_session'), 'Sessão',
                         trailing: 'Nível ${sheet.level}'),
                     const SizedBox(height: 10),
                     Wrap(spacing: 8, runSpacing: 8, children: [
@@ -311,7 +311,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      sectionTitle(null, 'Condições',
+                      sectionTitle(abyssMasterArt('master_conditions'), 'Condições',
                           trailing: '${sheet.conditions.length}'),
                       const SizedBox(height: 10),
                       if (sheet.conditions.isEmpty)
@@ -571,7 +571,12 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
       ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const AbyssTabTitle('Condições ativas'),
+          Row(children: [
+            AbyssArtIcon(abyssMasterArt('master_conditions'),
+                size: abyssArtTitleSize),
+            const SizedBox(width: 8),
+            const Expanded(child: AbyssTabTitle('Condições ativas')),
+          ]),
           const SizedBox(height: 8),
           if (sheet.conditions.isEmpty)
             const Card(

@@ -9,8 +9,9 @@ String? art(ActionArtKind kind, String name, {String description = '', String ca
 void main() {
   group('descrição: termos comuns de texto de regra não escolhem a arte', () {
     final cases = <(String, String, String, String)>[
-      ('Golpe Furioso', 'Soma 2 ao dano', 'Habilidade', 'spell_magic_generic'),
-      ('Golpe Furioso', 'Ataca somente uma vez', 'Habilidade', 'spell_magic_generic'),
+      // 1.3.85: habilidade que não é Magia tem a técnica como reserva.
+      ('Golpe Furioso', 'Soma 2 ao dano', 'Habilidade', 'ability_technique'),
+      ('Golpe Furioso', 'Ataca somente uma vez', 'Habilidade', 'ability_technique'),
       ('Golpe Furioso', 'Ataca somente uma vez', 'Técnica', 'ability_technique'),
       ('Golpe Furioso', 'Dura um tempo curto', 'Magia', 'spell_magic_generic'),
       ('Golpe Furioso', 'Ignora o peso da armadura', 'Magia', 'spell_magic_generic'),

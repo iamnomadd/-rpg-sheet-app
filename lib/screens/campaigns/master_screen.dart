@@ -108,8 +108,10 @@ class _MasterScreenState extends State<MasterScreen>
         showDragHandle: true,
         builder: (_) => SafeArea(
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const ListTile(
-                  title: Text('Campanhas',
+              ListTile(
+                  leading: AbyssArtIcon(abyssMasterArt('master_campaigns'),
+                      size: abyssArtTitleSize),
+                  title: const Text('Campanhas',
                       style: TextStyle(fontWeight: FontWeight.w700))),
               ...campaigns.map((c) => ListTile(
                   leading: Icon(c.id == _campaignId
@@ -360,7 +362,12 @@ class _MasterScreenState extends State<MasterScreen>
                 onTap: () => _linkByCode(context, c))),
         if (c.linkedCharacters.isNotEmpty) ...[
           const SizedBox(height: 8),
-          const AbyssTabTitle('Vínculos remotos', compact: true),
+          Row(children: [
+            AbyssArtIcon(abyssMasterArt('master_players'), size: abyssArtTitleSize),
+            const SizedBox(width: 8),
+            const Expanded(
+                child: AbyssTabTitle('Vínculos remotos', compact: true)),
+          ]),
           ...c.linkedCharacters.map((x) {
             final snap = Map<String, dynamic>.from(x['snapshot'] as Map? ?? {});
             final resources =
@@ -434,7 +441,9 @@ class _MasterScreenState extends State<MasterScreen>
           })
         ],
         Row(children: [
-          Expanded(
+          AbyssArtIcon(abyssMasterArt('master_players'), size: abyssArtTitleSize),
+          const SizedBox(width: 8),
+          const Expanded(
               child: AbyssTabTitle('Jogadores locais', compact: true)),
           IconButton(
               tooltip: 'Selecionar fichas locais',
@@ -755,6 +764,8 @@ class _MasterScreenState extends State<MasterScreen>
     final total = c.npcSheets.length + c.npcs.length;
     return ListView(padding: const EdgeInsets.all(16), children: [
       Row(children: [
+        AbyssArtIcon(abyssMasterArt('master_npcs'), size: abyssArtTitleSize),
+        const SizedBox(width: 8),
         Expanded(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1282,7 +1293,13 @@ class _MasterScreenState extends State<MasterScreen>
                         title: Text(r.key),
                         trailing: Text('${r.value}/${max[r.key] ?? r.value}'))),
                     const SizedBox(height: 8),
-                    const AbyssTabTitle('Condições', compact: true),
+                    Row(children: [
+                      AbyssArtIcon(abyssMasterArt('master_conditions'),
+                          size: abyssArtTitleSize),
+                      const SizedBox(width: 8),
+                      const Expanded(
+                          child: AbyssTabTitle('Condições', compact: true)),
+                    ]),
                     if (conditions.isEmpty)
                       const Padding(
                           padding: EdgeInsets.symmetric(vertical: 8),

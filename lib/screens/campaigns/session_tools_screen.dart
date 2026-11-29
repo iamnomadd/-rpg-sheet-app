@@ -29,7 +29,8 @@ class SessionToolsScreen extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
-                  const Icon(Icons.repeat),
+                  AbyssArtIcon(abyssMasterArt('master_session'),
+                      size: abyssArtTitleSize),
                   const SizedBox(width: 12),
                   Expanded(
                       child: Column(
@@ -213,6 +214,9 @@ class SessionToolsScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(children: [
+                    AbyssArtIcon(abyssMasterArt('master_conditions'),
+                        size: abyssArtTitleSize),
+                    const SizedBox(width: 8),
                     const Expanded(
                         child: AbyssTabTitle('Condições gerais', compact: true)),
                     IconButton(
