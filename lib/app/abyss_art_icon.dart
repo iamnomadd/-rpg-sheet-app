@@ -7,6 +7,12 @@ const abyssSettingsArtFolder = 'assets/icons/settings/';
 /// Caminho de uma ilustração das Configurações (ex.: 'cfg_sync').
 String abyssSettingsArt(String file) => '$abyssSettingsArtFolder$file.webp';
 
+/// Pasta das 5 ilustrações dos títulos do Mestre (1.3.85).
+const abyssMasterArtFolder = 'assets/icons/master/';
+
+/// Caminho de uma ilustração do Mestre (ex.: 'master_npcs').
+String abyssMasterArt(String file) => '$abyssMasterArtFolder$file.webp';
+
 /// Tamanho da arte nos itens de lista.
 const abyssArtListSize = 32.0;
 

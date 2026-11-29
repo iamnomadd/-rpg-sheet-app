@@ -32,7 +32,20 @@ class ActionArtResolver {
     'item_scroll', 'item_book', 'item_food', 'item_map', 'item_coins', 'item_torch',
   ];
 
-  static String path(String file) => '$folder$file.webp';
+  /// Arquivos de OUTRAS pastas de arte do app que o resolvedor também pode
+  /// devolver (1.3.85). Com '/', o nome leva a subpasta de assets/icons/.
+  static const otherFolderFiles = <String>[
+    'skills/skill_investigation', 'skills/skill_diplomacy', 'skills/skill_deception', 'skills/skill_animal_handling',
+    'skills/skill_reflexes', 'skills/skill_athletics', 'skills/skill_aim', 'skills/skill_intimidation',
+    'skills/skill_stealth', 'skills/skill_war', 'skills/skill_medicine', 'skills/skill_will',
+    'skills/skill_mysticism', 'skills/skill_religion', 'skills/skill_thievery', 'skills/skill_perception',
+    'skills/skill_performance', 'skills/skill_technology', 'skills/skill_gambling', 'skills/skill_generic',
+    'resources/res_fury', 'resources/res_thirst', 'sections/section_inventory',
+  ];
+
+  /// 'skills/skill_aim' → assets/icons/skills/skill_aim.webp; sem '/', a pasta
+  /// das ações como sempre.
+  static String path(String file) => file.contains('/') ? 'assets/icons/$file.webp' : '$folder$file.webp';
 
   /// As 21 categorias de magia, na ordem do antigo detector de ícones
   /// (removido na 1.3.69; 'bras' trocado por 'brasa'/'brasas').
@@ -183,6 +196,111 @@ class ActionArtResolver {
     ('item_tool', ['martelo', 'chave', 'ferramenta', 'picareta', 'alicate', 'tool']),
   ];
 
+  // ---- 1.3.85: tabelas novas, só pelo NOME. Ficam DEPOIS de todas as
+  // checagens de antes (nome e descrição), logo antes do ícone de reserva:
+  // nada que já casava muda de ícone. Dentro de cada tabela, os termos com
+  // espaço vêm antes dos simples.
+
+  /// Magias (kind spell e ability), depois dos elementos e das categorias novas.
+  static const extraSpellTerms = <(String, List<String>)>[
+    ('spell_portal', ['teletransport', 'passo nebuloso']),
+    ('spell_mind', ['imagem espelhada', 'nublar', 'sugest', 'comando', 'perturb']),
+    ('spell_dispel', ['contramag']),
+    ('spell_vision', ['identific', 'aviso', 'marca do cacador']),
+    ('spell_blessing', ['orientac']),
+    ('spell_death', ['matar', 'desintegr', 'decaden', 'definh']),
+    ('spell_shield', ['santuario', 'resistencia a', 'contencao']),
+    ('spell_arcane', ['seta', 'leque cromatico', 'polariz', 'manancial']),
+    ('spell_flight', ['queda']),
+    ('spell_heal', ['cicatriz', 'vitalid']),
+    ('spell_lightning', ['eletro']),
+    ('spell_blood', ['hemo']),
+    ('spell_curse', ['amaldi']),
+    ('spell_enchanted_weapon', ['arma atroz']),
+  ];
+
+  /// Habilidades (kind ability, categoria diferente de 'Magia'): depois das
+  /// magias novas e antes do ícone de reserva.
+  static const abilityExtraTerms = <(String, List<String>)>[
+    ('skills/skill_investigation', ['leitura de pistas', 'pista', 'pesquis', 'investig', 'teoria', 'reconstru']),
+    ('skills/skill_diplomacy', ['entrevist', 'contato']),
+    ('skills/skill_deception', ['labia', 'blefe']),
+    ('skills/skill_animal_handling', ['companheiro animal']),
+    ('skills/skill_reflexes', ['esquiv']),
+    ('skills/skill_athletics', ['corrid', 'escalad']),
+    ('skills/skill_aim', ['tiro', 'tiros', 'disparo', 'flecha marcada', 'dois alvos', 'leque de balas', 'ricochet', 'arremess']),
+    ('skills/skill_intimidation', ['rugido', 'intimid']),
+    ('skills/skill_stealth', ['desaparec', 'plano de fuga']),
+    ('skills/skill_war', ['ordem de ataque', 'duelo', 'tatic']),
+    ('skills/skill_medicine', ['primeiros socorros', 'tratamento', 'salvar vida', 'estimul']),
+    ('skills/skill_will', ['respira', 'concentr']),
+    ('skills/skill_mysticism', ['ritual', 'veu', 'canalizar']),
+    ('skills/skill_religion', ['oracao', 'milagre', 'prece']),
+    ('resources/res_fury', ['furia']),
+  ];
+
+  /// Armas a mais, só pelo NOME (a descrição segue com as regras de antes).
+  static const extraWeaponTerms = <(String, List<String>)>[
+    ('item_sword', ['montante']),
+    ('item_mace', ['mangual', 'estrela da manha']),
+    ('item_spear', ['azagaia', 'dardo', 'glaive', 'arpao']),
+    ('item_axe', ['foice', 'gadanho']),
+    ('item_club', ['nunchaku', 'taco']),
+    ('item_shotgun', ['submetralhadora', 'metralhadora']),
+    ('item_hammer', ['picareta de guerra']),
+    ('item_bow', ['funda']),
+    ('ability_technique', ['soqueira', 'manopla']),
+    ('skills/skill_intimidation', ['chicote']),
+  ];
+
+  /// Itens de "Outro", só pelo NOME. As frases (com espaço) vêm ANTES de
+  /// [itemTerms] ("ferramentas de ladrão" não é ferramenta genérica); os
+  /// termos de uma palavra, DEPOIS de [newItemTerms].
+  static const extraItemTerms = <(String, List<String>)>[
+    ('skills/skill_thievery', ['ferramentas de ladrao', 'kit de ladino', 'cadeado', 'gazua']),
+    ('skills/skill_medicine', ['primeiros socorros', 'kit medico', 'herbalismo', 'bandag']),
+    ('skills/skill_religion', ['simbolo sagrado', 'relicario', 'incenso']),
+    ('spell_arcane', ['foco arcano', 'componentes']),
+    ('skills/skill_deception', ['kit de disfarce', 'disfarce']),
+    ('item_tool', ['pe de cabra']),
+    ('skills/skill_athletics', ['corda', 'gancho']),
+    ('sections/section_inventory', ['mochila', 'bolsa']),
+    ('item_food', ['racoes', 'vinho', 'cerveja', 'hidromel']),
+    ('resources/res_thirst', ['cantil', 'odre']),
+    ('item_potion', ['oleo']),
+    ('spell_bind', ['corrente', 'algema']),
+    ('spell_vision', ['espelho']),
+    ('skills/skill_perception', ['luneta', 'binoculo']),
+    ('skills/skill_investigation', ['lupa']),
+    ('skills/skill_performance', ['alaude', 'instrumento', 'flauta', 'violao', 'lira', 'tambor']),
+    ('skills/skill_technology', ['celular', 'radio', 'notebook', 'computador', 'tablet', 'drone']),
+    ('item_accessory', ['gema', 'pedra preciosa']),
+    ('item_torch', ['vela']),
+    ('skills/skill_gambling', ['baralho', 'cartas']),
+    ('skills/skill_generic', ['dados']),
+  ];
+
+  /// Termos que só casam como PALAVRA INTEIRA ("Tirolesa" não é tiro, "Tacada"
+  /// não é taco, "Velocidade" não é vela, "Fundação" não é funda).
+  static const wholeWordTerms = {'tiro', 'tiros', 'taco', 'vela', 'dados', 'funda', 'lira'};
+
+  static List<(String, List<String>)> _split(List<(String, List<String>)> table, {required bool phrases}) => [
+        for (final (file, terms) in table) (file, [for (final t in terms) if (t.contains(' ') == phrases) t]),
+      ];
+
+  static final _extraSpellPhrases = _split(extraSpellTerms, phrases: true);
+  static final _extraSpellWords = _split(extraSpellTerms, phrases: false);
+  static final _abilityExtraPhrases = _split(abilityExtraTerms, phrases: true);
+  static final _abilityExtraWords = _split(abilityExtraTerms, phrases: false);
+  static final _extraWeaponPhrases = _split(extraWeaponTerms, phrases: true);
+  static final _extraWeaponWords = _split(extraWeaponTerms, phrases: false);
+  static final _extraItemPhrases = _split(extraItemTerms, phrases: true);
+  static final _extraItemWords = _split(extraItemTerms, phrases: false);
+
+  static String? _extraSpell(String name) => _first(_extraSpellPhrases, name) ?? _first(_extraSpellWords, name);
+  static String? _abilityExtra(String name) => _first(_abilityExtraPhrases, name) ?? _first(_abilityExtraWords, name);
+  static String? _extraWeapon(String name) => _first(_extraWeaponPhrases, name) ?? _first(_extraWeaponWords, name);
+
   /// Caminho do asset ou null (o chamador usa o ícone Material de hoje).
   static String? resolve({required ActionArtKind kind, required String name, String description = '', String category = ''}) {
     final file = _resolveFile(kind, _normalize(name), _normalize(description), category);
@@ -194,12 +312,16 @@ class ActionArtResolver {
       case ActionArtKind.spell:
       case ActionArtKind.ability:
         if (category == 'Passiva') return 'ability_passive';
+        // 1.3.85: habilidade que não é Magia usa a técnica como reserva.
+        final abilityNotSpell = kind == ActionArtKind.ability && category != 'Magia';
         return _first(_newSpellPhrases, name) ??
             _first(kind == ActionArtKind.ability ? _abilityTermsForName : _spellTermsForName, name) ??
             _first(newSpellTerms, name) ??
             _first(weakNameTerms, name) ??
             _first(_spellTermsForDescription, description) ??
-            (category == 'Técnica' ? 'ability_technique' : 'spell_magic_generic');
+            _extraSpell(name) ??
+            (abilityNotSpell ? _abilityExtra(name) : null) ??
+            (abilityNotSpell || category == 'Técnica' ? 'ability_technique' : 'spell_magic_generic');
       case ActionArtKind.weapon:
         return _weapon(name, description) ?? 'item_sword';
       case ActionArtKind.item:
@@ -222,14 +344,20 @@ class ActionArtResolver {
     }
   }
 
-  static String? _weapon(String name, String description) => _first(weaponTerms, name) ?? _first(_weaponTermsForDescription, description);
+  static String? _weapon(String name, String description) =>
+      _first(weaponTerms, name) ?? _first(_weaponTermsForDescription, description) ?? _extraWeapon(name);
 
   static String? _otherItem(String text, {required bool isName}) {
     final weapon = _first(isName ? weaponTerms : _weaponTermsForDescription, text);
     if (weapon != null) return weapon;
     if (_has(text, shieldTerms)) return 'spell_shield';
     if (_has(text, armorTerms)) return 'item_armor';
-    return _first(itemTerms, text) ?? (isName ? _first(newItemTerms, text) : null);
+    if (!isName) return _first(itemTerms, text);
+    return _first(_extraItemPhrases, text) ??
+        _first(itemTerms, text) ??
+        _first(newItemTerms, text) ??
+        _extraWeapon(text) ??
+        _first(_extraItemWords, text);
   }
 
   // Nome "com conteúdo" (qualquer palavra-chave de armadura) decide antes da descrição.
@@ -243,12 +371,17 @@ class ActionArtResolver {
     return null;
   }
 
-  /// Casa só no início de palavra (inclusive frases com espaço).
+  /// Casa só no início de palavra (inclusive frases com espaço); os de
+  /// [wholeWordTerms], só como palavra inteira.
   static bool _has(String text, List<String> terms) {
     for (final term in terms) {
+      final whole = wholeWordTerms.contains(term);
       var index = text.indexOf(term);
       while (index >= 0) {
-        if (index == 0 || !_isWordChar(text.codeUnitAt(index - 1))) return true;
+        final end = index + term.length;
+        final startOk = index == 0 || !_isWordChar(text.codeUnitAt(index - 1));
+        final endOk = !whole || end == text.length || !_isWordChar(text.codeUnitAt(end));
+        if (startOk && endOk) return true;
         index = text.indexOf(term, index + 1);
       }
     }

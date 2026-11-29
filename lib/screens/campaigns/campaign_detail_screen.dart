@@ -88,7 +88,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
             _section(
                 context,
                 'Personagens',
-                null,
+                abyssMasterArt('master_players'),
                 visibleIds.map((id) {
                   final found = state.characters.where((x) => x.id == id);
                   final name =
@@ -101,7 +101,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
             _section(
                 context,
                 'NPCs',
-                null,
+                abyssMasterArt('master_npcs'),
                 [
                   ...c.npcs,
                   ...c.npcSheets.map((e) {

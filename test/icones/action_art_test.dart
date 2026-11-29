@@ -60,7 +60,8 @@ void main() {
       expect(art(ActionArtKind.spell, 'Golpe', description: 'Ataca rapidamente', category: 'Magia'), 'spell_magic_generic');
     });
     test('"Braço de ferro" não vira fogo', () {
-      expect(art(ActionArtKind.ability, 'Braço de ferro', category: 'Habilidade'), 'spell_magic_generic');
+      // 1.3.85: habilidade que não é Magia tem a técnica como reserva.
+      expect(art(ActionArtKind.ability, 'Braço de ferro', category: 'Habilidade'), 'ability_technique');
     });
   });
 
@@ -73,8 +74,9 @@ void main() {
     });
     test('sem nada: fallback da categoria', () {
       expect(art(ActionArtKind.spell, 'Truque', category: 'Magia'), 'spell_magic_generic');
-      expect(art(ActionArtKind.ability, 'Truque', category: 'Habilidade'), 'spell_magic_generic');
-      expect(art(ActionArtKind.ability, 'Truque', category: 'Outro'), 'spell_magic_generic');
+      // 1.3.85: habilidade que não é Magia tem a técnica como reserva.
+      expect(art(ActionArtKind.ability, 'Truque', category: 'Habilidade'), 'ability_technique');
+      expect(art(ActionArtKind.ability, 'Truque', category: 'Outro'), 'ability_technique');
       expect(art(ActionArtKind.ability, 'Golpe giratório', category: 'Técnica'), 'ability_technique');
       expect(art(ActionArtKind.ability, 'Rajada de Fogo', category: 'Técnica'), 'spell_fire', reason: 'Técnica ainda detecta por palavra');
     });
