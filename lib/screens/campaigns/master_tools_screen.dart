@@ -20,7 +20,7 @@ class MasterToolsScreen extends StatelessWidget {
           children: spacedCards([
             Card(
                 child: ListTile(
-              leading: const Icon(Icons.movie_filter_outlined),
+              leading: AbyssArtIcon(abyssSectionArt('general')!),
               title: const Text('Cena atual'),
               subtitle: Text(c.masterScene.isEmpty
                   ? 'Nenhuma cena definida.'
@@ -38,10 +38,8 @@ class MasterToolsScreen extends StatelessWidget {
                             const Icon(Icons.flag_outlined),
                             const SizedBox(width: 8),
                             Expanded(
-                                child: Text('Objetivos do mestre',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium)),
+                                child: AbyssTabTitle('Objetivos do mestre',
+                                    compact: true)),
                             IconButton(
                                 onPressed: () => _addObjective(context, c),
                                 icon: const Icon(Icons.add))
@@ -102,7 +100,7 @@ class MasterToolsScreen extends StatelessWidget {
             )),
             Card(
                 child: ExpansionTile(
-              leading: const Icon(Icons.map_outlined),
+              leading: const AbyssArtIcon('assets/icons/action/item_map.webp'),
               title: Text('Locais (${c.locations.length})'),
               children: c.locations.isEmpty
                   ? [const ListTile(title: Text('Nenhum local cadastrado.'))]
@@ -136,10 +134,8 @@ class MasterToolsScreen extends StatelessWidget {
                             const Icon(Icons.history_edu_outlined),
                             const SizedBox(width: 8),
                             Expanded(
-                                child: Text('Registro da sessão',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium)),
+                                child: AbyssTabTitle('Registro da sessão',
+                                    compact: true)),
                             IconButton(
                                 onPressed: () => _addLog(context, c),
                                 icon: const Icon(Icons.add))

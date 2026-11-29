@@ -1104,14 +1104,19 @@ const abyssTitleFontFamily = 'Cinzel';
 /// embaixo (o mesmo detalhe da barra de baixo do app). O filete acompanha a
 /// largura do texto (ou a largura disponível, a menor); com texto grande, o
 /// título quebra linha em vez de estourar.
+///
+/// [compact] (1.3.84): para títulos dentro de cards e listas — tamanho e cor
+/// do titleMedium e um filete mais fino (losango menor).
 class AbyssTabTitle extends StatelessWidget {
   final String text;
+  final bool compact;
 
-  const AbyssTabTitle(this.text, {super.key});
+  const AbyssTabTitle(this.text, {super.key, this.compact = false});
 
   @override
   Widget build(BuildContext context) {
-    final base = Theme.of(context).textTheme.titleLarge;
+    final textTheme = Theme.of(context).textTheme;
+    final base = compact ? textTheme.titleMedium : textTheme.titleLarge;
     final style = (base ?? const TextStyle()).copyWith(fontFamily: abyssTitleFontFamily, fontWeight: FontWeight.w700);
     final palette = AbyssPalette.of(context);
     return Align(
@@ -1123,11 +1128,11 @@ class AbyssTabTitle extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(text, style: style),
-            const SizedBox(height: 4),
+            SizedBox(height: compact ? 3 : 4),
             SizedBox(
               key: const ValueKey('abyss-tab-title-ornament'),
-              height: 9,
-              child: CustomPaint(painter: AbyssTitleOrnamentPainter(color: palette.gold)),
+              height: compact ? 7 : 9,
+              child: CustomPaint(painter: AbyssTitleOrnamentPainter(color: palette.gold, compact: compact)),
             ),
           ],
         ),
@@ -1140,26 +1145,31 @@ class AbyssTabTitle extends StatelessWidget {
 class AbyssTitleOrnamentPainter extends CustomPainter {
   final Color color;
 
-  const AbyssTitleOrnamentPainter({required this.color});
+  /// Versão fina (títulos compactos): linha mais leve e losango menor.
+  final bool compact;
+
+  const AbyssTitleOrnamentPainter({required this.color, this.compact = false});
 
   @override
   void paint(Canvas canvas, Size size) {
     final y = size.height / 2;
     canvas.drawLine(Offset(0, y), Offset(size.width, y), Paint()
-      ..color = color.withValues(alpha: .8)
-      ..strokeWidth = 1);
+      ..color = color.withValues(alpha: compact ? .6 : .8)
+      ..strokeWidth = compact ? .75 : 1);
     final cx = size.width / 2;
+    final w = compact ? 3.5 : 5.0;
+    final h = compact ? 3.0 : 4.0;
     canvas.drawPath(
       Path()
-        ..moveTo(cx - 5, y)
-        ..lineTo(cx, y - 4)
-        ..lineTo(cx + 5, y)
-        ..lineTo(cx, y + 4)
+        ..moveTo(cx - w, y)
+        ..lineTo(cx, y - h)
+        ..lineTo(cx + w, y)
+        ..lineTo(cx, y + h)
         ..close(),
       Paint()..color = color,
     );
   }
 
   @override
-  bool shouldRepaint(covariant AbyssTitleOrnamentPainter oldDelegate) => oldDelegate.color != color;
+  bool shouldRepaint(covariant AbyssTitleOrnamentPainter oldDelegate) => oldDelegate.color != color || oldDelegate.compact != compact;
 }

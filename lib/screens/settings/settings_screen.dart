@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../app/abyss_art_icon.dart';
+import '../../app/abyss_theme.dart';
 import '../../app/theme.dart';
 import '../../services/app_state.dart';
 import 'theme_screen.dart';
@@ -23,7 +25,7 @@ class SettingsScreen extends StatelessWidget {
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text('Conta', style: Theme.of(context).textTheme.titleMedium),
+            const AbyssTabTitle('Conta', compact: true),
             const SizedBox(height: 8),
             Card(
               child: FutureBuilder<CloudSession?>(
@@ -31,7 +33,7 @@ class SettingsScreen extends StatelessWidget {
                 builder:(context,snap){
                   final session=snap.data;
                   return ListTile(
-                    leading:const Icon(Icons.account_circle_outlined),
+                    leading:AbyssArtIcon(abyssSettingsArt('cfg_account')),
                     title:Text(session?.isAnonymous==false?'Minha conta':'Conta e acesso'),
                     subtitle:Text(session?.email.isNotEmpty==true?session!.email:'Gerencie sua sessão e sincronização.'),
                     trailing:const Icon(Icons.chevron_right),
@@ -41,13 +43,13 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            Text('Aparência', style: Theme.of(context).textTheme.titleMedium),
+            const AbyssTabTitle('Aparência', compact: true),
             const SizedBox(height: 8),
             Card(
               child: Column(
                 children: [
                   ListTile(
-                    leading: const Icon(Icons.palette_outlined),
+                    leading: AbyssArtIcon(abyssSettingsArt('cfg_theme')),
                     title: const Text('Aparência e temas'),
                     subtitle: Text('Escolha entre ${appThemes.length} estilos visuais para o Grimório.'),
                     trailing: const Icon(Icons.chevron_right),
@@ -55,7 +57,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   const Divider(height: 1),
                   SwitchListTile(
-                    secondary: const Icon(Icons.text_fields),
+                    secondary: AbyssArtIcon(abyssSettingsArt('cfg_text')),
                     title: const Text('Texto maior'),
                     subtitle: const Text('Aumenta os textos do aplicativo para facilitar a leitura.'),
                     value: state.largeText,
@@ -63,7 +65,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   const Divider(height: 1),
                   SwitchListTile(
-                    secondary: const Icon(Icons.density_small),
+                    secondary: AbyssArtIcon(abyssSettingsArt('cfg_density')),
                     title: const Text('Modo compacto'),
                     subtitle: const Text('Usa uma densidade ainda menor para mostrar mais conteúdo na tela.'),
                     value: state.compactMode,
@@ -71,7 +73,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   const Divider(height: 1),
                   SwitchListTile(
-                    secondary: const Icon(Icons.motion_photos_off_outlined),
+                    secondary: AbyssArtIcon(abyssSettingsArt('cfg_motion')),
                     title: const Text('Reduzir animações'),
                     subtitle: const Text('Desativa movimentos decorativos do personagem 2D.'),
                     value: state.reduceAnimations,
@@ -81,11 +83,11 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            Text('Mestre', style: Theme.of(context).textTheme.titleMedium),
+            const AbyssTabTitle('Mestre', compact: true),
             const SizedBox(height: 8),
             Card(
               child: SwitchListTile(
-                secondary: const Icon(Icons.workspace_premium_outlined),
+                secondary: const AbyssArtIcon('assets/icons/skills/skill_war.webp'),
                 title: const Text('Ativar ferramentas de Mestre'),
                 subtitle: const Text('Exibe a área Mestre na navegação. Você pode jogar e mestrar no mesmo aparelho.'),
                 value: state.masterToolsEnabled,
@@ -103,10 +105,10 @@ class SettingsScreen extends StatelessWidget {
                   builder:(context,adminSnap){
                     if(adminSnap.data!=true) return const SizedBox.shrink();
                     return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                      Text('Administração',style:Theme.of(context).textTheme.titleMedium),
+                      const AbyssTabTitle('Administração', compact: true),
                       const SizedBox(height:8),
                       Card(child:ListTile(
-                        leading:const Icon(Icons.confirmation_number_outlined),
+                        leading:const AbyssArtIcon('assets/icons/skills/skill_nobility.webp'),
                         title:const Text('Gerenciar convites'),
                         subtitle:const Text('Crie, copie e revogue códigos de acesso ao Grimório.'),
                         trailing:const Icon(Icons.chevron_right),
@@ -118,23 +120,19 @@ class SettingsScreen extends StatelessWidget {
                 );
               },
             ),
-            Text('Manutenção', style: Theme.of(context).textTheme.titleMedium),
+            const AbyssTabTitle('Manutenção', compact: true),
             const SizedBox(height: 8),
             Card(
               child: Column(
                 children: [
                   ListTile(
-                    leading: const Icon(Icons.storage_outlined),
+                    leading: AbyssArtIcon(abyssSettingsArt('cfg_storage')),
                     title: const Text('Resumo dos dados locais'),
                     subtitle: Text('${state.characters.length} fichas • ${state.systems.length} sistemas • ${state.campaigns.length} campanhas • ${state.diceHistory.length} rolagens'),
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    leading: Icon(
-                      state.dataIntegrityIssues.isEmpty
-                          ? Icons.verified_outlined
-                          : Icons.warning_amber_rounded,
-                    ),
+                    leading: const AbyssArtIcon('assets/icons/skills/skill_investigation.webp'),
                     title: const Text('Verificação de integridade'),
                     subtitle: Text(
                       state.dataIntegrityIssues.isEmpty
@@ -149,7 +147,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    leading: const Icon(Icons.history_toggle_off),
+                    leading: const AbyssArtIcon('assets/icons/skills/skill_generic.webp'),
                     title: const Text('Limpar histórico de dados'),
                     subtitle: const Text('Remove somente o histórico de rolagens.'),
                     onTap: state.diceHistory.isEmpty ? null : () => _clearDice(context),
@@ -162,7 +160,7 @@ class SettingsScreen extends StatelessWidget {
             const SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: () => _clear(context),
-              icon: const Icon(Icons.delete_forever),
+              icon: AbyssArtIcon(abyssSettingsArt('cfg_delete_data'), size: 24),
               label: const Text('Apagar todos os dados locais'),
             ),
             const SizedBox(height: 20),

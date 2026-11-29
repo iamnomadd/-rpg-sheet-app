@@ -68,16 +68,19 @@ class SessionToolsScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(children: [
-                    const Icon(Icons.format_list_numbered),
+                    AbyssArtIcon(abyssSkillArt('Iniciativa'),
+                        size: abyssArtTitleSize),
                     const SizedBox(width: 8),
-                    Expanded(
-                        child: Text('Iniciativa',
-                            style: Theme.of(context).textTheme.titleMedium)),
+                    const Expanded(
+                        child: AbyssTabTitle('Iniciativa', compact: true)),
+                    // Flexible: com texto grande o rótulo quebra em vez de estourar.
                     if (!campaign.combatActive)
-                      FilledButton.tonalIcon(
-                        onPressed: () => _rollInitiative(context, campaign),
-                        icon: const Icon(Icons.casino_outlined),
-                        label: const Text('Rolar iniciativa'),
+                      Flexible(
+                        child: FilledButton.tonalIcon(
+                          onPressed: () => _rollInitiative(context, campaign),
+                          icon: const Icon(Icons.casino_outlined),
+                          label: const Text('Rolar iniciativa'),
+                        ),
                       ),
                   ]),
                   if (participants.isEmpty)
@@ -210,11 +213,8 @@ class SessionToolsScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(children: [
-                    const Icon(Icons.healing),
-                    const SizedBox(width: 8),
-                    Expanded(
-                        child: Text('Condições gerais',
-                            style: Theme.of(context).textTheme.titleMedium)),
+                    const Expanded(
+                        child: AbyssTabTitle('Condições gerais', compact: true)),
                     IconButton(
                         onPressed: () => _addCondition(context, campaign),
                         icon: const Icon(Icons.add)),
@@ -286,11 +286,10 @@ class SessionToolsScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(children: [
-              const Icon(Icons.favorite_outline),
+              AbyssArtIcon(abyssResourceArt('Vida')!, size: abyssArtTitleSize),
               const SizedBox(width: 8),
-              Expanded(
-                  child: Text('Recursos rápidos',
-                      style: Theme.of(context).textTheme.titleMedium)),
+              const Expanded(
+                  child: AbyssTabTitle('Recursos rápidos', compact: true)),
             ]),
             if (chars.isEmpty)
               const Padding(
@@ -303,6 +302,9 @@ class SessionToolsScreen extends StatelessWidget {
                     final max = character.resourceMaxValues[resource] ?? 0;
                     return ListTile(
                       dense: true,
+                      leading: abyssResourceArt(resource) == null
+                          ? null
+                          : AbyssArtIcon(abyssResourceArt(resource)!),
                       title: Text(resource),
                       subtitle: Text(max > 0 ? '$current / $max' : '$current'),
                       trailing: Wrap(spacing: 4, children: [

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../app/abyss_art_icon.dart';
+import '../../app/abyss_theme.dart';
 import '../../services/cloud_service.dart';
 import 'sync_screen.dart';
 
@@ -76,10 +78,10 @@ class _AccountScreenState extends State<AccountScreen> {
               ]),
             )),
             const SizedBox(height:16),
-            Text('Dados e sincronização',style:Theme.of(context).textTheme.titleMedium),
+            const AbyssTabTitle('Dados e sincronização', compact: true),
             const SizedBox(height:8),
             Card(child:ListTile(
-              leading:const Icon(Icons.cloud_sync_outlined),
+              leading:AbyssArtIcon(abyssSettingsArt('cfg_sync')),
               title:const Text('Backup, importação e nuvem'),
               subtitle:const Text('Exporte, importe, restaure backups e sincronize seus dados com a nuvem.'),
               trailing:const Icon(Icons.chevron_right),
@@ -87,7 +89,7 @@ class _AccountScreenState extends State<AccountScreen> {
             )),
             const SizedBox(height:16),
             if(_session!=null)...[
-              Text('Sincronização',style:Theme.of(context).textTheme.titleMedium),
+              const AbyssTabTitle('Sincronização', compact: true),
               const SizedBox(height:8),
               Card(child:Column(children:[
                 ListTile(

@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../services/web_platform.dart';
+import '../../app/abyss_art_icon.dart';
+import '../../app/abyss_theme.dart';
 import '../../widgets/install_app_prompt.dart';
 
 /// Endereço do próprio site (sem domínio fixo no código); vazio fora do Web.
@@ -42,12 +44,12 @@ class ShareWithFriendSection extends StatelessWidget {
       key: const ValueKey('share-with-friend'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Compartilhar com um amigo', style: Theme.of(context).textTheme.titleMedium),
+        const AbyssTabTitle('Compartilhar com um amigo', compact: true),
         const SizedBox(height: 8),
         Card(
           child: Column(children: [
             ListTile(
-              leading: const Icon(Icons.share_outlined),
+              leading: AbyssArtIcon(abyssSettingsArt('cfg_share_friend')),
               title: const Text('Compartilhar com um amigo'),
               subtitle: const Text('Envia o endereço do Grimório para alguém instalar.'),
               trailing: const Icon(Icons.chevron_right),

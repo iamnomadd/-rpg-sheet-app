@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../app/abyss_art_icon.dart';
+import '../../app/abyss_theme.dart';
 import '../../models/campaign.dart';
 import '../../models/character.dart';
 import '../../models/rpg_system.dart';
@@ -210,7 +212,7 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
             label: const Text('Restaurar backup seletivamente'),
           ),
           const SizedBox(height: 24),
-          Text('Exportar backup', style: Theme.of(context).textTheme.titleMedium),
+          const AbyssTabTitle('Exportar backup', compact: true),
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: busy ? null : () => _run(() => RpgFileService.exportBackup(state)),
@@ -218,12 +220,12 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
             label: const Text('Criar backup completo'),
           ),
           const SizedBox(height: 24),
-          Text('Exportar sistemas', style: Theme.of(context).textTheme.titleMedium),
+          const AbyssTabTitle('Exportar sistemas', compact: true),
           const SizedBox(height: 8),
           ...state.systems.map(
             (system) => Card(
               child: ListTile(
-                leading: const Icon(Icons.auto_awesome),
+                leading: AbyssArtIcon(abyssSettingsArt('cfg_system')),
                 title: Text(system.name),
                 subtitle: Text('${system.attributes.length} atributos • ${system.skills.length} perícias'),
                 trailing: IconButton(
@@ -235,7 +237,7 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
             ),
           ),
           const SizedBox(height: 24),
-          Text('Exportar fichas', style: Theme.of(context).textTheme.titleMedium),
+          const AbyssTabTitle('Exportar fichas', compact: true),
           const SizedBox(height: 8),
           if (state.characters.isEmpty)
             const Text('Nenhuma ficha criada.')
@@ -255,7 +257,7 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
               ),
             ),
           const SizedBox(height: 24),
-          Text('Compartilhar campanhas', style: Theme.of(context).textTheme.titleMedium),
+          const AbyssTabTitle('Compartilhar campanhas', compact: true),
           const SizedBox(height: 8),
           if (state.campaigns.isEmpty)
             const Text('Nenhuma campanha criada.')

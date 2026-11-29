@@ -79,13 +79,7 @@ class _AttributesResourcesTab extends StatelessWidget {
             },
           ),
         const SizedBox(height: 24),
-        Row(
-          children: [
-            Icon(themedIcon(themeId, 'resources')),
-            const SizedBox(width: 8),
-            Text('Recursos', style: Theme.of(context).textTheme.titleLarge),
-          ],
-        ),
+        const AbyssTabTitle('Recursos'),
         const SizedBox(height: 10),
         if (system.resources.isEmpty)
           const Text('Este sistema não possui recursos configurados.'),
