@@ -96,13 +96,24 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
           controller: _tabs,
           isScrollable: true,
           tabAlignment: TabAlignment.start,
-          tabs: const [
-            Tab(icon: Icon(Icons.dashboard_outlined), text: 'Resumo'),
-            Tab(icon: Icon(Icons.favorite_outline), text: 'Status'),
-            Tab(icon: Icon(Icons.sports_martial_arts_outlined), text: 'Ações'),
-            Tab(icon: Icon(Icons.auto_awesome_outlined), text: 'Habilidades'),
-            Tab(icon: Icon(Icons.inventory_2_outlined), text: 'Inventário'),
-            Tab(icon: Icon(Icons.notes_outlined), text: 'Notas'),
+          // 1.3.86: as mesmas ilustrações das abas da ficha do jogador.
+          tabs: [
+            for (final (i, (label, role, icon)) in <(String, String, IconData)>[
+              ('Resumo', 'general', Icons.dashboard_outlined),
+              ('Status', 'attributesResources', Icons.favorite_outline),
+              ('Ações', 'actions', Icons.sports_martial_arts_outlined),
+              ('Habilidades', 'abilities', Icons.auto_awesome_outlined),
+              ('Inventário', 'inventory', Icons.inventory_2_outlined),
+              ('Notas', 'sections', Icons.notes_outlined),
+            ].indexed)
+              Tab(
+                  icon: AbyssTabBarArt(
+                      controller: _tabs,
+                      index: i,
+                      path: abyssTabArt(role)!,
+                      id: role,
+                      fallbackIcon: icon),
+                  text: label),
           ],
         ),
       ),

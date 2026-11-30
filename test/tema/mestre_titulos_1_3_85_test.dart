@@ -110,26 +110,25 @@ void main() {
     await _finish(tester);
   });
 
-  testWidgets('painel do Mestre: Jogadores locais e Vínculos remotos → master_players; NPCs e Monstros → master_npcs', (tester) async {
-    final state = await _pump(tester, () => const MasterScreen());
-    state.campaigns.single.linkedCharacters.add({'status': 'approved', 'shareCode': 'X', 'snapshot': {'id': 'r1', 'name': 'Remota'}});
-    // Aba Jogadores.
+  // 1.3.86: no painel do Mestre a arte foi para as abas; "Jogadores locais" e
+  // "NPCs e Monstros" ficaram só com o título (ver mestre_abas_1_3_86_test).
+  testWidgets('painel do Mestre: Jogadores locais e NPCs e Monstros continuam com o título compacto', (tester) async {
+    await _pump(tester, () => const MasterScreen());
     await tester.tap(find.descendant(of: find.byType(TabBar), matching: find.text('Jogadores')));
     await _settle(tester);
-    _expectTitleArt(tester, 'Jogadores locais', 'master_players');
-    // Aba NPCs.
+    expect(find.widgetWithText(AbyssTabTitle, 'Jogadores locais'), findsOneWidget);
     await tester.tap(find.descendant(of: find.byType(TabBar), matching: find.text('NPCs')));
     await _settle(tester);
-    _expectTitleArt(tester, 'NPCs e Monstros', 'master_npcs');
+    expect(find.widgetWithText(AbyssTabTitle, 'NPCs e Monstros'), findsOneWidget);
     await _finish(tester);
   });
 
-  test('código: os outros títulos com papel de Campanhas, jogadores e condições usam a arte certa', () {
+  test('código: os outros títulos com papel de Campanhas e condições usam a arte certa', () {
     final master = File('lib/screens/campaigns/master_screen.dart').readAsStringSync();
     // Folha de troca de campanha ("Campanhas").
     expect(master, contains("leading: AbyssArtIcon(abyssMasterArt('master_campaigns'),"));
-    // "Vínculos remotos" e "Condições" (folha do participante).
-    expect(RegExp(r"abyssMasterArt\('master_players'\)").allMatches(master), hasLength(2));
+    // "Condições" (folha do participante). 1.3.86: master_players só na aba.
+    expect(master, isNot(contains("AbyssArtIcon(abyssMasterArt('master_players')")));
     expect(master, contains("AbyssArtIcon(abyssMasterArt('master_conditions'),"));
   });
 
