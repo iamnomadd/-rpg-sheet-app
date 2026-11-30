@@ -80,9 +80,47 @@ class RpgSystem {
   bool treeExclusive;
   bool treeAbilityLink;
 
+  /// Modo dos atributos (1.3.90): 'value' (padrão, como sempre) ou 'dice'
+  /// (os pontos do atributo viram dados; rola e fica com o maior).
+  String attributeMode;
+
+  /// Dado do modo 'dice': 6, 8, 10, 12 ou 20 (padrão 12).
+  int attributeDie;
+
+  /// Máximo de pontos por atributo no modo 'dice' (1 a 10, padrão 4).
+  int attributeMaxPoints;
+
+  /// Último número da faixa de Falha e da faixa "Com problema". O crítico é a
+  /// face máxima; o sucesso vai de [attributePartialMax] + 1 até face − 1.
+  int attributeFailMax;
+  int attributePartialMax;
+
+  /// Pontos para distribuir entre os atributos; 0 = livre (padrão).
+  int attributePointsTotal;
+
   /// Última alteração feita pelo usuário (ISO 8601 UTC), usada para juntar a
   /// sincronização por item. Dados antigos: null.
   String? updatedAt;
+
+  /// Dados aceitos no modo 'dice'.
+  static const attributeDice = [6, 8, 10, 12, 20];
+
+  /// Faixas padrão (Falha até, Com problema até) de cada dado.
+  static const attributeDieDefaults = <int, (int, int)>{6: (2, 4), 8: (3, 6), 10: (4, 7), 12: (5, 9), 20: (8, 15)};
+
+  /// O sistema usa o modo de atributos por dados.
+  bool get attributeDiceMode => attributeMode == 'dice';
+
+  static int _validDie(int? die) => attributeDice.contains(die) ? die! : 12;
+
+  /// Faixas válidas para o dado: 1 ≤ falha < problema ≤ face − 2; senão, as
+  /// padrão do dado.
+  static (int, int) validRanges(int die, int? fail, int? partial) {
+    final defaults = attributeDieDefaults[die]!;
+    if (fail == null || partial == null) return defaults;
+    if (fail < 1 || fail >= partial || partial > die - 2) return defaults;
+    return (fail, partial);
+  }
 
   RpgSystem({
     required this.id,
@@ -100,8 +138,20 @@ class RpgSystem {
     this.treeRanks = false,
     this.treeExclusive = false,
     this.treeAbilityLink = false,
+    String attributeMode = 'value',
+    int? attributeDie,
+    int? attributeMaxPoints,
+    int? attributeFailMax,
+    int? attributePartialMax,
+    int? attributePointsTotal,
     this.updatedAt,
-  })  : attributes = attributes ?? [],
+  })  : attributeMode = attributeMode == 'dice' ? 'dice' : 'value',
+        attributeDie = _validDie(attributeDie),
+        attributeMaxPoints = attributeMaxPoints != null && attributeMaxPoints >= 1 && attributeMaxPoints <= 10 ? attributeMaxPoints : 4,
+        attributeFailMax = validRanges(_validDie(attributeDie), attributeFailMax, attributePartialMax).$1,
+        attributePartialMax = validRanges(_validDie(attributeDie), attributeFailMax, attributePartialMax).$2,
+        attributePointsTotal = attributePointsTotal != null && attributePointsTotal >= 0 && attributePointsTotal <= 999 ? attributePointsTotal : 0,
+        attributes = attributes ?? [],
         skills = skills ?? [],
         resources = resources ?? [],
         sections = sections ?? [],
@@ -126,6 +176,12 @@ class RpgSystem {
         treeRanks: treeRanks,
         treeExclusive: treeExclusive,
         treeAbilityLink: treeAbilityLink,
+        attributeMode: attributeMode,
+        attributeDie: attributeDie,
+        attributeMaxPoints: attributeMaxPoints,
+        attributeFailMax: attributeFailMax,
+        attributePartialMax: attributePartialMax,
+        attributePointsTotal: attributePointsTotal,
         updatedAt: updatedAt,
       );
 
@@ -146,6 +202,13 @@ class RpgSystem {
         if (treeRanks) 'treeRanks': true,
         if (treeExclusive) 'treeExclusive': true,
         if (treeAbilityLink) 'treeAbilityLink': true,
+        // 1.3.90: atributos por dados — só o que difere do padrão.
+        if (attributeMode != 'value') 'attributeMode': attributeMode,
+        if (attributeDie != 12) 'attributeDie': attributeDie,
+        if (attributeMaxPoints != 4) 'attributeMaxPoints': attributeMaxPoints,
+        if (attributeFailMax != attributeDieDefaults[attributeDie]!.$1) 'attributeFailMax': attributeFailMax,
+        if (attributePartialMax != attributeDieDefaults[attributeDie]!.$2) 'attributePartialMax': attributePartialMax,
+        if (attributePointsTotal != 0) 'attributePointsTotal': attributePointsTotal,
         if (updatedAt != null) 'updatedAt': updatedAt,
       };
 
@@ -183,6 +246,12 @@ class RpgSystem {
       treeRanks: json['treeRanks'] == true,
       treeExclusive: json['treeExclusive'] == true,
       treeAbilityLink: json['treeAbilityLink'] == true,
+      attributeMode: json['attributeMode']?.toString() ?? 'value',
+      attributeDie: (json['attributeDie'] as num?)?.toInt(),
+      attributeMaxPoints: (json['attributeMaxPoints'] as num?)?.toInt(),
+      attributeFailMax: (json['attributeFailMax'] as num?)?.toInt(),
+      attributePartialMax: (json['attributePartialMax'] as num?)?.toInt(),
+      attributePointsTotal: (json['attributePointsTotal'] as num?)?.toInt(),
       updatedAt: json['updatedAt']?.toString(),
     );
   }

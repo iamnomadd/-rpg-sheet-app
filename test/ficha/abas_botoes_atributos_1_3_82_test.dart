@@ -264,7 +264,8 @@ void main() {
       expect(File('pubspec.yaml').readAsStringSync(), contains('    - assets/icons/attributes/\n'));
     });
 
-    testWidgets('aba Status: ícone de 32 px acima do nome, sem tint, cards da mesma altura', (tester) async {
+    // 1.3.90: a arte fica dentro do medalhão (≈75% do diâmetro), acima do nome.
+    testWidgets('aba Status: ícone no medalhão acima do nome, sem tint, cards da mesma altura', (tester) async {
       await pumpSheet(tester, width: 800);
       await tapTab(tester, 'Status');
       await settle(tester);
@@ -277,8 +278,10 @@ void main() {
         expect(image.fit, BoxFit.contain);
         expect(image.filterQuality, FilterQuality.medium);
         expect(image.color, isNull);
-        expect(tester.getSize(art), const Size(32, 32));
         final card = find.ancestor(of: art, matching: find.byType(Card)).first;
+        final medallion = find.descendant(of: card, matching: find.byKey(const ValueKey('attribute-medallion')));
+        expect(find.descendant(of: medallion, matching: art), findsOneWidget, reason: name);
+        expect(tester.getSize(art).width, closeTo(tester.getSize(medallion).width * .75, 0.01), reason: name);
         expect(tester.getRect(art).bottom, lessThanOrEqualTo(tester.getRect(find.descendant(of: card, matching: find.text(name))).top));
         heights.add(tester.getSize(card).height);
       }

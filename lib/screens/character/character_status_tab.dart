@@ -32,8 +32,34 @@ class _AttributesResourcesTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        // Título da aba (1.3.80): Cinzel com ornamento, sem ícone.
-        const AbyssTabTitle('Atributos'),
+        // Título da aba (1.3.80): Cinzel com ornamento, sem ícone. 1.3.90: no
+        // modo dados, o botão "Como rolar" ao lado.
+        if (!system.attributeDiceMode)
+          const AbyssTabTitle('Atributos')
+        else
+          // Wrap: com texto grande, o botão desce para a linha de baixo.
+          Wrap(spacing: 12, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            const AbyssTabTitle('Atributos'),
+            OutlinedButton.icon(
+              key: const ValueKey('attribute-roll-help'),
+              style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 10)),
+              onPressed: () => showAttributeRollHelp(context, system),
+              icon: const Icon(Icons.info_outline, size: 18),
+              label: const Text('Como rolar'),
+            ),
+          ]),
+        if (system.attributeDiceMode && system.attributePointsTotal > 0) ...[
+          const SizedBox(height: 4),
+          Builder(builder: (context) {
+            final used = attributePointsUsed(system, character.attributes);
+            final over = used > system.attributePointsTotal;
+            return Text(
+              'Pontos: $used de ${system.attributePointsTotal}',
+              key: const ValueKey('attribute-points-total'),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: over ? Theme.of(context).colorScheme.error : null, fontWeight: over ? FontWeight.w700 : null),
+            );
+          }),
+        ],
         const SizedBox(height: 10),
         if (system.attributes.isEmpty)
           const Text('Este sistema não possui atributos configurados.')
@@ -52,26 +78,11 @@ class _AttributesResourcesTab extends StatelessWidget {
                   onTap: () => onEditAttribute(character, name),
                   child: Padding(
                     padding: abyssCardInset,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        // 1.3.82: ícone ilustrado acima do nome.
-                        AttributeArtIcon(name, size: abyssAttributeIconSize),
-                        const SizedBox(height: 4),
-                        Text(
-                          name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 0),
-                        Text(
-                          '$value',
-                          style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
-                        ),
-                      ],
+                    // 1.3.90: medalhão com o animal, o valor no selo e o nome em Cinzel.
+                    child: AttributeMedallion(
+                      name: name,
+                      badge: attributeBadgeText(system, value),
+                      hint: attributeZeroHint(system, value),
                     ),
                   ),
                 ),

@@ -128,7 +128,11 @@ class _Scenario {
   /// Toque que abre um diálogo ou uma folha inferior (auditados também).
   final Finder Function()? open;
 
-  const _Scenario(this.name, this.build, {this.tabs = const [], this.masterTools = false, this.open});
+  /// 1.3.90: rolar a lista até o alvo antes de procurar (o alvo fica abaixo
+  /// do que a lista já montou).
+  final bool scrollToOpen;
+
+  const _Scenario(this.name, this.build, {this.tabs = const [], this.masterTools = false, this.open, this.scrollToOpen = false});
 }
 
 final _scenarios = <_Scenario>[
@@ -146,7 +150,7 @@ final _scenarios = <_Scenario>[
   _Scenario('Árvore (tela)', () => const SkillTreeScreen(characterId: 'p1')),
   _Scenario('Árvore › folha do nó', () => const SkillTreeScreen(characterId: 'p1'), open: () => find.text('Golpe furtivo')),
   _Scenario('Ficha › diálogo Editar dados', () => const CharacterScreen(characterId: 'p1'), open: () => find.byTooltip('Editar dados')),
-  _Scenario('Config. › diálogo Apagar dados', () => const SettingsScreen(), open: () => find.text('Apagar todos os dados locais')),
+  _Scenario('Config. › diálogo Apagar dados', () => const SettingsScreen(), open: () => find.text('Apagar todos os dados locais'), scrollToOpen: true),
   _Scenario('Mestre', () => const MasterScreen(), tabs: ['Resumo', 'Jogadores', 'NPCs', 'Sessão', 'Notas']),
   _Scenario('Campanhas', () => const CampaignsScreen()),
   _Scenario('Detalhe da campanha', () => const CampaignDetailScreen(campaignId: 'c1')),
@@ -341,6 +345,10 @@ Future<({List<String> errors, List<String> problems})> _run(WidgetTester tester,
     }
     final open = scenario.open;
     if (open != null) {
+      if (scenario.scrollToOpen && open().evaluate().isEmpty) {
+        await tester.scrollUntilVisible(open(), 300, scrollable: find.byType(Scrollable).first);
+        await tester.pump();
+      }
       final target = open();
       if (target.evaluate().isEmpty) {
         problems.add('${scenario.name}: alvo para abrir não encontrado');

@@ -222,6 +222,25 @@ String? nodeLowerBlock(Character c, Map<String, dynamic> node, {RpgSystem? syste
 int nodeLoweredRank(Map<String, dynamic> node, RpgSystem? system) =>
     nodeUsesRanks(node, SkillTreeFeatures.of(system)) ? nodeRank(node) - 1 : 0;
 
+// ------------------------------------------------ troca de classe (1.3.90)
+
+/// "Árvore sem uso": tem nós, TODOS vieram de um modelo (campo 'template') e
+/// nenhum tem nível > 0. Árvore vazia não conta.
+bool skillTreeIsUntouchedTemplate(Character c) =>
+    c.skillTree.isNotEmpty && c.skillTree.every((node) => node.containsKey('template') && nodeRank(node) == 0);
+
+/// Remove a árvore (nós e ramos), desfazendo antes o que os nós aplicaram na
+/// ficha: o bônus de recurso (Pirata) e as habilidades vindas da árvore
+/// ('fromTree'). Habilidades criadas à mão ficam.
+void clearSkillTree(Character c) {
+  for (final node in List<Map<String, dynamic>>.from(c.skillTree)) {
+    removeNodeStatBonus(c, node);
+    removeNodeAbility(c, node);
+  }
+  c.skillTree = [];
+  c.skillTreeBranches = [];
+}
+
 // ------------------------------------------------- bônus de recurso (1.3.87)
 
 /// O `statBonus` do nó, ou null.

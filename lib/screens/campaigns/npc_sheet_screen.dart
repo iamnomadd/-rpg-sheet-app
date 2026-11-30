@@ -14,6 +14,7 @@ import '../../utils/resource_math.dart';
 import '../../utils/action_art.dart';
 import '../character/resource_quick_adjust.dart';
 import 'initiative_tools.dart';
+import '../../widgets/attribute_dice.dart';
 import '../../widgets/card_spacing.dart';
 import '../../widgets/dispose_on_removed.dart';
 
@@ -143,6 +144,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
     final matchingSystems = state.systems.where((s) => s.id == sheet.systemId);
     final systemName =
         matchingSystems.isEmpty ? sheet.systemId : matchingSystems.first.name;
+    final diceSystem = matchingSystems.isNotEmpty && matchingSystems.first.attributeDiceMode ? matchingSystems.first : null;
     final vida = readVida(sheet);
     final hp = vida.current;
     final maxHp = vida.max;
@@ -351,6 +353,17 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     sectionTitle(abyssSectionArt('attributes'), 'Atributos'),
+                    // 1.3.90: sistema no modo dados — "Como rolar".
+                    if (diceSystem != null) ...[
+                      const SizedBox(height: 6),
+                      OutlinedButton.icon(
+                        key: const ValueKey('npc-attribute-roll-help'),
+                        style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
+                        onPressed: () => showAttributeRollHelp(context, diceSystem),
+                        icon: const Icon(Icons.info_outline, size: 18),
+                        label: const Text('Como rolar'),
+                      ),
+                    ],
                     const SizedBox(height: 10),
                     if (sheet.attributes.isEmpty)
                       const Text('Nenhum atributo configurado.')
@@ -361,7 +374,8 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
                         children: sheet.attributes.entries
                             .map((e) => ActionChip(
                                   avatar: AttributeArtIcon(e.key, size: 20),
-                                  label: Text('${e.key}: ${e.value}'),
+                                  // 1.3.90: no modo dados, o selo "3d12".
+                                  label: Text(diceSystem == null ? '${e.key}: ${e.value}' : '${e.key}: ${attributeBadgeText(diceSystem, e.value)}'),
                                   onPressed: () => _editAttribute(
                                       campaign, npc, sheet, e.key),
                                 ))

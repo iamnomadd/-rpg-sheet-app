@@ -502,7 +502,8 @@ void main() {
       }
       final delete = find.widgetWithText(OutlinedButton, 'Apagar todos os dados locais');
       _expectArt(tester, find.descendant(of: delete, matching: _art(abyssSettingsArt('cfg_delete_data'))), abyssSettingsArt('cfg_delete_data'));
-      for (final group in ['Conta', 'Aparência', 'Mestre', 'Manutenção', 'Compartilhar com um amigo']) {
+      // 1.3.90: o grupo do compartilhar (sem admin) passou a se chamar "Compartilhar".
+      for (final group in ['Conta', 'Aparência', 'Mestre', 'Manutenção', 'Compartilhar']) {
         final title = find.widgetWithText(AbyssTabTitle, group);
         expect(title, findsOneWidget, reason: group);
         expect(tester.widget<AbyssTabTitle>(title).compact, isTrue, reason: group);
