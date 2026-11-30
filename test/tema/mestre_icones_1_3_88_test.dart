@@ -169,6 +169,7 @@ void main() {
     await _pump(tester, () => const MasterScreen(), empty: true, width: 320, textScale: 2.0);
     await _finish(tester);
     FlutterError.onError = previous;
-    expect(overflows.where((o) => o.contains('campaigns_screen.dart') || o.contains('abyss_art_icon.dart') || o.contains('campaigns_list_screen.dart')), isEmpty);
+    // 1.3.89: nenhum estouro em lugar nenhum destas telas (sem filtro por arquivo).
+    expect(overflows, isEmpty);
   });
 }

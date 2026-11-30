@@ -167,7 +167,7 @@ void main() {
       expect(abyssAttributeKind('Engenharia'), 'attr_intelligence');
       expect(abyssAttributeKind('Temperatura'), abyssAttributeGeneric);
       expect(abyssAttributeKind('Engenhoca'), abyssAttributeGeneric);
-      expect(abyssAttributeKind('Malícia'), abyssAttributeGeneric, reason: 'Malícia fica para depois');
+      expect(abyssAttributeKind('Malícia'), 'attr_malice', reason: '1.3.89: Malícia ganhou o camaleão');
       expect(abyssAttributeArt('Têmpera'), 'assets/icons/attributes/attr_strength.webp');
       expect(abyssAttributeArt('Engenho'), 'assets/icons/attributes/attr_intelligence.webp');
     });

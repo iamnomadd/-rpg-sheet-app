@@ -255,9 +255,9 @@ void main() {
       expect(abyssAttributeArt('Força'), 'assets/icons/attributes/attr_strength.webp');
     });
 
-    test('os 12 assets existem e a pasta está no pubspec', () {
+    test('os 13 assets existem e a pasta está no pubspec', () {
       final files = {for (final (file, _) in abyssAttributeRules) file, abyssAttributeGeneric};
-      expect(files, hasLength(12));
+      expect(files, hasLength(13)); // 1.3.89: + attr_malice
       for (final file in files) {
         expect(File('$abyssAttributeArtFolder$file.webp').existsSync(), isTrue, reason: file);
       }
