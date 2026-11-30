@@ -10,6 +10,10 @@ class Character {
   String portraitPath;
   String fullBodyPath;
   int level;
+
+  /// Deslocamento em metros (1.3.87); null = sem deslocamento. No JSON, a
+  /// chave 'movement' só é gravada quando há valor.
+  double? movement;
   int hp;
   int maxHp;
   int energy;
@@ -64,6 +68,7 @@ class Character {
     this.portraitPath = '',
     this.fullBodyPath = '',
     this.level = 1,
+    this.movement,
     this.hp = 10,
     this.maxHp = 10,
     this.energy = 0,
@@ -126,6 +131,7 @@ class Character {
         'portraitPath': portraitPath,
         'fullBodyPath': fullBodyPath,
         'level': level,
+        if (movement != null) 'movement': movement,
         'hp': hp,
         'maxHp': maxHp,
         'energy': energy,
@@ -199,6 +205,7 @@ class Character {
       portraitPath: json['portraitPath'] ?? '',
       fullBodyPath: json['fullBodyPath'] ?? '',
       level: json['level'] ?? 1,
+      movement: (json['movement'] as num?)?.toDouble(),
       hp: oldHp,
       maxHp: oldMaxHp,
       energy: oldEnergy,

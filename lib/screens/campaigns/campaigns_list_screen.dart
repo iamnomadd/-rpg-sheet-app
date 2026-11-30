@@ -196,8 +196,7 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.groups_2_outlined,
-                  size: 52, color: Theme.of(context).colorScheme.primary),
+              AbyssArtIcon(abyssMasterArt('master_campaigns')),
               const SizedBox(height: 14),
               Text('Suas campanhas ficam aqui',
                   style: Theme.of(context).textTheme.titleLarge),
@@ -242,8 +241,8 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
                   color: theme.colorScheme.primaryContainer,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: Icon(Icons.groups_2_outlined,
-                    color: theme.colorScheme.onPrimaryContainer),
+                alignment: Alignment.center,
+                child: AbyssArtIcon(abyssMasterArt('master_campaigns')),
               ),
               const SizedBox(width: 12),
               Expanded(

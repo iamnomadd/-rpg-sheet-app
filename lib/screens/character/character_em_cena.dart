@@ -541,7 +541,9 @@ class _Header extends StatelessWidget {
           Text(character.name, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 2),
           Text(
-            '${character.race.isEmpty ? 'Sem raça' : character.race} • ${character.className.isEmpty ? 'Sem classe' : character.className} • Nível ${character.level}',
+            // 1.3.87: " • Desloc. X m" só com deslocamento (com o bônus da árvore).
+            '${character.race.isEmpty ? 'Sem raça' : character.race} • ${character.className.isEmpty ? 'Sem classe' : character.className} • Nível ${character.level}'
+            '${displayedMovement(character) == null ? '' : ' • Desloc. ${formatMeters(displayedMovement(character)!)} m'}',
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 8),

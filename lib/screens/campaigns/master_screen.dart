@@ -144,7 +144,7 @@ class _MasterScreenState extends State<MasterScreen>
               child: Padding(
                   padding: const EdgeInsets.all(28),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.workspace_premium_outlined, size: 64),
+                    AbyssArtIcon(abyssMasterArt('master_campaigns')),
                     const SizedBox(height: 16),
                     Text('Crie sua primeira campanha',
                         style: Theme.of(context).textTheme.headlineSmall),
@@ -181,7 +181,7 @@ class _MasterScreenState extends State<MasterScreen>
                     padding: const EdgeInsets.symmetric(
                         horizontal: 12, vertical: 10),
                     child: Row(children: [
-                      const Icon(Icons.menu_book_outlined),
+                      const AbyssArtIcon('assets/icons/action/item_book.webp'),
                       const SizedBox(width: 10),
                       Expanded(
                           child: Column(
@@ -257,9 +257,7 @@ class _MasterScreenState extends State<MasterScreen>
             child: ListTile(
                 contentPadding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-                leading: Icon(c.combatActive
-                    ? Icons.play_circle_fill
-                    : Icons.pause_circle_outline),
+                leading: AbyssArtIcon(abyssMasterArt('master_session')),
                 title: Text(c.combatActive
                     ? 'Sessão em andamento'
                     : 'Sessão preparada'),
@@ -300,11 +298,9 @@ class _MasterScreenState extends State<MasterScreen>
             height: 44,
             decoration: BoxDecoration(
                 shape: BoxShape.circle, color: accent.withOpacity(.16)),
-            child: Icon(
-                c.combatActive
-                    ? Icons.sports_martial_arts
-                    : Icons.workspace_premium_outlined,
-                color: accent)),
+            alignment: Alignment.center,
+            child: AbyssArtIcon(abyssMasterArt(
+                c.combatActive ? 'master_session' : 'master_campaigns'))),
         const SizedBox(width: 12),
         Expanded(
             child:
@@ -357,7 +353,7 @@ class _MasterScreenState extends State<MasterScreen>
       ListView(padding: const EdgeInsets.all(16), children: [
         Card(
             child: ListTile(
-                leading: const Icon(Icons.link),
+                leading: AbyssArtIcon(abyssMasterArt('master_players')),
                 title: const Text('Vincular ficha por código'),
                 subtitle: const Text(
                     'Solicite acesso seguro à ficha de outro jogador.'),
@@ -468,7 +464,7 @@ class _MasterScreenState extends State<MasterScreen>
               child: ListTile(
                   contentPadding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-                  leading: const Icon(Icons.person_outline),
+                  leading: AbyssArtIcon(abyssMasterArt('master_players')),
                   title: Text(ch.name),
                   subtitle: Text(ch.resourceValues.entries
                       .map((e) =>
@@ -787,7 +783,7 @@ class _MasterScreenState extends State<MasterScreen>
             child: Padding(
                 padding: EdgeInsets.all(20),
                 child: Column(children: [
-                  Icon(Icons.person_search_outlined, size: 38),
+                  AbyssArtIcon('assets/icons/master/master_npcs.webp'),
                   SizedBox(height: 10),
                   Text('Nenhum NPC ou monstro cadastrado.'),
                   SizedBox(height: 4),
@@ -804,7 +800,7 @@ class _MasterScreenState extends State<MasterScreen>
         final max = sheet?.resourceMaxValues['Vida'] ?? sheet?.maxHp ?? 0;
         return Card(
             child: ListTile(
-          leading: CircleAvatar(child: Icon(_npcKindIcon(kind))),
+          leading: AbyssArtIcon(abyssMasterArt('master_npcs')),
           title: Text(sheet?.name ?? '${npc['name'] ?? 'NPC'}'),
           subtitle: Text(
               '$kind • Vida $hp/$max${npc['source'] == 'character' ? ' • cópia de ficha' : ''}'),
@@ -853,7 +849,7 @@ class _MasterScreenState extends State<MasterScreen>
         const SizedBox(height: 4),
         ...spacedCards(c.npcs.asMap().entries.map((e) => Card(
             child: ListTile(
-                leading: const Icon(Icons.person_outline),
+                leading: AbyssArtIcon(abyssMasterArt('master_npcs')),
                 title: Text(e.value),
                 subtitle: const Text('Formato simples antigo'),
                 trailing: PopupMenuButton<String>(
@@ -882,13 +878,6 @@ class _MasterScreenState extends State<MasterScreen>
       ],
     ]);
   }
-
-  IconData _npcKindIcon(String kind) => switch (kind) {
-        'Monstro' => Icons.bug_report_outlined,
-        'Chefe' => Icons.workspace_premium_outlined,
-        'Aliado' => Icons.shield_outlined,
-        _ => Icons.person_outline
-      };
 
   Future<void> _addNpc(BuildContext context, Campaign c) async {
     final choice = await showModalBottomSheet<String>(
@@ -1022,7 +1011,7 @@ class _MasterScreenState extends State<MasterScreen>
                     onPressed: () => Navigator.pop(d, ch.id),
                     child: ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.badge_outlined),
+                        leading: AbyssArtIcon(abyssMasterArt('master_players')),
                         title: Text(ch.name),
                         subtitle: Text(
                             ch.player.isEmpty ? 'Sem jogador' : ch.player))))
@@ -1123,9 +1112,7 @@ class _MasterScreenState extends State<MasterScreen>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(children: [
-                        Icon(c.combatActive
-                            ? Icons.sports_martial_arts
-                            : Icons.pause_circle_outline),
+                        AbyssArtIcon(abyssMasterArt('master_session')),
                         const SizedBox(width: 10),
                         Expanded(
                             child: AbyssTabTitle(c.combatActive
@@ -1227,7 +1214,9 @@ class _MasterScreenState extends State<MasterScreen>
         const SizedBox(height: 16),
         const AbyssTabTitle('Histórico recente', compact: true),
         ...c.sessionLog.reversed.take(5).map((e) => ListTile(
-            dense: true, leading: const Icon(Icons.history), title: Text(e)))
+            dense: true,
+            leading: const AbyssArtIcon('assets/icons/action/item_scroll.webp'),
+            title: Text(e)))
       ],
     ]);
   }
@@ -1343,7 +1332,7 @@ class _MasterScreenState extends State<MasterScreen>
             child: ListTile(
                 contentPadding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-                leading: const Icon(Icons.notes_outlined),
+                leading: AbyssArtIcon(abyssSectionArt('sections')!),
                 title: const Text('Notas da campanha'),
                 subtitle: Text(c.notes.isEmpty ? 'Nenhuma nota.' : c.notes,
                     maxLines: 4, overflow: TextOverflow.ellipsis),

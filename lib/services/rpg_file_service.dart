@@ -10,6 +10,7 @@ import '../models/campaign.dart';
 import '../models/character.dart';
 import '../models/rpg_system.dart';
 import 'app_state.dart';
+import 'skill_tree_rules.dart';
 
 class RpgFileService {
   static const format = 'rpg_sheet';
@@ -70,6 +71,9 @@ class RpgFileService {
 
     if (character.className.isNotEmpty) buffer.writeln('Classe: ${character.className}');
     if (character.race.isNotEmpty) buffer.writeln('Raça: ${character.race}');
+    // 1.3.87: deslocamento (com o bônus da árvore), só quando houver.
+    final movement = displayedMovement(character);
+    if (movement != null) buffer.writeln('Deslocamento: ${formatMeters(movement)} m');
     if (character.player.isNotEmpty) buffer.writeln('Jogador: ${character.player}');
 
     if (system.attributes.isNotEmpty) {
@@ -391,6 +395,7 @@ class RpgFileService {
       portraitPath: _portableImagePath(original.portraitPath),
       fullBodyPath: _portableImagePath(original.fullBodyPath),
       level: original.level,
+      movement: original.movement,
       hp: original.hp,
       maxHp: original.maxHp,
       energy: original.energy,
