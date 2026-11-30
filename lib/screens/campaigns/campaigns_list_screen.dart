@@ -196,7 +196,8 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              AbyssArtIcon(abyssMasterArt('master_campaigns')),
+              AbyssArtIcon(abyssMasterArt('master_campaigns'),
+                  size: _emptyStateArtSize),
               const SizedBox(height: 14),
               Text('Suas campanhas ficam aqui',
                   style: Theme.of(context).textTheme.titleLarge),

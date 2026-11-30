@@ -26,6 +26,55 @@ part 'campaign_detail_screen.dart';
 part 'master_tools_screen.dart';
 part 'session_tools_screen.dart';
 
+/// Tamanho da arte nos estados vazios do Mestre (1.3.88).
+const _emptyStateArtSize = 56.0;
+
+/// Ícone do tipo do NPC no selo da arte (1.3.88); null = sem selo (NPC comum).
+IconData? _npcKindBadgeIcon(String kind) => switch (kind) {
+      'Monstro' => Icons.bug_report_outlined,
+      'Chefe' => Icons.workspace_premium_outlined,
+      'Aliado' => Icons.shield_outlined,
+      _ => null,
+    };
+
+/// Arte do NPC (master_npcs) com um selo pequeno do tipo no canto inferior
+/// direito: círculo de ~14 px na cor do card, com borda e o ícone do tipo.
+Widget _npcArt(BuildContext context, String kind) {
+  final icon = _npcKindBadgeIcon(kind);
+  final art = AbyssArtIcon(abyssMasterArt('master_npcs'));
+  if (icon == null) return art;
+  final theme = Theme.of(context);
+  return SizedBox.square(
+    dimension: abyssArtListSize,
+    child: Stack(clipBehavior: Clip.none, children: [
+      art,
+      Positioned(
+        right: -2,
+        bottom: -2,
+        child: Container(
+          key: ValueKey('npc-kind-badge-$kind'),
+          width: 14,
+          height: 14,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: theme.cardTheme.color ?? theme.colorScheme.surface,
+            border: Border.all(color: theme.colorScheme.outline),
+          ),
+          child: Icon(icon, size: 9),
+        ),
+      ),
+    ]),
+  );
+}
+
+/// Arte da sessão: ativa opaca, pausada com opacidade .5 (1.3.88).
+Widget _sessionArt(bool active, {double size = abyssArtListSize}) => Opacity(
+      key: ValueKey('session-art-${active ? 'ativo' : 'pausado'}'),
+      opacity: active ? 1 : .5,
+      child: AbyssArtIcon(abyssMasterArt('master_session'), size: size),
+    );
+
 /// Vínculo remoto (com shareCode) do jogador com esse id, se houver.
 Map<String, dynamic>? _remoteLink(Campaign campaign, String id) {
   for (final link in campaign.linkedCharacters) {

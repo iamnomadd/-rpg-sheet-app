@@ -329,6 +329,25 @@ double? parseMovementInput(String text, double? previous) {
 /// o valor salvo nunca muda). null sem deslocamento digitado.
 double? displayedMovement(Character c) => c.movement == null ? null : c.movement! + skillTreeMovementBonus(c);
 
+/// Linha curtíssima do bônus para o cartão compacto (1.3.88): "total +15 PV"
+/// ou "+4,5 m"; null no nível 0 ou sem bônus numérico.
+String? nodeStatBonusShort(Map<String, dynamic> node) {
+  if (!nodeHasStatBonus(node)) return null;
+  final rank = nodeRank(node);
+  if (rank <= 0) return null;
+  final resource = nodeBonusResource(node);
+  if (resource.isNotEmpty) {
+    final per = nodeBonusPerRank(node);
+    return per <= 0 ? null : 'total +${rank * per} $resource';
+  }
+  final perMeters = nodeMovementPerRank(node);
+  return perMeters <= 0 ? null : '+${formatMeters(rank * perMeters)} m';
+}
+
+/// Nível mostrado no cartão (1.3.88): nos nós com statBonus, o NÍVEL do ponto
+/// (0 a 3); nos outros, a profundidade no ramo (`level`), como antes.
+int? nodeShownLevel(Map<String, dynamic> node) => nodeHasStatBonus(node) ? nodeRank(node) : (node['level'] as num?)?.toInt();
+
 /// Linha curta do bônus no cartão do nó, ou null.
 String? nodeStatBonusLine(Character c, Map<String, dynamic> node) {
   if (!nodeHasStatBonus(node)) return null;

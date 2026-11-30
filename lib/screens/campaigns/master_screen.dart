@@ -144,7 +144,8 @@ class _MasterScreenState extends State<MasterScreen>
               child: Padding(
                   padding: const EdgeInsets.all(28),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    AbyssArtIcon(abyssMasterArt('master_campaigns')),
+                    AbyssArtIcon(abyssMasterArt('master_campaigns'),
+                        size: _emptyStateArtSize),
                     const SizedBox(height: 16),
                     Text('Crie sua primeira campanha',
                         style: Theme.of(context).textTheme.headlineSmall),
@@ -257,7 +258,7 @@ class _MasterScreenState extends State<MasterScreen>
             child: ListTile(
                 contentPadding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-                leading: AbyssArtIcon(abyssMasterArt('master_session')),
+                leading: _sessionArt(c.combatActive),
                 title: Text(c.combatActive
                     ? 'Sessão em andamento'
                     : 'Sessão preparada'),
@@ -783,7 +784,8 @@ class _MasterScreenState extends State<MasterScreen>
             child: Padding(
                 padding: EdgeInsets.all(20),
                 child: Column(children: [
-                  AbyssArtIcon('assets/icons/master/master_npcs.webp'),
+                  AbyssArtIcon('assets/icons/master/master_npcs.webp',
+                      size: _emptyStateArtSize),
                   SizedBox(height: 10),
                   Text('Nenhum NPC ou monstro cadastrado.'),
                   SizedBox(height: 4),
@@ -800,7 +802,7 @@ class _MasterScreenState extends State<MasterScreen>
         final max = sheet?.resourceMaxValues['Vida'] ?? sheet?.maxHp ?? 0;
         return Card(
             child: ListTile(
-          leading: AbyssArtIcon(abyssMasterArt('master_npcs')),
+          leading: _npcArt(context, kind),
           title: Text(sheet?.name ?? '${npc['name'] ?? 'NPC'}'),
           subtitle: Text(
               '$kind • Vida $hp/$max${npc['source'] == 'character' ? ' • cópia de ficha' : ''}'),
@@ -1112,7 +1114,7 @@ class _MasterScreenState extends State<MasterScreen>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(children: [
-                        AbyssArtIcon(abyssMasterArt('master_session')),
+                        _sessionArt(c.combatActive),
                         const SizedBox(width: 10),
                         Expanded(
                             child: AbyssTabTitle(c.combatActive
