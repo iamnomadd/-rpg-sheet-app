@@ -198,14 +198,23 @@ class _MasterScreenState extends State<MasterScreen>
             controller: _tabs,
             isScrollable: true,
             tabAlignment: TabAlignment.start,
-            tabs: const [
-              Tab(icon: Icon(Icons.dashboard_outlined), text: 'Resumo'),
-              Tab(icon: Icon(Icons.people_outline), text: 'Jogadores'),
-              Tab(icon: Icon(Icons.person_search_outlined), text: 'NPCs'),
-              Tab(
-                  icon: Icon(Icons.sports_martial_arts_outlined),
-                  text: 'Sessão'),
-              Tab(icon: Icon(Icons.notes_outlined), text: 'Notas')
+            // 1.3.86: ilustrações nas abas (regras das abas da ficha).
+            tabs: [
+              for (final (i, (label, path, id, icon)) in <(String, String, String, IconData)>[
+                ('Resumo', abyssMasterArt('master_campaigns'), 'master_campaigns', Icons.dashboard_outlined),
+                ('Jogadores', abyssMasterArt('master_players'), 'master_players', Icons.people_outline),
+                ('NPCs', abyssMasterArt('master_npcs'), 'master_npcs', Icons.person_search_outlined),
+                ('Sessão', abyssMasterArt('master_session'), 'master_session', Icons.sports_martial_arts_outlined),
+                ('Notas', abyssSectionArt('sections')!, 'section_sections', Icons.notes_outlined),
+              ].indexed)
+                Tab(
+                    icon: AbyssTabBarArt(
+                        controller: _tabs,
+                        index: i,
+                        path: path,
+                        id: id,
+                        fallbackIcon: icon),
+                    text: label),
             ]),
         const Divider(height: 1),
         Expanded(
@@ -362,11 +371,8 @@ class _MasterScreenState extends State<MasterScreen>
                 onTap: () => _linkByCode(context, c))),
         if (c.linkedCharacters.isNotEmpty) ...[
           const SizedBox(height: 8),
-          Row(children: [
-            AbyssArtIcon(abyssMasterArt('master_players'), size: abyssArtTitleSize),
-            const SizedBox(width: 8),
-            const Expanded(
-                child: AbyssTabTitle('Vínculos remotos', compact: true)),
+          const Row(children: [
+            Expanded(child: AbyssTabTitle('Vínculos remotos', compact: true)),
           ]),
           ...c.linkedCharacters.map((x) {
             final snap = Map<String, dynamic>.from(x['snapshot'] as Map? ?? {});
@@ -441,8 +447,6 @@ class _MasterScreenState extends State<MasterScreen>
           })
         ],
         Row(children: [
-          AbyssArtIcon(abyssMasterArt('master_players'), size: abyssArtTitleSize),
-          const SizedBox(width: 8),
           const Expanded(
               child: AbyssTabTitle('Jogadores locais', compact: true)),
           IconButton(
@@ -764,8 +768,6 @@ class _MasterScreenState extends State<MasterScreen>
     final total = c.npcSheets.length + c.npcs.length;
     return ListView(padding: const EdgeInsets.all(16), children: [
       Row(children: [
-        AbyssArtIcon(abyssMasterArt('master_npcs'), size: abyssArtTitleSize),
-        const SizedBox(width: 8),
         Expanded(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

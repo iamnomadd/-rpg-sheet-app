@@ -84,14 +84,49 @@ Widget? abyssCharacterTabArt(String role, {required double size, Color? color, b
   if (path == null) return null;
   return Builder(builder: (context) {
     final isSelected = selected ?? (color == null || color == AbyssPalette.of(context).goldLight);
-    final textScale = MediaQuery.textScalerOf(context).scale(1);
-    final artSize = textScale <= abyssTabArtMaxTextScale ? size * abyssTabArtScale : size;
-    return Opacity(
-      key: ValueKey('abyss-tab-art-$role'),
-      opacity: isSelected ? 1.0 : abyssTabArtUnselectedOpacity,
-      child: _artImage(path, artSize, fallback),
-    );
+    return _tabArt(context, path, id: role, size: size, selected: isSelected, fallback: fallback);
   });
+}
+
+/// Regras das abas: [size] × [abyssTabArtScale] (ou só [size] acima de
+/// [abyssTabArtMaxTextScale]); selecionada opaca, as outras com
+/// [abyssTabArtUnselectedOpacity]; sem tint; [fallback] se o arquivo faltar.
+Widget _tabArt(BuildContext context, String path, {required String id, required double size, required bool selected, required Widget fallback}) {
+  final textScale = MediaQuery.textScalerOf(context).scale(1);
+  final artSize = textScale <= abyssTabArtMaxTextScale ? size * abyssTabArtScale : size;
+  return Opacity(
+    key: ValueKey('abyss-tab-art-$id'),
+    opacity: selected ? 1.0 : abyssTabArtUnselectedOpacity,
+    child: _artImage(path, artSize, fallback),
+  );
+}
+
+/// Ícone de uma aba de TabBar Material com ilustração (1.3.86: Mestre e ficha
+/// do NPC), com as mesmas regras das abas da ficha do personagem. A seleção
+/// acompanha a animação do [controller] (toque ou arrasto). O tamanho base é o
+/// do ícone padrão da aba (IconTheme). [id] vira a chave
+/// `abyss-tab-art-<id>`.
+class AbyssTabBarArt extends StatelessWidget {
+  final TabController controller;
+  final int index;
+  final String path;
+  final String id;
+  final IconData fallbackIcon;
+
+  const AbyssTabBarArt({super.key, required this.controller, required this.index, required this.path, required this.id, required this.fallbackIcon});
+
+  @override
+  Widget build(BuildContext context) {
+    final animation = controller.animation ?? controller;
+    return AnimatedBuilder(
+      animation: animation,
+      builder: (context, _) {
+        final current = controller.animation?.value.round() ?? controller.index;
+        final size = IconTheme.of(context).size ?? 24;
+        return _tabArt(context, path, id: id, size: size, selected: current == index, fallback: Icon(fallbackIcon));
+      },
+    );
+  }
 }
 
 /// Ícone do título de um card (e do card Sessão). Fora do Abissal (ou sem
