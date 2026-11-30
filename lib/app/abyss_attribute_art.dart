@@ -16,12 +16,14 @@ const abyssAttributeGeneric = 'attr_generic';
 /// de Força para não cair nela.
 const abyssAttributeRules = <(String, List<String>)>[
   ('attr_will', ['forca de vontade', 'von', 'vontade', 'will', 'willpower', 'determinacao', 'espirito']),
-  ('attr_strength', ['for', 'forca', 'str', 'strength', 'potencia']),
+  // 1.3.88: 'tempera' (Têmpera) → touro.
+  ('attr_strength', ['for', 'forca', 'str', 'strength', 'potencia', 'tempera']),
   ('attr_dexterity', ['destreza manual', 'des', 'dex', 'destreza', 'dexterity']),
   ('attr_agility', ['agi', 'agilidade', 'agility', 'reflexos']),
   ('attr_constitution', ['con', 'constituicao', 'constitution', 'resistencia', 'fortitude']),
   ('attr_vigor', ['vig', 'vigor']),
-  ('attr_intelligence', ['int', 'inteligencia', 'intelecto', 'intellect', 'intelligence', 'raciocinio']),
+  // 1.3.88: 'engenho' e 'engenharia' → polvo.
+  ('attr_intelligence', ['int', 'inteligencia', 'intelecto', 'intellect', 'intelligence', 'raciocinio', 'engenho', 'engenharia']),
   ('attr_wisdom', ['sab', 'sabedoria', 'wis', 'wisdom']),
   ('attr_charisma', ['car', 'cha', 'carisma', 'charisma']),
   ('attr_presence', ['pre', 'presenca', 'presence']),

@@ -80,8 +80,8 @@ class MasterToolsScreen extends StatelessWidget {
                             : '${npc['name'] ?? 'NPC'}';
                         return ListTile(
                             dense: true,
-                            leading:
-                                AbyssArtIcon(abyssMasterArt('master_npcs')),
+                            leading: _npcArt(
+                                context, '${npc['kind'] ?? 'NPC'}'),
                             title: Text(name),
                             subtitle: Text('${npc['kind'] ?? 'NPC'}'),
                             onTap: () => Navigator.push(

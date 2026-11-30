@@ -163,7 +163,8 @@ void main() {
     await _settle(tester);
     _expectArtIn(tester, 'Orc', _npcs);
     _expectArtIn(tester, 'Taverneiro', _npcs);
-    expect(find.byIcon(Icons.bug_report_outlined), findsNothing);
+    // 1.3.88: o tipo do NPC volta como um selo pequeno sobre a arte.
+    expect(find.descendant(of: find.byKey(const ValueKey('npc-kind-badge-Monstro')), matching: find.byIcon(Icons.bug_report_outlined)), findsOneWidget);
     // Aba Sessão.
     await tester.tap(find.descendant(of: find.byType(TabBar), matching: find.text('Sessão')));
     await _settle(tester);

@@ -774,8 +774,9 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
 
   // Cache do [_nodeTextGrowth]: só recalcula quando os cartões (nome, nível,
   // estado), a largura do cartão ou a escala do texto (e o estilo) mudam.
-  List<Object?>? _growthKey;
-  double _growthValue = 0;
+  // 1.3.88: algumas entradas (com ramos, a árvore inteira e as seções têm
+  // larguras de cartão diferentes); a mais antiga sai primeiro.
+  final List<(List<Object?>, double)> _growthCache = [];
 
   _NodeState _stateOf(Character character, Map<String, dynamic> node, [SkillTreeFeatures? features]) {
     if (nodeRank(node) > 0) return _NodeState.unlocked;
@@ -794,25 +795,48 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
       features.ranks,
       features.tiers,
       features.exclusive,
-      for (final node in character.skillTree) ...[node['name']?.toString(), (node['level'] as num?)?.toInt(), _stateOf(character, node, features), nodeRank(node), nodeMaxRank(node), nodeTier(node), nodeStatBonusLine(character, node)],
+      for (final node in character.skillTree) ...[node['name']?.toString(), (node['level'] as num?)?.toInt(), _stateOf(character, node, features), nodeRank(node), nodeMaxRank(node), nodeTier(node), nodeStatBonusLine(character, node), nodeUsesRanks(node, features)],
     ];
-    final cached = _growthKey;
-    if (cached != null && listEquals(cached, key)) return _growthValue;
+    for (final (cachedKey, value) in _growthCache) {
+      if (listEquals(cachedKey, key)) return value;
+    }
     skillTreeTextGrowthComputations++;
     var extra = 0.0;
     for (final node in character.skillTree) {
       final name = node['name']?.toString() ?? 'Habilidade';
       final state = _stateOf(character, node, features);
+      // 1.3.88: o visual por tipo vale por nó (Aprimoramento ou statBonus).
+      final usesRanks = nodeUsesRanks(node, features);
+      // Façanha/Lenda: a moldura dupla (margem 3 + borda 1 dos dois lados)
+      // deixa o texto 8 px mais estreito (1.3.88).
+      final frameInset = usesRanks && nodeTier(node) != 'talento' ? 8.0 : 0.0;
       double growth;
       if (layout.compact) {
-        final width = math.max(1.0, layout.nodeWidth - 10);
-        final small = skillNodeCompactLabel(node, ranks: features.ranks);
-        growth = textGrowth(context, name, const TextStyle(fontWeight: FontWeight.w700, fontSize: 11, height: 1.15), maxWidth: width, maxLines: 3) +
-            (small == null ? 0 : textGrowth(context, small, labelSmall?.copyWith(fontSize: 10), maxWidth: width));
+        final width = math.max(1.0, layout.nodeWidth - 10 - frameInset);
+        final small = skillNodeCompactLabel(node, ranks: usesRanks);
+        final bonus = nodeStatBonusShort(node);
+        const nameStyle = TextStyle(fontWeight: FontWeight.w700, fontSize: 11, height: 1.15);
+        final smallStyle = labelSmall?.copyWith(fontSize: 10);
+        growth = textGrowth(context, name, nameStyle, maxWidth: width, maxLines: 3) +
+            (small == null ? 0 : textGrowth(context, small, smallStyle, maxWidth: width)) +
+            (bonus == null ? 0 : textGrowth(context, bonus, smallStyle, maxWidth: width));
+        if (bonus != null) {
+          // A linha do bônus é a mais: o cartão cresce o que faltar para caber.
+          final scaler = MediaQuery.textScalerOf(context);
+          final tier = usesRanks ? nodeTier(node) : 'talento';
+          final badge = tier == 'talento' ? 0.0 : measuredTextHeight(context, skillTreeTierLabel(nodeRank(node)), smallStyle, scaler: scaler, maxWidth: math.max(1.0, width - 14)) + 4 + 2;
+          final needed = 11 + badge + 18 + 3 +
+              measuredTextHeight(context, name, nameStyle, scaler: scaler, maxWidth: width, maxLines: 3) +
+              (small == null ? 0 : 2 + measuredTextHeight(context, small, smallStyle, scaler: scaler, maxWidth: width)) +
+              2 + measuredTextHeight(context, bonus, smallStyle, scaler: scaler, maxWidth: width) +
+              (tier == 'talento' ? 0 : 6);
+          final available = skillTreeCompactCardHeight + (tier == 'lenda' ? skillTreeLendaExtra : tier == 'facanha' ? skillTreeFacanhaExtra : 0);
+          growth = math.max(growth, (needed - available).ceilToDouble());
+        }
       } else {
         // Coluna do texto: cartão − padding (16) − ícone (24) − espaço (8) − cadeado (40).
-        final width = math.max(1.0, layout.nodeWidth - 88);
-        final label = skillNodeCardLabel(node, state, ranks: features.ranks, bonusLine: nodeStatBonusLine(character, node));
+        final width = math.max(1.0, layout.nodeWidth - 88 - frameInset);
+        final label = skillNodeCardLabel(node, state, ranks: usesRanks, bonusLine: nodeStatBonusLine(character, node));
         growth = textGrowth(context, name, const TextStyle(fontWeight: FontWeight.w700), maxWidth: width, maxLines: 2) +
             textGrowth(context, label, labelSmall, maxWidth: width);
         // Cartão normal estreito: o texto pode quebrar em mais linhas mesmo
@@ -822,15 +846,26 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
             2 +
             measuredTextHeight(context, label, labelSmall, scaler: scaler, maxWidth: width);
         growth = math.max(growth, (needed - _normalCardTextHeight).ceilToDouble());
+        // 1.3.88: Façanha/Lenda — o selo e a moldura também ocupam a coluna;
+        // a altura a mais do tipo é o espaço que sobra para eles (nunca
+        // diminui o crescimento de antes, só aumenta quando falta espaço).
+        if (frameInset > 0) {
+          final tier = nodeTier(node);
+          // O selo tem padding 6 + borda 1 dos lados: pode quebrar em coluna estreita.
+          final badge = measuredTextHeight(context, skillTreeTierLabel(nodeRank(node)), labelSmall?.copyWith(fontSize: 10), scaler: scaler, maxWidth: math.max(1.0, width - 14)) + 4 + 3;
+          final available = _normalCardTextHeight + (tier == 'lenda' ? skillTreeLendaExtra : skillTreeFacanhaExtra) - frameInset;
+          growth = math.max(growth, (needed + badge - available).ceilToDouble());
+        }
       }
       // Selo do tipo (Façanha/Lenda): cresce com o texto também.
-      if (features.tiers && nodeTier(node) != 'talento') {
+      if (usesRanks && nodeTier(node) != 'talento') {
         growth += textGrowth(context, skillTreeTierLabel(nodeRank(node)), labelSmall?.copyWith(fontSize: 10), maxWidth: math.max(1.0, layout.nodeWidth - 10));
       }
       extra = math.max(extra, growth);
     }
-    _growthKey = key;
-    return _growthValue = extra;
+    _growthCache.add((key, extra));
+    if (_growthCache.length > 4) _growthCache.removeAt(0);
+    return extra;
   }
 
   /// Um desenho da árvore (todos os nós, ou os de um ramo).
@@ -871,8 +906,9 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
                 icon: themedIcon(state.themeId, 'skillTree'),
                 compact: layout.compact,
                 accent: accent,
-                tiers: features.tiers,
-                ranks: features.ranks,
+                // 1.3.88: por nó (o Pirata usa os níveis mesmo sem Aprimoramento).
+                tiers: nodeUsesRanks(node, features),
+                ranks: nodeUsesRanks(node, features),
                 bonusLine: nodeStatBonusLine(character, node),
                 onTap: () => _showNode(character, node),
                 onToggle: () => _toggle(character, node),
@@ -891,7 +927,8 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
           for (final node in character.skillTree) node['id']?.toString() ?? '': _stateOf(character, node, features),
         };
         // Sem Tipos no sistema, todos os cartões no tamanho de sempre.
-        final extras = features.tiers ? skillTreeTierExtraHeights(character.skillTree) : const <String, double>{};
+        // Altura a mais por tipo só nos nós com níveis (sistema ou statBonus).
+        final extras = skillTreeTierExtraHeights(character.skillTree, features: features);
         final base = computeSkillTreeLayout(character.skillTree, constraints.maxWidth, extraHeightById: extras);
         // 0 com texto 1.0 (a árvore fica igual); com texto maior, o cartão
         // cresce o mesmo que o seu texto, para nada estourar.
@@ -906,6 +943,17 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
           );
         }
         // Vários ramos: uma seção por ramo, de cima para baixo, com a cor do ramo.
+        // 1.3.88: cada seção tem o seu layout (ex.: cartão normal numa coluna
+        // enquanto a árvore inteira daria cartões compactos); o crescimento do
+        // texto vale para o maior caso, para nenhum cartão estourar.
+        var sectionExtra = extra;
+        final measured = <(bool, double)>{(base.compact, base.nodeWidth)};
+        for (final section in sections) {
+          final sectionLayout = computeSkillTreeLayout(section.nodes, constraints.maxWidth, extraHeightById: extras, minHeight: 0);
+          if (measured.add((sectionLayout.compact, sectionLayout.nodeWidth))) {
+            sectionExtra = math.max(sectionExtra, _nodeTextGrowth(context, character, sectionLayout, features));
+          }
+        }
         final scheme = Theme.of(context).colorScheme;
         return SingleChildScrollView(
           key: const ValueKey('skill-tree-scroll'),
@@ -933,7 +981,7 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
                 _canvas(
                   character,
                   section.nodes,
-                  computeSkillTreeLayout(section.nodes, constraints.maxWidth, extraNodeHeight: extra, extraHeightById: extras, minHeight: 0),
+                  computeSkillTreeLayout(section.nodes, constraints.maxWidth, extraNodeHeight: sectionExtra, extraHeightById: extras, minHeight: 0),
                   stateById,
                   features,
                   accent: section.branch == null ? null : branchColor(section.branch!),
@@ -1105,14 +1153,15 @@ String skillNodeCardLabel(Map<String, dynamic> node, Object state, {bool ranks =
     _NodeState.closed => 'Fechada',
     _ => 'Bloqueada',
   };
-  final level = (node['level'] as num?)?.toInt();
+  // 1.3.88: nos nós com statBonus, o nível do ponto (0 a 3).
+  final level = nodeShownLevel(node);
   final label = level == null ? stateLabel : 'Nível $level • $stateLabel';
   return bonusLine == null ? label : '$label\n$bonusLine';
 }
 
 /// Linha pequena do cartão compacto: "Nv N" como antes.
 String? skillNodeCompactLabel(Map<String, dynamic> node, {bool ranks = true}) {
-  final level = (node['level'] as num?)?.toInt();
+  final level = nodeShownLevel(node);
   return level == null ? null : 'Nv $level';
 }
 
@@ -1120,9 +1169,11 @@ String? skillNodeCompactLabel(Map<String, dynamic> node, {bool ranks = true}) {
 const skillTreeFacanhaExtra = 38.0;
 const skillTreeLendaExtra = 48.0;
 
-Map<String, double> skillTreeTierExtraHeights(List<Map<String, dynamic>> nodes) => {
+/// Com [features] (1.3.88), só os nós que usam os níveis ([nodeUsesRanks]).
+Map<String, double> skillTreeTierExtraHeights(List<Map<String, dynamic>> nodes, {SkillTreeFeatures? features}) => {
       for (final node in nodes)
-        if (nodeTier(node) != 'talento') nodeId(node): nodeTier(node) == 'lenda' ? skillTreeLendaExtra : skillTreeFacanhaExtra,
+        if (nodeTier(node) != 'talento' && (features == null || nodeUsesRanks(node, features)))
+          nodeId(node): nodeTier(node) == 'lenda' ? skillTreeLendaExtra : skillTreeFacanhaExtra,
     };
 
 /// Posições calculadas da árvore (nada disso é gravado na ficha).
@@ -1292,7 +1343,7 @@ class _SkillNodeCard extends StatelessWidget {
     final closed = state == _NodeState.closed;
     final borderColor = unlocked ? (accent ?? scheme.primary) : available ? (accent ?? scheme.secondary) : scheme.outlineVariant;
     final stateLabel = unlocked ? 'Desbloqueada' : available ? 'Disponível' : closed ? 'Fechada' : 'Bloqueada';
-    final level = (node['level'] as num?)?.toInt();
+    final level = nodeShownLevel(node);
     final label = skillNodeCardLabel(node, state, ranks: ranks, bonusLine: bonusLine);
     final name = node['name']?.toString() ?? 'Habilidade';
     final tier = tiers ? nodeTier(node) : 'talento';
@@ -1350,6 +1401,8 @@ class _SkillNodeCard extends StatelessWidget {
       // Cartão estreito (várias colunas): sem cadeado; desbloquear/bloquear
       // fica na folha de detalhes que abre ao tocar.
       final small = skillNodeCompactLabel(node, ranks: ranks);
+      // 1.3.88: linha curta do bônus (o cálculo de altura garante o espaço).
+      final bonusShort = nodeStatBonusShort(node);
       return Semantics(
         container: true,
         button: true,
@@ -1377,6 +1430,10 @@ class _SkillNodeCard extends StatelessWidget {
                 if (small != null) ...[
                   const SizedBox(height: 2),
                   Text(small, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: borderColor, fontSize: 10)),
+                ],
+                if (bonusShort != null) ...[
+                  const SizedBox(height: 2),
+                  Text(bonusShort, key: ValueKey('skill-node-bonus-${nodeId(node)}'), textAlign: TextAlign.center, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: borderColor, fontSize: 10)),
                 ],
               ],
             ),
