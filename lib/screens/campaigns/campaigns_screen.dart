@@ -26,13 +26,6 @@ part 'campaign_detail_screen.dart';
 part 'master_tools_screen.dart';
 part 'session_tools_screen.dart';
 
-IconData _npcKindIcon(String kind) => switch (kind) {
-      'Monstro' => Icons.bug_report_outlined,
-      'Chefe' => Icons.workspace_premium_outlined,
-      'Aliado' => Icons.shield_outlined,
-      _ => Icons.person_outline,
-    };
-
 /// Vínculo remoto (com shareCode) do jogador com esse id, se houver.
 Map<String, dynamic>? _remoteLink(Campaign campaign, String id) {
   for (final link in campaign.linkedCharacters) {

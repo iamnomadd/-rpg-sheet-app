@@ -35,7 +35,7 @@ class MasterToolsScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(children: [
-                            const Icon(Icons.flag_outlined),
+                            const AbyssArtIcon('assets/icons/action/item_map.webp'),
                             const SizedBox(width: 8),
                             Expanded(
                                 child: AbyssTabTitle('Objetivos do mestre',
@@ -68,7 +68,7 @@ class MasterToolsScreen extends StatelessWidget {
                         ]))),
             Card(
                 child: ExpansionTile(
-              leading: const Icon(Icons.person_search),
+              leading: AbyssArtIcon(abyssMasterArt('master_npcs')),
               title: Text('NPCs (${c.npcs.length + c.npcSheets.length})'),
               children: (c.npcs.isEmpty && c.npcSheets.isEmpty)
                   ? [const ListTile(title: Text('Nenhum NPC cadastrado.'))]
@@ -81,7 +81,7 @@ class MasterToolsScreen extends StatelessWidget {
                         return ListTile(
                             dense: true,
                             leading:
-                                Icon(_npcKindIcon('${npc['kind'] ?? 'NPC'}')),
+                                AbyssArtIcon(abyssMasterArt('master_npcs')),
                             title: Text(name),
                             subtitle: Text('${npc['kind'] ?? 'NPC'}'),
                             onTap: () => Navigator.push(
@@ -93,7 +93,7 @@ class MasterToolsScreen extends StatelessWidget {
                       }),
                       ...c.npcs.map((x) => ListTile(
                           dense: true,
-                          leading: const Icon(Icons.person_outline),
+                          leading: AbyssArtIcon(abyssMasterArt('master_npcs')),
                           title: Text(x),
                           subtitle: const Text('Formato simples antigo'))),
                     ],
@@ -107,7 +107,7 @@ class MasterToolsScreen extends StatelessWidget {
                   : c.locations
                       .map((x) => ListTile(
                           dense: true,
-                          leading: const Icon(Icons.place_outlined),
+                          leading: const AbyssArtIcon('assets/icons/action/item_map.webp'),
                           title: Text(x)))
                       .toList(),
             )),
@@ -131,7 +131,7 @@ class MasterToolsScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(children: [
-                            const Icon(Icons.history_edu_outlined),
+                            const AbyssArtIcon('assets/icons/action/item_scroll.webp'),
                             const SizedBox(width: 8),
                             Expanded(
                                 child: AbyssTabTitle('Registro da sessão',

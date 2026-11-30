@@ -16,6 +16,13 @@
 //   reqValue        valor mínimo           ligar treeAttributeRequirement)
 //   addToAbilities  bool (padrão false): cria a habilidade ao desbloquear
 //   ability         {category, damage, cost, resource, durationType, turns}
+//   statBonus       1.3.87 (árvore do Pirata): {resource, perRank} soma
+//                   perRank × nível no MÁXIMO (e no atual) do recurso;
+//                   {resource: '', movementPerRank} soma deslocamento só na
+//                   exibição. Nós com statBonus sobem até 3 níveis mesmo com o
+//                   Aprimoramento desligado no sistema.
+//   statBonusApplied quanto o nó já somou no máximo do recurso (para nunca
+//                   somar duas vezes nem deixar bônus "fantasma").
 //
 // Ramo (character.skillTreeBranches): {id, name, color (ARGB int)}.
 
@@ -179,11 +186,19 @@ List<Map<String, dynamic>> nodeGroupMates(Character c, Map<String, dynamic> node
 
 String requirementText(({String attribute, int need, int have}) r) => 'Precisa de ${r.attribute} ${r.need} (você tem ${r.have})';
 
+/// Nível máximo que o nó alcança com as funções do sistema: 3 com o
+/// Aprimoramento ligado (ou nó com [nodeHasStatBonus], 1.3.87); senão 1.
+int nodeMaxRankFor(Map<String, dynamic> node, SkillTreeFeatures features) =>
+    features.ranks || nodeHasStatBonus(node) ? nodeMaxRank(node) : 1;
+
+/// O nó tem os níveis de Talento/Façanha/Lenda ativos (sistema ou statBonus).
+bool nodeUsesRanks(Map<String, dynamic> node, SkillTreeFeatures features) => features.ranks || nodeHasStatBonus(node);
+
 /// Mensagem do porquê não dá para desbloquear/aprimorar, ou null se dá.
 String? nodeRaiseBlock(RpgSystem? system, Character c, Map<String, dynamic> node) {
   final features = SkillTreeFeatures.of(system);
-  // Sem Aprimoramento, desbloqueada já é o máximo.
-  if (nodeRank(node) >= (features.ranks ? nodeMaxRank(node) : 1)) return 'Já está no nível máximo.';
+  // Sem Aprimoramento, desbloqueada já é o máximo (menos nós com statBonus).
+  if (nodeRank(node) >= nodeMaxRankFor(node, features)) return 'Já está no nível máximo.';
   final closer = features.exclusive ? nodeClosedBy(c, node) : null;
   if (closer != null) return 'Fechado pela escolha: ${nodeName(closer)}';
   if (!nodeParentReady(c, node)) return 'Desbloqueie primeiro a habilidade anterior deste ramo.';
@@ -198,13 +213,140 @@ String? nodeRaiseBlock(RpgSystem? system, Character c, Map<String, dynamic> node
 String? nodeLowerBlock(Character c, Map<String, dynamic> node, {RpgSystem? system}) {
   final rank = nodeRank(node);
   if (rank <= 0) return 'Esta habilidade já está bloqueada.';
-  final toZero = rank == 1 || !SkillTreeFeatures.of(system).ranks;
+  final toZero = rank == 1 || !nodeUsesRanks(node, SkillTreeFeatures.of(system));
   if (toZero && nodeHasUnlockedChild(c, node)) return 'Bloqueie primeiro as habilidades que dependem desta.';
   return null;
 }
 
-/// Nível depois de reduzir: −1 com Aprimoramento; sem ele, 0 (bloquear).
-int nodeLoweredRank(Map<String, dynamic> node, RpgSystem? system) => SkillTreeFeatures.of(system).ranks ? nodeRank(node) - 1 : 0;
+/// Nível depois de reduzir: −1 com Aprimoramento (ou statBonus); sem ele, 0.
+int nodeLoweredRank(Map<String, dynamic> node, RpgSystem? system) =>
+    nodeUsesRanks(node, SkillTreeFeatures.of(system)) ? nodeRank(node) - 1 : 0;
+
+// ------------------------------------------------- bônus de recurso (1.3.87)
+
+/// O `statBonus` do nó, ou null.
+Map<String, dynamic>? nodeStatBonus(Map<String, dynamic> node) {
+  final raw = node['statBonus'];
+  return raw is Map ? Map<String, dynamic>.from(raw) : null;
+}
+
+bool nodeHasStatBonus(Map<String, dynamic> node) => nodeStatBonus(node) != null;
+
+/// Recurso que recebe o bônus ('' = nenhum).
+String nodeBonusResource(Map<String, dynamic> node) => _str(nodeStatBonus(node)?['resource']);
+
+/// Bônus no máximo do recurso por nível (0 sem recurso).
+int nodeBonusPerRank(Map<String, dynamic> node) =>
+    nodeBonusResource(node).isEmpty ? 0 : ((nodeStatBonus(node)?['perRank'] as num?)?.toInt() ?? 0).clamp(0, 99);
+
+/// Metros de deslocamento por nível (0 se não houver).
+double nodeMovementPerRank(Map<String, dynamic> node) =>
+    nodeBonusResource(node).isNotEmpty ? 0 : ((nodeStatBonus(node)?['movementPerRank'] as num?)?.toDouble() ?? 0);
+
+/// Soma [delta] no máximo do recurso: subir soma no máximo e no atual; descer
+/// tira do máximo (nunca abaixo de 0) e limita o atual ao máximo. Mantém
+/// hp/energy como o resto do app ('vida' → hp, 'energia' → energy).
+void shiftResourceMax(Character c, String resource, int delta) {
+  if (resource.isEmpty || delta == 0) return;
+  var max = c.resourceMaxValues[resource] ?? 0;
+  var current = c.resourceValues[resource] ?? 0;
+  if (delta > 0) {
+    max += delta;
+    current += delta;
+  } else {
+    max = (max + delta) < 0 ? 0 : max + delta;
+    if (current > max) current = max;
+  }
+  c.resourceMaxValues[resource] = max;
+  c.resourceValues[resource] = current;
+  final key = resource.toLowerCase();
+  if (key == 'vida') {
+    c.maxHp = max;
+    c.hp = current;
+  }
+  if (key == 'energia') {
+    c.maxEnergy = max;
+    c.energy = current;
+  }
+}
+
+/// Deixa o bônus do nó igual a nível × bônus por nível. O quanto já foi
+/// somado fica em `statBonusApplied`, então chamar de novo não soma duas
+/// vezes; nível 0 (ou bônus 0) tira tudo o que foi somado.
+void syncNodeStatBonus(Character c, Map<String, dynamic> node) {
+  if (!nodeHasStatBonus(node)) return;
+  final resource = nodeBonusResource(node);
+  final applied = (node['statBonusApplied'] as num?)?.toInt() ?? 0;
+  final target = resource.isEmpty ? 0 : nodeRank(node) * nodeBonusPerRank(node);
+  shiftResourceMax(c, resource, target - applied);
+  if (target == 0) {
+    node.remove('statBonusApplied');
+  } else {
+    node['statBonusApplied'] = target;
+  }
+}
+
+/// Desfaz tudo o que o nó somou (antes de excluir o nó).
+void removeNodeStatBonus(Character c, Map<String, dynamic> node) {
+  final applied = (node['statBonusApplied'] as num?)?.toInt() ?? 0;
+  shiftResourceMax(c, nodeBonusResource(node), -applied);
+  node.remove('statBonusApplied');
+}
+
+/// Deslocamento a mais vindo da árvore (nível × metros por nível).
+double skillTreeMovementBonus(Character c) {
+  var total = 0.0;
+  for (final node in c.skillTree) {
+    if (!nodeHasStatBonus(node)) continue;
+    total += nodeRank(node) * nodeMovementPerRank(node);
+  }
+  return total;
+}
+
+/// "9", "10,5", "1,5" (vírgula decimal, sem zeros sobrando).
+String formatMeters(double value) {
+  final rounded = (value * 100).round() / 100;
+  if (rounded == rounded.roundToDouble()) return rounded.toInt().toString();
+  var text = rounded.toStringAsFixed(2);
+  while (text.endsWith('0')) {
+    text = text.substring(0, text.length - 1);
+  }
+  return text.replaceAll('.', ',');
+}
+
+/// Deslocamento digitado no diálogo da ficha: "9", "9,5" e "9.5" valem;
+/// vazio = sem deslocamento (null); fora de 0–999 fica no limite; texto
+/// inválido mantém [previous].
+double? parseMovementInput(String text, double? previous) {
+  final value = text.trim().replaceAll(',', '.');
+  if (value.isEmpty) return null;
+  final parsed = double.tryParse(value);
+  if (parsed == null || parsed.isNaN || parsed.isInfinite) return previous;
+  return parsed.clamp(0, 999).toDouble();
+}
+
+/// Deslocamento mostrado: o digitado + o bônus da árvore (calculado na hora;
+/// o valor salvo nunca muda). null sem deslocamento digitado.
+double? displayedMovement(Character c) => c.movement == null ? null : c.movement! + skillTreeMovementBonus(c);
+
+/// Linha curta do bônus no cartão do nó, ou null.
+String? nodeStatBonusLine(Character c, Map<String, dynamic> node) {
+  if (!nodeHasStatBonus(node)) return null;
+  final rank = nodeRank(node);
+  final resource = nodeBonusResource(node);
+  if (resource.isNotEmpty) {
+    final per = nodeBonusPerRank(node);
+    if (per <= 0) return null;
+    return rank > 0 ? '+$per $resource por nível • total +${rank * per} $resource' : '+$per $resource por nível';
+  }
+  final perMeters = nodeMovementPerRank(node);
+  if (perMeters <= 0) return null;
+  if (rank == 0) return '+${formatMeters(perMeters)} m de deslocamento por nível';
+  final bonus = rank * perMeters;
+  final base = c.movement;
+  if (base == null) return '+${formatMeters(bonus)} m de deslocamento';
+  return 'Deslocamento: ${formatMeters(base)} m + ${formatMeters(bonus)} m = ${formatMeters(base + bonus)} m';
+}
 
 // ------------------------------------------------------------------ ramos
 

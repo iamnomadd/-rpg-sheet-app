@@ -20,6 +20,8 @@ class SkillTreeTemplates {
   static String? templateKeyForClass(String className) {
     final value = _normalize(className);
     if (value.isEmpty) return null;
+    // 1.3.87: Pirata primeiro ("Pirata Atirador" é Pirata, não Pistoleiro).
+    if (value.contains('pirata')) return 'pirata';
     const aliases = <String, List<String>>{
       'paladino': ['paladino', 'templario', 'cavaleiro sagrado'],
       'guerreiro': ['guerreiro', 'soldado', 'mercenario'],
@@ -74,6 +76,7 @@ class SkillTreeTemplates {
   /// custo). O que aparece na tela continua decidido pelo sistema.
   static ({List<Map<String, dynamic>> nodes, List<Map<String, dynamic>> branches}) generate(String className, {Iterable<String> resources = const []}) {
     final key = templateKeyForClass(className);
+    if (key == 'pirata') return _generatePirate(resources);
     final template = key == null ? null : _templates[key];
     if (key == null || template == null) return (nodes: <Map<String, dynamic>>[], branches: <Map<String, dynamic>>[]);
     final classIndex = _templates.keys.toList().indexOf(key);
@@ -138,7 +141,67 @@ class SkillTreeTemplates {
     'paladino': 'Paladino', 'guerreiro': 'Guerreiro', 'lutador': 'Lutador', 'mago': 'Mago',
     'ladino': 'Ladino', 'arqueiro': 'Arqueiro', 'clerigo': 'Clérigo', 'barbaro': 'Bárbaro',
     'investigador': 'Investigador', 'pistoleiro': 'Pistoleiro', 'ocultista': 'Ocultista', 'medico': 'Médico',
+    'pirata': 'Pirata',
   };
+
+  /// Recurso de vida (mesma regra do [costResource]).
+  static bool _isLife(String resource) {
+    final key = _normalize(resource);
+    return key == 'vida' || key == 'pv' || key == 'pontos de vida' || key.startsWith('pv ') || key.contains('vida');
+  }
+
+  /// Árvore do Pirata (1.3.87): um ponto por ramo, gerado a partir dos
+  /// recursos do sistema. Cada ponto sobe até 3 níveis e soma no máximo do
+  /// recurso ('statBonus'); não cria habilidade.
+  static ({List<Map<String, dynamic>> nodes, List<Map<String, dynamic>> branches}) _generatePirate(Iterable<String> resources) {
+    final list = resources.toList();
+    final life = list.where(_isLife).firstOrNull;
+    final main = costResource(list.where((r) => !_isLife(r) && _normalize(r) != 'vigor' && _normalize(r) != 'resistencia'));
+    final vigor = list.where((r) => _normalize(r) == 'vigor').firstOrNull;
+    final resistance = list.where((r) => _normalize(r) == 'resistencia').firstOrNull;
+    List<String> totals(int per, String name) => [for (var n = 1; n <= 3; n++) '+${n * per} $name'];
+    final specs = <({String slug, String name, String description, List<String> texts, Map<String, dynamic> bonus, int color})>[
+      if (life != null)
+        (slug: 'vida', name: life, description: 'Couro curtido pelo sal e pelas brigas de porto.', texts: totals(5, life), bonus: {'resource': life, 'perRank': 5}, color: 0),
+      if (main != null)
+        (slug: 'recurso', name: main, description: 'Fôlego de quem atravessa tempestades.', texts: totals(3, main), bonus: {'resource': main, 'perRank': 3}, color: 5),
+      (
+        slug: 'vigor',
+        name: vigor ?? 'Vigor',
+        description: 'Pernas firmes no convés balançando.',
+        texts: vigor != null ? totals(3, vigor) : const ['+1,5 m de deslocamento', '+3 m de deslocamento', '+4,5 m de deslocamento'],
+        bonus: vigor != null ? {'resource': vigor, 'perRank': 3} : {'resource': '', 'movementPerRank': 1.5},
+        color: 3,
+      ),
+      (
+        slug: 'resistencia',
+        name: resistance ?? 'Resistência',
+        description: 'Aguenta o que derrubaria um marujo comum.',
+        texts: resistance != null ? totals(3, resistance) : const ['Resistência +1', 'Resistência +2', 'Resistência +3'],
+        bonus: resistance != null ? {'resource': resistance, 'perRank': 3} : {'resource': ''},
+        color: 1,
+      ),
+    ];
+    final branches = <Map<String, dynamic>>[];
+    final nodes = <Map<String, dynamic>>[];
+    for (final spec in specs) {
+      final branchId = 'template_pirata_ramo_${spec.slug}';
+      branches.add({'id': branchId, 'name': spec.name, 'color': skillTreeBranchColors[spec.color].toARGB32()});
+      nodes.add({
+        'id': 'template_pirata_${spec.slug}',
+        'name': spec.name,
+        'description': spec.description,
+        'parentId': '',
+        'level': 1,
+        'unlocked': false,
+        'template': 'pirata',
+        'branchId': branchId,
+        'rankTexts': spec.texts,
+        'statBonus': spec.bonus,
+      });
+    }
+    return (nodes: nodes, branches: branches);
+  }
 
   static const _templates = <String, _Template>{
     'paladino': _Template(

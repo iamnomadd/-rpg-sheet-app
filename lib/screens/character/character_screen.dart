@@ -19,6 +19,7 @@ import '../../app/abyss_theme.dart';
 import '../../app/theme.dart';
 import '../../app/condition_presets.dart';
 import '../../services/skill_tree_templates.dart';
+import '../../services/skill_tree_rules.dart';
 import '../../utils/resource_math.dart';
 import '../../utils/action_art.dart';
 import 'character_sprites.dart';
@@ -107,6 +108,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
     final race = TextEditingController(text: c.race);
     final background = TextEditingController(text: c.background);
     final level = TextEditingController(text: c.level.toString());
+    final movement = TextEditingController(text: c.movement == null ? '' : formatMeters(c.movement!));
 
     final result = await showDialog<bool>(
       context: context,
@@ -126,6 +128,8 @@ class _CharacterScreenState extends State<CharacterScreen> {
               TextField(controller: background, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Antecedente')),
               const SizedBox(height: 10),
               TextField(controller: level, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Nível')),
+              const SizedBox(height: 10),
+              TextField(key: const ValueKey('character-movement'), controller: movement, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Deslocamento (m)')),
             ],
           ),
         ),
@@ -143,6 +147,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
       c.race = race.text.trim();
       c.background = background.text.trim();
       c.level = (int.tryParse(level.text) ?? c.level).clamp(1, 999);
+      c.movement = parseMovementInput(movement.text, c.movement);
       final classChanged = originalClassName.trim().toLowerCase() != c.className.trim().toLowerCase();
       if (classChanged && c.skillTree.isEmpty && SkillTreeTemplates.hasTemplate(c.className)) {
         // 1.3.79: o modelo grava os nós e os ramos (o custo usa os recursos do sistema).
@@ -156,7 +161,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
       if (mounted) setState(() {});
     }
 
-    name.dispose(); player.dispose(); className.dispose(); race.dispose(); background.dispose(); level.dispose();
+    name.dispose(); player.dispose(); className.dispose(); race.dispose(); background.dispose(); level.dispose(); movement.dispose();
   }
 
   Future<void> _editResource(Character c, String name) async {

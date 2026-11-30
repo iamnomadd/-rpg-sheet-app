@@ -119,6 +119,10 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
     final cost = TextEditingController(text: (ability['cost'] as int) > 0 ? '${ability['cost']}' : '');
     final damage = TextEditingController(text: ability['damage'] as String);
     final turns = TextEditingController(text: ability['turns'] as String);
+    // 1.3.87: "Bônus por nível" só para nós com bônus num recurso (Pirata).
+    final bonusResource = node == null ? '' : nodeBonusResource(node);
+    final hasBonusField = node != null && nodeHasStatBonus(node) && bonusResource.isNotEmpty;
+    final perRank = TextEditingController(text: hasBonusField ? '${nodeBonusPerRank(node)}' : '');
     String? nameError;
 
     final result = await showDialog<Map<String, dynamic>>(
@@ -131,6 +135,7 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
           cost.dispose();
           damage.dispose();
           turns.dispose();
+          perRank.dispose();
           for (final c in rankTexts) {
             c.dispose();
           }
@@ -157,6 +162,15 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
                     hintText: 'Efeito, requisito narrativo, observações...',
                   ),
                 ),
+                if (hasBonusField) ...[
+                  const SizedBox(height: 12),
+                  TextField(
+                    key: const ValueKey('node-bonus-per-rank'),
+                    controller: perRank,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(labelText: 'Bônus por nível', helperText: 'No máximo de $bonusResource (0 a 99)'),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   value: parentId,
@@ -335,6 +349,7 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
                 }
                 final texts = [for (var i = 0; i < skillTreeMaxRank; i++) rankTexts[i].text.trim()];
                 Navigator.pop(dialogContext, {
+                  if (hasBonusField) 'perRank': int.tryParse(perRank.text.trim()),
                   'name': trimmed,
                   'description': description.text.trim(),
                   'parentId': parentId,
@@ -394,6 +409,13 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
       character.skillTree.add(target);
     }
     _applyAdvanced(character, target, result, requirementOn: requirementOn, features: features);
+    // 1.3.87: novo bônus por nível; com nível > 0, o máximo muda pela
+    // diferença × nível (texto inválido mantém o valor de antes).
+    final newPerRank = result['perRank'];
+    if (newPerRank is int && nodeHasStatBonus(target)) {
+      target['statBonus'] = {...nodeStatBonus(target)!, 'perRank': newPerRank.clamp(0, 99)};
+      syncNodeStatBonus(character, target);
+    }
     await _save(character);
   }
 
@@ -501,6 +523,8 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
     }
     final before = nodeRank(node);
     setNodeRank(node, before + 1);
+    // 1.3.87: bônus no máximo do recurso (Pirata).
+    syncNodeStatBonus(character, node);
     // Sem "Adicionar às Habilidades" no sistema, desbloquear não cria habilidade.
     if (_features(character).abilityLink && node['addToAbilities'] == true) {
       if (before == 0) {
@@ -544,6 +568,7 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
       }
     }
     setNodeRank(node, next);
+    syncNodeStatBonus(character, node);
     if (removeAbility) {
       removeNodeAbility(character, node);
     } else if (next > 0 && features.abilityLink) {
@@ -556,7 +581,7 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
   /// níveis, abre o detalhe (Aprimorar/Reduzir).
   Future<void> _toggle(Character character, Map<String, dynamic> node) async {
     if (nodeRank(node) == 0) return _raise(character, node);
-    if (!_features(character).ranks || nodeMaxRank(node) == 1) return _lower(character, node);
+    if (nodeMaxRankFor(node, _features(character)) == 1) return _lower(character, node);
     return _showNode(character, node);
   }
 
@@ -591,6 +616,8 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
     if (accepted != true) return;
 
     if (linked != null && removeAbility) removeNodeAbility(character, node);
+    // 1.3.87: excluir desfaz o bônus que o nó somou.
+    removeNodeStatBonus(character, node);
     final id = node['id']?.toString() ?? '';
     character.skillTree.removeWhere((candidate) => candidate['id']?.toString() == id);
     for (final candidate in character.skillTree) {
@@ -604,8 +631,11 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
     final system = _system(character);
     final features = SkillTreeFeatures.of(system);
     final rank = nodeRank(node);
-    // Sem Aprimoramento: só Desbloquear/Bloquear (o nível salvo fica guardado).
-    final maxRank = features.ranks ? nodeMaxRank(node) : 1;
+    // Sem Aprimoramento: só Desbloquear/Bloquear (o nível salvo fica guardado);
+    // nós com bônus de recurso (Pirata, 1.3.87) sobem até 3 mesmo assim.
+    final ranks = nodeUsesRanks(node, features);
+    final maxRank = nodeMaxRankFor(node, features);
+    final bonusLine = nodeStatBonusLine(character, node);
     final unlocked = rank > 0;
     final available = _isAvailable(character, node);
     final closer = features.exclusive ? nodeClosedBy(character, node) : null;
@@ -616,12 +646,12 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
     // 1.3.78: "Talento • próximo: Façanha", "Façanha • próximo: Lenda",
     // "Lenda • nível máximo" (o tipo é o nível atual).
     final summary = [
-      if (features.ranks && rank > 0) skillTreeTierLabel(rank),
-      if (features.ranks && rank > 0) rank < maxRank ? 'próximo: ${skillTreeTierLabel(rank + 1)}' : 'nível máximo',
+      if (ranks && rank > 0) skillTreeTierLabel(rank),
+      if (ranks && rank > 0) rank < maxRank ? 'próximo: ${skillTreeTierLabel(rank + 1)}' : 'nível máximo',
       if (children.isNotEmpty) 'Desbloqueia: ${children.join(', ')}',
     ].join(' • ');
-    final rankText = features.ranks ? nodeRankText(node, rank) : '';
-    final nextText = features.ranks && rank < maxRank ? nodeRankText(node, rank + 1) : '';
+    final rankText = ranks ? nodeRankText(node, rank) : '';
+    final nextText = ranks && rank < maxRank ? nodeRankText(node, rank + 1) : '';
     final canRaise = rank < maxRank;
     final primaryLabel = canRaise ? (rank == 0 ? 'Desbloquear' : 'Aprimorar para ${skillTreeTierLabel(rank + 1)}') : (maxRank == 1 ? 'Bloquear' : 'Reduzir');
     final error = Theme.of(context).colorScheme.error;
@@ -671,6 +701,10 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
               if (canRaise && closer == null && !available) ...[
                 const SizedBox(height: 6),
                 Text(block ?? '', style: TextStyle(color: error)),
+              ],
+              if (bonusLine != null) ...[
+                const SizedBox(height: 6),
+                Text(bonusLine, key: const ValueKey('node-bonus-line'), style: Theme.of(context).textTheme.labelLarge),
               ],
               const SizedBox(height: 10),
               Text(description.isEmpty ? 'Sem descrição.' : description),
@@ -760,7 +794,7 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
       features.ranks,
       features.tiers,
       features.exclusive,
-      for (final node in character.skillTree) ...[node['name']?.toString(), (node['level'] as num?)?.toInt(), _stateOf(character, node, features), nodeRank(node), nodeMaxRank(node), nodeTier(node)],
+      for (final node in character.skillTree) ...[node['name']?.toString(), (node['level'] as num?)?.toInt(), _stateOf(character, node, features), nodeRank(node), nodeMaxRank(node), nodeTier(node), nodeStatBonusLine(character, node)],
     ];
     final cached = _growthKey;
     if (cached != null && listEquals(cached, key)) return _growthValue;
@@ -778,7 +812,7 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
       } else {
         // Coluna do texto: cartão − padding (16) − ícone (24) − espaço (8) − cadeado (40).
         final width = math.max(1.0, layout.nodeWidth - 88);
-        final label = skillNodeCardLabel(node, state, ranks: features.ranks);
+        final label = skillNodeCardLabel(node, state, ranks: features.ranks, bonusLine: nodeStatBonusLine(character, node));
         growth = textGrowth(context, name, const TextStyle(fontWeight: FontWeight.w700), maxWidth: width, maxLines: 2) +
             textGrowth(context, label, labelSmall, maxWidth: width);
         // Cartão normal estreito: o texto pode quebrar em mais linhas mesmo
@@ -839,6 +873,7 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
                 accent: accent,
                 tiers: features.tiers,
                 ranks: features.ranks,
+                bonusLine: nodeStatBonusLine(character, node),
                 onTap: () => _showNode(character, node),
                 onToggle: () => _toggle(character, node),
               ),
@@ -1062,7 +1097,8 @@ enum _NodeState { unlocked, available, locked, closed }
 
 /// Legenda do cartão normal: "Nível N • Estado" como antes (1.3.78: sem
 /// "2/3"; o tipo atual aparece no selo).
-String skillNodeCardLabel(Map<String, dynamic> node, Object state, {bool ranks = true}) {
+/// [bonusLine] (1.3.87): linha do bônus de recurso, embaixo do estado.
+String skillNodeCardLabel(Map<String, dynamic> node, Object state, {bool ranks = true, String? bonusLine}) {
   final stateLabel = switch (state) {
     _NodeState.unlocked => 'Desbloqueada',
     _NodeState.available => 'Disponível',
@@ -1071,7 +1107,7 @@ String skillNodeCardLabel(Map<String, dynamic> node, Object state, {bool ranks =
   };
   final level = (node['level'] as num?)?.toInt();
   final label = level == null ? stateLabel : 'Nível $level • $stateLabel';
-  return label;
+  return bonusLine == null ? label : '$label\n$bonusLine';
 }
 
 /// Linha pequena do cartão compacto: "Nv N" como antes.
@@ -1232,6 +1268,9 @@ class _SkillNodeCard extends StatelessWidget {
   final bool tiers;
   final bool ranks;
 
+  /// Linha do bônus de recurso (Pirata, 1.3.87); só no cartão normal.
+  final String? bonusLine;
+
   const _SkillNodeCard({
     required this.node,
     required this.state,
@@ -1242,6 +1281,7 @@ class _SkillNodeCard extends StatelessWidget {
     this.accent,
     this.tiers = true,
     this.ranks = true,
+    this.bonusLine,
   });
 
   @override
@@ -1253,7 +1293,7 @@ class _SkillNodeCard extends StatelessWidget {
     final borderColor = unlocked ? (accent ?? scheme.primary) : available ? (accent ?? scheme.secondary) : scheme.outlineVariant;
     final stateLabel = unlocked ? 'Desbloqueada' : available ? 'Disponível' : closed ? 'Fechada' : 'Bloqueada';
     final level = (node['level'] as num?)?.toInt();
-    final label = skillNodeCardLabel(node, state, ranks: ranks);
+    final label = skillNodeCardLabel(node, state, ranks: ranks, bonusLine: bonusLine);
     final name = node['name']?.toString() ?? 'Habilidade';
     final tier = tiers ? nodeTier(node) : 'talento';
     final badge = tier == 'talento'
@@ -1374,7 +1414,7 @@ class _SkillNodeCard extends StatelessWidget {
             ),
             IconButton(
               visualDensity: VisualDensity.compact,
-              tooltip: unlocked ? (ranks && nodeMaxRank(node) > 1 ? 'Aprimorar ou reduzir' : 'Bloquear') : available ? 'Desbloquear' : closed ? 'Fechada pela escolha' : 'Requer pré-requisito',
+              tooltip: unlocked ? ((ranks || nodeHasStatBonus(node)) && nodeMaxRank(node) > 1 ? 'Aprimorar ou reduzir' : 'Bloquear') : available ? 'Desbloquear' : closed ? 'Fechada pela escolha' : 'Requer pré-requisito',
               onPressed: unlocked || available ? onToggle : (closed ? onTap : null),
               icon: Icon(unlocked ? Icons.lock_open_rounded : Icons.lock_outline, size: 18),
             ),

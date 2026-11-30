@@ -128,7 +128,14 @@ void main() {
     // Folha de troca de campanha ("Campanhas").
     expect(master, contains("leading: AbyssArtIcon(abyssMasterArt('master_campaigns'),"));
     // "Condições" (folha do participante). 1.3.86: master_players só na aba.
-    expect(master, isNot(contains("AbyssArtIcon(abyssMasterArt('master_players')")));
+    // 1.3.87: master_players pode aparecer em ITENS de lista; os TÍTULOS
+    // "Vínculos remotos", "Jogadores locais" e "NPCs e Monstros" seguem sem arte.
+    for (final title in ['Vínculos remotos', 'Jogadores locais', 'NPCs e Monstros']) {
+      final at = master.indexOf("AbyssTabTitle('$title'");
+      expect(at, greaterThan(0), reason: title);
+      final before = master.substring((at - 160).clamp(0, at), at);
+      expect(before, isNot(contains('AbyssArtIcon(')), reason: title);
+    }
     expect(master, contains("AbyssArtIcon(abyssMasterArt('master_conditions'),"));
   });
 

@@ -79,7 +79,7 @@ class SessionToolsScreen extends StatelessWidget {
                       Flexible(
                         child: FilledButton.tonalIcon(
                           onPressed: () => _rollInitiative(context, campaign),
-                          icon: const Icon(Icons.casino_outlined),
+                          icon: AbyssArtIcon(abyssSkillArt('Iniciativa'), size: 24),
                           label: const Text('Rolar iniciativa'),
                         ),
                       ),
@@ -245,7 +245,7 @@ class SessionToolsScreen extends StatelessWidget {
           if (campaign.sessionLog.isNotEmpty)
             Card(
                 child: ExpansionTile(
-              leading: const Icon(Icons.history),
+              leading: const AbyssArtIcon('assets/icons/action/item_scroll.webp'),
               title: const Text('Histórico do combate'),
               subtitle: Text('${campaign.sessionLog.length} eventos'),
               children: campaign.sessionLog.reversed
@@ -258,7 +258,7 @@ class SessionToolsScreen extends StatelessWidget {
             )),
           Card(
             child: ListTile(
-              leading: const Icon(Icons.edit_note),
+              leading: const AbyssArtIcon('assets/icons/action/item_scroll.webp'),
               title: const Text('Notas rápidas da sessão'),
               subtitle: Text(
                 campaign.sessionNotes.isEmpty
@@ -373,7 +373,7 @@ class SessionToolsScreen extends StatelessWidget {
     final ratio =
         vida.max > 0 ? (vida.current / vida.max).clamp(0.0, 1.0) : 0.0;
     return Row(children: [
-      const Icon(Icons.favorite_outline, size: 14),
+      AbyssArtIcon(abyssResourceArt('Vida')!, size: 16),
       const SizedBox(width: 6),
       Expanded(
         child: ClipRRect(

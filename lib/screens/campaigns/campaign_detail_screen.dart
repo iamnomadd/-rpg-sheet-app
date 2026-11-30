@@ -36,7 +36,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
               PopupMenuItem(
                 value: 'player',
                 child: ListTile(
-                  leading: Icon(Icons.group_outlined),
+                  leading: AbyssArtIcon('assets/icons/master/master_players.webp'),
                   title: Text('Pacote para jogadores'),
                   subtitle: Text('Sem notas privadas e sem fichas ocultas.'),
                 ),
@@ -44,7 +44,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
               PopupMenuItem(
                 value: 'master',
                 child: ListTile(
-                  leading: Icon(Icons.workspace_premium_outlined),
+                  leading: AbyssArtIcon('assets/icons/master/master_campaigns.webp'),
                   title: Text('Cópia completa do mestre'),
                   subtitle:
                       Text('Inclui dados privados e ferramentas da sessão.'),
@@ -53,7 +53,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
               PopupMenuItem(
                 value: 'summary',
                 child: ListTile(
-                  leading: Icon(Icons.text_snippet_outlined),
+                  leading: AbyssArtIcon('assets/icons/sections/section_sections.webp'),
                   title: Text('Compartilhar resumo'),
                   subtitle: Text('Resumo público da campanha em texto.'),
                 ),
@@ -71,8 +71,8 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
           children: spacedCards([
             Card(
                 child: SwitchListTile(
-              secondary:
-                  Icon(masterMode ? Icons.workspace_premium : Icons.person),
+              secondary: AbyssArtIcon(abyssMasterArt(
+                  masterMode ? 'master_campaigns' : 'master_players')),
               title: Text(masterMode ? 'Modo Mestre' : 'Modo Jogador'),
               subtitle: Text(masterMode
                   ? 'Conteúdo privado e controles do mestre estão visíveis.'
@@ -124,7 +124,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
                 editable: masterMode),
             Card(
                 child: ListTile(
-                    leading: const Icon(Icons.notes),
+                    leading: AbyssArtIcon(abyssSectionArt('sections')!),
                     title: const Text('Notas da campanha'),
                     subtitle: Text(c.notes.isEmpty ? 'Nenhuma nota' : c.notes,
                         maxLines: 4, overflow: TextOverflow.ellipsis),

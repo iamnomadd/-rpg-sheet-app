@@ -294,7 +294,12 @@ void main() {
         expect(find.widgetWithText(AbyssTabTitle, title), findsOneWidget, reason: title);
       }
       final initRow = find.ancestor(of: find.widgetWithText(AbyssTabTitle, 'Iniciativa'), matching: find.byType(Row)).first;
-      _expectArt(tester, find.descendant(of: initRow, matching: _art('assets/icons/skills/skill_initiative.webp')), 'assets/icons/skills/skill_initiative.webp', size: 28);
+      // 1.3.87: o botão "Rolar iniciativa" da mesma linha também usa skill_initiative;
+      // a do título é a primeira (28 px) e a outra fica dentro do botão.
+      final initArts = find.descendant(of: initRow, matching: _art('assets/icons/skills/skill_initiative.webp'));
+      expect(initArts, findsNWidgets(2));
+      _expectArt(tester, initArts.first, 'assets/icons/skills/skill_initiative.webp', size: 28);
+      expect(find.descendant(of: find.widgetWithText(FilledButton, 'Rolar iniciativa'), matching: _art('assets/icons/skills/skill_initiative.webp')), findsOneWidget);
       final resRow = find.ancestor(of: find.widgetWithText(AbyssTabTitle, 'Recursos rápidos'), matching: find.byType(Row)).first;
       _expectArt(tester, find.descendant(of: resRow, matching: _art('assets/icons/resources/res_life.webp')), 'assets/icons/resources/res_life.webp', size: 28);
       // 1.3.85: "Condições gerais" ganhou a arte master_conditions.
@@ -309,7 +314,9 @@ void main() {
     testWidgets('ferramentas do Mestre: Cena atual com section_scene, Locais com item_map, títulos compactos', (tester) async {
       await pumpCampaignScreen(tester, () => const MasterToolsScreen(campaignId: 'c1'));
       _expectArt(tester, _art('assets/icons/sections/section_scene.webp'), 'assets/icons/sections/section_scene.webp', size: 32);
-      _expectArt(tester, _art('assets/icons/action/item_map.webp'), 'assets/icons/action/item_map.webp', size: 32);
+      // 1.3.87: "Objetivos do mestre" também usa item_map; aqui, a de "Locais".
+      final locais = find.ancestor(of: find.textContaining('Locais ('), matching: find.byType(ExpansionTile)).first;
+      _expectArt(tester, find.descendant(of: locais, matching: _art('assets/icons/action/item_map.webp')), 'assets/icons/action/item_map.webp', size: 32);
       for (final title in ['Objetivos do mestre', 'Registro da sessão']) {
         expect(find.widgetWithText(AbyssTabTitle, title), findsOneWidget, reason: title);
       }
