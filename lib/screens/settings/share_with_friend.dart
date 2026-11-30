@@ -34,31 +34,44 @@ Future<void> shareWithFriend(BuildContext context, {String? origin}) async {
   messenger?.showSnackBar(const SnackBar(content: Text('Mensagem copiada')));
 }
 
-/// Seção "Compartilhar com um amigo" das Configurações (todos os usuários).
+/// Cartão "Compartilhar com um amigo" (com o "Instalar app"), o mesmo para
+/// todos (1.3.90: separado do título para ir na Administração).
+class ShareWithFriendCard extends StatelessWidget {
+  const ShareWithFriendCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      key: const ValueKey('share-with-friend'),
+      child: Column(children: [
+        ListTile(
+          leading: AbyssArtIcon(abyssSettingsArt('cfg_share_friend')),
+          title: const Text('Compartilhar com um amigo'),
+          subtitle: const Text('Envia o endereço do Grimório para alguém instalar.'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => shareWithFriend(context),
+        ),
+        const InstallAppPrompt(asListTile: true),
+      ]),
+    );
+  }
+}
+
+/// Seção "Compartilhar" das Configurações para quem não é administrador
+/// (1.3.90: logo antes de "Manutenção"). O administrador vê o mesmo cartão
+/// dentro da "Administração".
 class ShareWithFriendSection extends StatelessWidget {
   const ShareWithFriendSection({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      key: const ValueKey('share-with-friend'),
+    return const Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const AbyssTabTitle('Compartilhar com um amigo', compact: true),
-        const SizedBox(height: 8),
-        Card(
-          child: Column(children: [
-            ListTile(
-              leading: AbyssArtIcon(abyssSettingsArt('cfg_share_friend')),
-              title: const Text('Compartilhar com um amigo'),
-              subtitle: const Text('Envia o endereço do Grimório para alguém instalar.'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => shareWithFriend(context),
-            ),
-            const InstallAppPrompt(asListTile: true),
-          ]),
-        ),
-        const SizedBox(height: 16),
+        AbyssTabTitle('Compartilhar', compact: true),
+        SizedBox(height: 8),
+        ShareWithFriendCard(),
+        SizedBox(height: 16),
       ],
     );
   }

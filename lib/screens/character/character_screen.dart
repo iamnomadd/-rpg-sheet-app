@@ -31,6 +31,7 @@ import 'skill_roll.dart';
 import 'custom_sprite.dart';
 import 'custom_sprite_sheet.dart';
 import '../campaigns/initiative_tools.dart';
+import '../../widgets/attribute_dice.dart';
 import '../../widgets/card_spacing.dart';
 import '../../widgets/dispose_on_removed.dart';
 import '../../widgets/text_growth.dart';
@@ -149,7 +150,8 @@ class _CharacterScreenState extends State<CharacterScreen> {
       c.level = (int.tryParse(level.text) ?? c.level).clamp(1, 999);
       c.movement = parseMovementInput(movement.text, c.movement);
       final classChanged = originalClassName.trim().toLowerCase() != c.className.trim().toLowerCase();
-      if (classChanged && c.skillTree.isEmpty && SkillTreeTemplates.hasTemplate(c.className)) {
+      final hasTemplate = SkillTreeTemplates.hasTemplate(c.className);
+      void generateTree() {
         // 1.3.79: o modelo grava os nós e os ramos (o custo usa os recursos do sistema).
         final systemResources = state.systems.where((s) => s.id == c.systemId).map((s) => s.resources).firstOrNull;
         final generated = SkillTreeTemplates.generate(c.className, resources: systemResources ?? c.resourceValues.keys);
@@ -157,11 +159,45 @@ class _CharacterScreenState extends State<CharacterScreen> {
         final existing = {for (final b in c.skillTreeBranches) b['id']?.toString() ?? ''};
         c.skillTreeBranches.addAll(generated.branches.where((b) => !existing.contains(b['id'])));
       }
+
+      if (classChanged) {
+        if (c.skillTree.isEmpty) {
+          if (hasTemplate) generateTree();
+        } else if (skillTreeIsUntouchedTemplate(c)) {
+          // 1.3.90: árvore sem uso acompanha a classe, sem perguntar.
+          clearSkillTree(c);
+          if (hasTemplate) generateTree();
+        } else if (mounted && await _confirmTreeChange(c.className, hasTemplate)) {
+          // Árvore já usada: só troca/remove se o jogador confirmar.
+          clearSkillTree(c);
+          if (hasTemplate) generateTree();
+        }
+      }
       await state.updateCharacter(c);
       if (mounted) setState(() {});
     }
 
     name.dispose(); player.dispose(); className.dispose(); race.dispose(); background.dispose(); level.dispose(); movement.dispose();
+  }
+
+  /// Pergunta se troca (classe com modelo) ou remove (sem modelo) a árvore já
+  /// usada. Fechar o diálogo = manter a atual.
+  Future<bool> _confirmTreeChange(String className, bool hasTemplate) async {
+    final label = SkillTreeTemplates.templateLabelForClass(className) ?? className;
+    final answer = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(hasTemplate ? 'Trocar a árvore de habilidades?' : 'Remover a árvore de habilidades?'),
+        content: Text(hasTemplate
+            ? 'A árvore atual será substituída pela de $label. O progresso atual será perdido.'
+            : '$className não tem árvore pronta. O progresso atual será perdido.'),
+        actions: [
+          OutlinedButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Manter a atual')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(hasTemplate ? 'Trocar árvore' : 'Remover árvore')),
+        ],
+      ),
+    );
+    return answer == true;
   }
 
   Future<void> _editResource(Character c, String name) async {
@@ -248,6 +284,17 @@ class _CharacterScreenState extends State<CharacterScreen> {
   }
 
   Future<void> _editAttribute(Character c, String name) async {
+    // 1.3.90: no modo dados, um seletor de pontos (0 ao máximo).
+    final system = _findSystem(context.read<AppState>(), c);
+    if (system != null && system.attributeDiceMode) {
+      final others = attributePointsUsed(system, c.attributes) - attributeDicePoints(system, c.attributes[name] ?? 0);
+      final points = await showAttributePointsPicker(context, system, name: name, current: c.attributes[name] ?? 0, otherPoints: others);
+      if (points == null || !mounted) return;
+      c.attributes[name] = points;
+      await context.read<AppState>().updateCharacter(c);
+      if (mounted) setState(() {});
+      return;
+    }
     final controller = TextEditingController(text: (c.attributes[name] ?? 0).toString());
     final result = await showDialog<int>(
       context: context,

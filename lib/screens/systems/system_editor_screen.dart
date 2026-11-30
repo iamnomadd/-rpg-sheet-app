@@ -7,6 +7,7 @@ import '../../app/abyss_art_icon.dart';
 import '../../app/abyss_theme.dart';
 import '../../models/rpg_system.dart';
 import '../../services/app_state.dart';
+import '../../widgets/attribute_dice.dart';
 import '../../widgets/card_spacing.dart';
 import '../../widgets/dispose_on_removed.dart';
 
@@ -33,6 +34,14 @@ class _SystemEditorScreenState extends State<SystemEditorScreen> {
   late bool treeRanks;
   late bool treeExclusive;
   late bool treeAbilityLink;
+
+  // 1.3.90: modo dos atributos (valor ou dados, pega o maior).
+  late String attributeMode;
+  late int attributeDie;
+  late final TextEditingController attributeMaxPoints;
+  late final TextEditingController attributeFailMax;
+  late final TextEditingController attributePartialMax;
+  late final TextEditingController attributePointsTotal;
 
   final Map<String, String> _attributeRenames = {};
   final Map<String, String> _skillRenames = {};
@@ -65,6 +74,12 @@ class _SystemEditorScreenState extends State<SystemEditorScreen> {
     treeRanks = widget.system.treeRanks || widget.system.treeTiers;
     treeExclusive = widget.system.treeExclusive;
     treeAbilityLink = widget.system.treeAbilityLink;
+    attributeMode = widget.system.attributeMode;
+    attributeDie = widget.system.attributeDie;
+    attributeMaxPoints = TextEditingController(text: '${widget.system.attributeMaxPoints}');
+    attributeFailMax = TextEditingController(text: '${widget.system.attributeFailMax}');
+    attributePartialMax = TextEditingController(text: '${widget.system.attributePartialMax}');
+    attributePointsTotal = TextEditingController(text: '${widget.system.attributePointsTotal}');
     _savedSnapshot = _snapshot();
   }
 
@@ -84,6 +99,13 @@ class _SystemEditorScreenState extends State<SystemEditorScreen> {
         treeRanks: treeRanks,
         treeExclusive: treeExclusive,
         treeAbilityLink: treeAbilityLink,
+        // Valores inválidos voltam ao padrão (o RpgSystem valida).
+        attributeMode: attributeMode,
+        attributeDie: attributeDie,
+        attributeMaxPoints: int.tryParse(attributeMaxPoints.text.trim()),
+        attributeFailMax: int.tryParse(attributeFailMax.text.trim()),
+        attributePartialMax: int.tryParse(attributePartialMax.text.trim()),
+        attributePointsTotal: int.tryParse(attributePointsTotal.text.trim()),
       );
 
   String _snapshot() => jsonEncode(_currentSystem().toJson());
@@ -114,6 +136,10 @@ class _SystemEditorScreenState extends State<SystemEditorScreen> {
   void dispose() {
     name.dispose();
     description.dispose();
+    attributeMaxPoints.dispose();
+    attributeFailMax.dispose();
+    attributePartialMax.dispose();
+    attributePointsTotal.dispose();
     super.dispose();
   }
 
@@ -534,6 +560,89 @@ class _SystemEditorScreenState extends State<SystemEditorScreen> {
             onEdit: (i) => _editItem(sections, i, 'Editar seção', 'Nome da seção', _sectionRenames),
             onDelete: (i) => _confirmDelete(sections, i, 'seção'),
             onReorder: (a, b) => _reorder(sections, a, b),
+          ),
+          // 1.3.90: modo dos atributos. "Valor" é o de sempre; "Dados" troca o
+          // número por pontos (rola tantos dados e fica com o maior).
+          Card(
+            key: const ValueKey('attribute-mode-section'),
+            margin: cardSpacingMargin,
+            child: Padding(
+              padding: abyssCardInset,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const Row(children: [
+                  AbyssArtIcon('assets/icons/attributes/attr_generic.webp', size: abyssArtTitleSize),
+                  SizedBox(width: 10),
+                  Expanded(child: AbyssTabTitle('Modo dos atributos', compact: true)),
+                ]),
+                const SizedBox(height: 10),
+                SegmentedButton<String>(
+                  key: const ValueKey('attribute-mode'),
+                  segments: const [
+                    ButtonSegment(value: 'value', label: Text('Valor')),
+                    ButtonSegment(value: 'dice', label: Text('Dados (pega o maior)')),
+                  ],
+                  selected: {attributeMode},
+                  showSelectedIcon: false,
+                  onSelectionChanged: (value) => setState(() => attributeMode = value.first),
+                ),
+                if (attributeMode == 'dice') ...[
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<int>(
+                    key: const ValueKey('attribute-die'),
+                    initialValue: attributeDie,
+                    decoration: const InputDecoration(labelText: 'Dado'),
+                    items: [for (final d in RpgSystem.attributeDice) DropdownMenuItem(value: d, child: Text('d$d'))],
+                    onChanged: (value) => setState(() {
+                      attributeDie = value ?? attributeDie;
+                      // Ao trocar o dado, as faixas voltam ao padrão dele.
+                      final (fail, partial) = RpgSystem.attributeDieDefaults[attributeDie]!;
+                      attributeFailMax.text = '$fail';
+                      attributePartialMax.text = '$partial';
+                    }),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    key: const ValueKey('attribute-max-points'),
+                    controller: attributeMaxPoints,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'Máximo de pontos por atributo', helperText: 'De 1 a 10'),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(children: [
+                    Expanded(
+                      child: TextField(
+                        key: const ValueKey('attribute-fail-max'),
+                        controller: attributeFailMax,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'Falha até'),
+                        onChanged: (_) => setState(() {}),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        key: const ValueKey('attribute-partial-max'),
+                        controller: attributePartialMax,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'Com problema até'),
+                        onChanged: (_) => setState(() {}),
+                      ),
+                    ),
+                  ]),
+                  const SizedBox(height: 10),
+                  TextField(
+                    key: const ValueKey('attribute-points-total-field'),
+                    controller: attributePointsTotal,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'Pontos para distribuir (0 = livre)'),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(attributeRangesPreview(_currentSystem()), key: const ValueKey('attribute-ranges-preview'), style: Theme.of(context).textTheme.bodySmall),
+                ],
+              ]),
+            ),
           ),
           // Árvore de Habilidades (1.3.77): o sistema decide quais funções a
           // árvore mostra. Tudo desligado = árvore como antes da 1.3.76.

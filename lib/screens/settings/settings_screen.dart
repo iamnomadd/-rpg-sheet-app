@@ -98,12 +98,17 @@ class SettingsScreen extends StatelessWidget {
             FutureBuilder<CloudSession?>(
               future: CloudService.loadSession(),
               builder: (context, snap) {
+                // 1.3.90: "Compartilhar com um amigo" fica aqui, antes de
+                // "Manutenção": na Administração (admin) ou na seção
+                // "Compartilhar" (os outros e sem sessão).
+                if(snap.connectionState!=ConnectionState.done) return const SizedBox.shrink();
                 final session=snap.data;
-                if(session==null) return const SizedBox.shrink();
+                if(session==null) return const ShareWithFriendSection();
                 return FutureBuilder<bool>(
                   future: CloudService.isAppAdmin(session),
                   builder:(context,adminSnap){
-                    if(adminSnap.data!=true) return const SizedBox.shrink();
+                    if(adminSnap.connectionState!=ConnectionState.done) return const SizedBox.shrink();
+                    if(adminSnap.data!=true) return const ShareWithFriendSection();
                     return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                       const AbyssTabTitle('Administração', compact: true),
                       const SizedBox(height:8),
@@ -114,6 +119,8 @@ class SettingsScreen extends StatelessWidget {
                         trailing:const Icon(Icons.chevron_right),
                         onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const InviteManagerScreen())),
                       )),
+                      const SizedBox(height:8),
+                      const ShareWithFriendCard(),
                       const SizedBox(height:16),
                     ]);
                   },
@@ -164,8 +171,6 @@ class SettingsScreen extends StatelessWidget {
               label: const Text('Apagar todos os dados locais'),
             ),
             const SizedBox(height: 20),
-            // Para todos os usuários (sem relação com o código de vínculo do Mestre).
-            const ShareWithFriendSection(),
           ],
         ),
       ),
