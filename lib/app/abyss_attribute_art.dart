@@ -3,7 +3,7 @@
 // usam o AttributeArtIcon. A arte já tem cor própria (sem tint).
 import 'package:flutter/material.dart';
 
-/// Pasta das 12 ilustrações de atributo.
+/// Pasta das 13 ilustrações de atributo (1.3.89: + Malícia, o camaleão).
 const abyssAttributeArtFolder = 'assets/icons/attributes/';
 
 /// Arquivo usado quando nenhuma regra casa.
@@ -28,6 +28,8 @@ const abyssAttributeRules = <(String, List<String>)>[
   ('attr_charisma', ['car', 'cha', 'carisma', 'charisma']),
   ('attr_presence', ['pre', 'presenca', 'presence']),
   ('attr_perception', ['per', 'percepcao', 'perception', 'prontidao']),
+  // 1.3.89: Malícia → camaleão.
+  ('attr_malice', ['malicia']),
 ];
 
 String _normalize(String value) {
