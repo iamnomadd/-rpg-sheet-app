@@ -64,6 +64,7 @@ class _AccessGateState extends State<AccessGate>{
   Future<void> _forgotPassword() async{
     final controller=TextEditingController(text:_email.text.trim());
     final email=await showDialog<String>(context:context,builder:(dialogContext)=>AlertDialog(
+      actionsOverflowDirection: VerticalDirection.up,
       title:const Text('Esqueci minha senha'),
       content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         const Text('Informe o e-mail da sua conta. Vamos enviar um link para criar uma senha nova.'),

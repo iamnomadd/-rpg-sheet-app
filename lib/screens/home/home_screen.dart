@@ -18,12 +18,11 @@ class HomeScreen extends StatelessWidget {
         state.systems.isNotEmpty ? state.systems.first.id : null;
     String? nameError;
 
-    // "Ficha de exemplo" no próprio fluxo de nova ficha.
-    var example = false;
     final result = await showDialog<_NewCharacterData>(
       context: context,
       builder: (_) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
+          actionsOverflowDirection: VerticalDirection.up,
           title: const Text('Nova ficha'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -72,14 +71,6 @@ class HomeScreen extends StatelessWidget {
             ],
           ),
           actions: [
-            OutlinedButton.icon(
-              onPressed: () {
-                example = true;
-                Navigator.pop(dialogContext);
-              },
-              icon: const Icon(Icons.auto_stories_outlined),
-              label: const Text('Ficha de exemplo'),
-            ),
             OutlinedButton(
               onPressed: () => Navigator.pop(dialogContext),
               child: const Text('Cancelar'),
@@ -108,9 +99,11 @@ class HomeScreen extends StatelessWidget {
       ),
     );
 
-    nameController.dispose();
+    // 1.3.94: o diálogo ainda reconstrói o campo durante a animação de saída;
+    // descartar o controlador só depois dela (antes, dava "used after being
+    // disposed" no modo debug).
+    Future<void>.delayed(const Duration(milliseconds: 500), nameController.dispose);
 
-    if (example && context.mounted) return _newExampleCharacter(context);
     if (result == null || !context.mounted) return;
 
     final character = await context.read<AppState>().addCharacter(
@@ -344,6 +337,7 @@ class _CharacterCard extends StatelessWidget {
     final delete = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
+        actionsOverflowDirection: VerticalDirection.up,
         title: const Text('Excluir ficha?'),
         content: Text(
           'A ficha de ${character.name} será removida deste dispositivo.',

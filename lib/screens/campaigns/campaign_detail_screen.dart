@@ -244,6 +244,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
     final ok = await showDialog<bool>(
         context: context,
         builder: (_) => AlertDialog(
+                actionsOverflowDirection: VerticalDirection.up,
                 title: const Text('Editar campanha'),
                 content: Column(mainAxisSize: MainAxisSize.min, children: [
                   TextField(
@@ -277,6 +278,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
         context: context,
         builder: (_) => StatefulBuilder(
             builder: (context, setState) => AlertDialog(
+                    actionsOverflowDirection: VerticalDirection.up,
                     title: const Text('Personagens da campanha'),
                     content: SizedBox(
                         width: double.maxFinite,
@@ -315,6 +317,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
         context: context,
         builder: (_) => StatefulBuilder(
             builder: (context, setState) => AlertDialog(
+                  actionsOverflowDirection: VerticalDirection.up,
                   title: const Text('Visibilidade das fichas'),
                   content: SizedBox(
                       width: double.maxFinite,
@@ -360,6 +363,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
     final value = await showDialog<String>(
         context: context,
         builder: (_) => AlertDialog(
+                actionsOverflowDirection: VerticalDirection.up,
                 title: Text('Adicionar $label'),
                 content: TextField(
                     textCapitalization: TextCapitalization.sentences,
@@ -387,6 +391,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
     final ok = await showDialog<bool>(
         context: context,
         builder: (_) => AlertDialog(
+                actionsOverflowDirection: VerticalDirection.up,
                 title: Text(
                     private ? 'Notas privadas do mestre' : 'Notas da campanha'),
                 content: TextField(

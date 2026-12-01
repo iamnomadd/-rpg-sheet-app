@@ -116,6 +116,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
     final result = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
+        actionsOverflowDirection: VerticalDirection.up,
         title: const Text('Dados do personagem'),
         content: SingleChildScrollView(
           child: Column(
@@ -189,6 +190,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
     final answer = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        actionsOverflowDirection: VerticalDirection.up,
         title: Text(hasTemplate ? 'Trocar a árvore de habilidades?' : 'Remover a árvore de habilidades?'),
         content: Text(hasTemplate
             ? 'A árvore atual será substituída pela de $label. O progresso atual será perdido.'
@@ -295,6 +297,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
     final result = await showDialog<int>(
       context: context,
       builder: (_) => AlertDialog(
+        actionsOverflowDirection: VerticalDirection.up,
         title: Text('Editar $name'),
         content: TextField(controller: controller, autofocus: true, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Valor')),
         actions: [
@@ -315,6 +318,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
     final result = await showDialog<String>(
       context: context,
       builder: (_) => AlertDialog(
+        actionsOverflowDirection: VerticalDirection.up,
         title: Text(name),
         content: TextField(controller: controller, autofocus: true, textCapitalization: TextCapitalization.sentences, minLines: 5, maxLines: 12, decoration: const InputDecoration(hintText: 'Escreva aqui...')),
         actions: [
@@ -390,6 +394,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
       final requests = await CloudService.incomingLinkRequests(session);
       if (!context.mounted) return;
       await showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+        actionsOverflowDirection: VerticalDirection.up,
         title: const Text('Solicitações de Mestre'),
         content: SizedBox(width: double.maxFinite, child: requests.isEmpty
           ? const Text('Nenhuma solicitação pendente.')
@@ -420,7 +425,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
     final reduceMotion = state.reduceAnimations || MediaQuery.maybeOf(context)?.disableAnimations == true;
 
     // Garante que fichas antigas recebam os campos do sistema atual.
-    for (final attribute in system.attributes) { c.attributes.putIfAbsent(attribute, () => 10); }
+    for (final attribute in system.attributes) { c.attributes.putIfAbsent(attribute, () => system.initialAttributeValue); }
     for (final resource in system.resources) {
       c.resourceValues.putIfAbsent(resource, () => 0);
       c.resourceMaxValues.putIfAbsent(resource, () => 0);
@@ -453,7 +458,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
                   final session = await CloudService.ensureSession();
                   await CloudService.publishCharacter(session, c.toJson(), c.shareCode);
                   if (!context.mounted) return;
-                  await showDialog<void>(context: context, builder: (_) => AlertDialog(title: const Text('Código da ficha'), content: Column(mainAxisSize: MainAxisSize.min, children: [const Text('Passe este código ao Mestre. O vínculo só será concluído após sua aprovação.'), const SizedBox(height: 16), SelectableText(c.shareCode, style: Theme.of(context).textTheme.headlineMedium)]), actions: [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Fechar'))]));
+                  await showDialog<void>(context: context, builder: (_) => AlertDialog(actionsOverflowDirection: VerticalDirection.up, title: const Text('Código da ficha'), content: Column(mainAxisSize: MainAxisSize.min, children: [const Text('Passe este código ao Mestre. O vínculo só será concluído após sua aprovação.'), const SizedBox(height: 16), SelectableText(c.shareCode, style: Theme.of(context).textTheme.headlineMedium)]), actions: [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Fechar'))]));
                 } else if (value == 'file') {
                   await RpgFileService.exportCharacter(c, system);
                 } else if (value == 'summary') {

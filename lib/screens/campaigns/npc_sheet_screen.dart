@@ -825,6 +825,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
       context: context,
       builder: (d) => StatefulBuilder(
           builder: (context, setD) => AlertDialog(
+                actionsOverflowDirection: VerticalDirection.up,
                 title: const Text('Identidade do NPC'),
                 content: SingleChildScrollView(
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -904,6 +905,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
     final v = await showDialog<int>(
         context: context,
         builder: (d) => AlertDialog(
+                actionsOverflowDirection: VerticalDirection.up,
                 title: Text('Atributo $key'),
                 content: TextField(
                     controller: c,
@@ -937,6 +939,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
+          actionsOverflowDirection: VerticalDirection.up,
           title: Text('Configurar $key'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -1068,6 +1071,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
     final result = await showDialog<int>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        actionsOverflowDirection: VerticalDirection.up,
         title: Text(title),
         content: TextField(
           controller: controller,
@@ -1116,6 +1120,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
                     final x = await showDialog<String>(
                         context: d,
                         builder: (x) => AlertDialog(
+                                actionsOverflowDirection: VerticalDirection.up,
                                 title: const Text('Condição personalizada'),
                                 content: TextField(
                                     controller: ctrl, autofocus: true),
@@ -1169,6 +1174,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
             },
             child: StatefulBuilder(
                 builder: (_, setD) => AlertDialog(
+                        actionsOverflowDirection: VerticalDirection.up,
                         title:
                             Text(oldName.isEmpty ? 'Nova ação' : 'Editar ação'),
                         content:
@@ -1263,6 +1269,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
             },
             child: StatefulBuilder(
                 builder: (_, setD) => AlertDialog(
+                        actionsOverflowDirection: VerticalDirection.up,
                         title: Text(oldName.isEmpty ? 'Adicionar' : 'Editar'),
                         content:
                             Column(mainAxisSize: MainAxisSize.min, children: [

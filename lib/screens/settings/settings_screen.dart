@@ -151,6 +151,7 @@ class SettingsScreen extends StatelessWidget {
     final result = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
+        actionsOverflowDirection: VerticalDirection.up,
         title: const Text('Limpar histórico?'),
         content: const Text('As fichas, sistemas e campanhas não serão alterados.'),
         actions: [
@@ -200,6 +201,7 @@ class _ClearAllDialogState extends State<_ClearAllDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+        actionsOverflowDirection: VerticalDirection.up,
         title: const Text('Apagar todos os dados deste aparelho?'),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [

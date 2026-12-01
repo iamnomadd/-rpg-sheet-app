@@ -111,6 +111,11 @@ class RpgSystem {
   /// O sistema usa o modo de atributos por dados.
   bool get attributeDiceMode => attributeMode == 'dice';
 
+  /// 1.3.94 — valor inicial de um atributo numa ficha/NPC novo (ou de um
+  /// atributo novo do sistema): modo valor 10; modo dados com pontos para
+  /// distribuir 0 (o jogador distribui); modo dados sem total 1.
+  int get initialAttributeValue => !attributeDiceMode ? 10 : (attributePointsTotal > 0 ? 0 : 1);
+
   static int _validDie(int? die) => attributeDice.contains(die) ? die! : 12;
 
   /// Faixas válidas para o dado: 1 ≤ falha < problema ≤ face − 2; senão, as

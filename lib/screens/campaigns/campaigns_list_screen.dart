@@ -23,6 +23,7 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
     final result = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
+        actionsOverflowDirection: VerticalDirection.up,
         title: const Text('Nova campanha'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(
@@ -322,6 +323,7 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
+        actionsOverflowDirection: VerticalDirection.up,
         title: const Text('Excluir campanha?'),
         content: Text(
             'A campanha “${campaign.name}” será excluída. As fichas não serão apagadas.'),

@@ -121,6 +121,7 @@ class _SystemEditorScreenState extends State<SystemEditorScreen> {
     final discard = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        actionsOverflowDirection: VerticalDirection.up,
         title: const Text('Descartar alterações?'),
         content: const Text('As mudanças neste sistema ainda não foram salvas.'),
         actions: [
@@ -182,6 +183,7 @@ class _SystemEditorScreenState extends State<SystemEditorScreen> {
             }
 
             return AlertDialog(
+              actionsOverflowDirection: VerticalDirection.up,
               title: Text(title),
               content: TextField(
                 controller: controller,
@@ -261,6 +263,7 @@ class _SystemEditorScreenState extends State<SystemEditorScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
+        actionsOverflowDirection: VerticalDirection.up,
         title: Text('Excluir $type?'),
         content: Text('"$item" será removido da estrutura do sistema. Dados já preenchidos em fichas antigas serão preservados internamente.'),
         actions: [
@@ -357,6 +360,7 @@ class _SystemEditorScreenState extends State<SystemEditorScreen> {
     final replace = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
+        actionsOverflowDirection: VerticalDirection.up,
         title: const Text('Aplicar estrutura inicial?'),
         content: const Text('Isso substitui atributos, perícias, recursos e seções que estão no editor. Nada é salvo até você tocar em Salvar sistema.'),
         actions: [

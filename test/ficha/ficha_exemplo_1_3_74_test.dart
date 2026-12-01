@@ -130,15 +130,22 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('"Ficha de exemplo" também no fluxo de nova ficha', (tester) async {
+  // 1.3.94: o diálogo "Nova ficha" não tem mais "Ficha de exemplo"; a ficha
+  // de exemplo vem só dos botões da tela inicial.
+  testWidgets('"Ficha de exemplo" fora do diálogo de nova ficha; o botão da tela inicial cria', (tester) async {
     final state = await pumpHome(tester);
     await createExampleCharacter(state);
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Criar ficha de exemplo'), findsNothing, reason: 'só no estado vazio');
     await tester.tap(find.byTooltip('Nova ficha'));
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('Ficha de exemplo'), findsOneWidget);
-    await tester.tap(find.text('Ficha de exemplo'));
+    expect(find.text('Ficha de exemplo'), findsNothing);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pump(const Duration(milliseconds: 400));
+    final more = find.text('Criar uma nova ficha de exemplo');
+    await tester.ensureVisible(more);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(more);
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }

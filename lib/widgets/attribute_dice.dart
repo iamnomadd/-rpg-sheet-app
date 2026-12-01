@@ -69,6 +69,7 @@ Future<void> showAttributeCodex(BuildContext context, RpgSystem system) => showD
         final textTheme = Theme.of(dialogContext).textTheme;
         final heading = textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700);
         return AlertDialog(
+          actionsOverflowDirection: VerticalDirection.up,
           title: const Text('Códice'),
           content: SingleChildScrollView(
             child: Column(
@@ -121,6 +122,7 @@ Future<int?> showAttributePointsPicker(BuildContext context, RpgSystem system, {
       builder: (context, setDialogState) {
         final canRaise = points < system.attributeMaxPoints && (total <= 0 || otherPoints + points + 1 <= total);
         return AlertDialog(
+          actionsOverflowDirection: VerticalDirection.up,
           title: Text('Editar $name'),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [

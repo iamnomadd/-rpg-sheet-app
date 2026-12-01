@@ -350,6 +350,7 @@ class _SystemsScreenState extends State<SystemsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
+        actionsOverflowDirection: VerticalDirection.up,
         title: const Text('Excluir sistema?'),
         content: Text(
           'O sistema "${system.name}" será removido. Personagens existentes não serão apagados.',

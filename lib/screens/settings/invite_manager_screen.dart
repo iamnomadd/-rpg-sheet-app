@@ -33,6 +33,7 @@ class _InviteManagerScreenState extends State<InviteManagerScreen> {
     final label=TextEditingController();
     int uses=1,days=0;
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setLocal)=>AlertDialog(
+      actionsOverflowDirection: VerticalDirection.up,
       title:const Text('Novo convite'),
       content:Column(mainAxisSize:MainAxisSize.min,children:[
         TextField(controller:label,decoration:const InputDecoration(labelText:'Identificação',hintText:'Ex.: João')),
@@ -64,7 +65,7 @@ class _InviteManagerScreenState extends State<InviteManagerScreen> {
 
   Future<void> _revoke(Map<String,dynamic> item) async {
     if(_session==null)return;
-    final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Revogar convite?'),
+    final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(actionsOverflowDirection: VerticalDirection.up, title:const Text('Revogar convite?'),
       content:Text('O código ${item['code']} deixará de aceitar novos acessos.'),
       actions:[OutlinedButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),
         FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Revogar'))]));

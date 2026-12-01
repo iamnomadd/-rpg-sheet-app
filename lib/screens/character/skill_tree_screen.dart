@@ -142,6 +142,7 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
         },
         child: StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
+          actionsOverflowDirection: VerticalDirection.up,
           title: Text(editing ? 'Editar habilidade da árvore' : 'Nova habilidade da árvore'),
           content: SingleChildScrollView(
             child: Column(
@@ -555,6 +556,7 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
         final answer = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
+            actionsOverflowDirection: VerticalDirection.up,
             title: const Text('Remover a habilidade?'),
             content: Text('Remover também a habilidade $linked das Habilidades?'),
             actions: [
@@ -593,6 +595,7 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
+          actionsOverflowDirection: VerticalDirection.up,
           title: const Text('Excluir habilidade?'),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Excluir "${node['name'] ?? 'Habilidade'}"? Os ramos ligados a ela voltarão para o início da árvore.'),

@@ -79,6 +79,7 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
         context: context,
         builder: (dialogContext) => StatefulBuilder(
           builder: (context, setDialogState) => AlertDialog(
+            actionsOverflowDirection: VerticalDirection.up,
             title: const Text('Restaurar backup'),
             content: SingleChildScrollView(
               child: Column(
