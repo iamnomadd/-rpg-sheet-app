@@ -32,16 +32,19 @@ class _AttributesResourcesTab extends StatelessWidget {
     return Card(
       key: ValueKey('attribute-card-$name'),
       margin: EdgeInsets.zero,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+      // 1.3.92: leitura com a regra do 0 ("0 pontos, rola 2d12 e fica com o menor").
+      child: Semantics(
+        container: true,
+        button: true,
+        excludeSemantics: true,
+        label: attributeSemanticsLabel(system, name, value),
         onTap: () => onEditAttribute(character, name),
-        child: Padding(
-          padding: abyssCardInset,
-          child: AttributeMedallion(
-            name: name,
-            badge: attributeBadgeText(system, value),
-            hint: attributeZeroHint(system, value),
-            reserveHint: system.attributeDiceMode,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => onEditAttribute(character, name),
+          child: Padding(
+            padding: abyssCardInset,
+            child: AttributeMedallion(name: name, badge: attributeBadgeText(system, value)),
           ),
         ),
       ),
@@ -89,7 +92,8 @@ class _AttributesResourcesTab extends StatelessWidget {
           // antes; 1 centralizado, 3 em triângulo, 4 em quadrado, 5 como a
           // face 5 do dado; com 6 ou mais, a sobra da última linha centralizada.
           LayoutBuilder(builder: (context, constraints) {
-            final extent = (abyssAttributeGridDelegate(context) as SliverGridDelegateWithFixedCrossAxisCount).mainAxisExtent!;
+            // 1.3.92: altura própria desta grade, para o medalhão ter ~92 px.
+            final extent = (abyssAttributeCardInsetHeight + attributeMedallionHeight(context, attributeMedallionTarget)).ceilToDouble();
             final width = (constraints.maxWidth - abyssAttributeGridSpacing) / 2;
             final rows = attributeLayoutRows(system.attributes.length);
             var index = 0;

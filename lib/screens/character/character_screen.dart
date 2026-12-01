@@ -13,7 +13,6 @@ import 'player_turn_banner.dart';
 import '../../services/rpg_file_service.dart';
 import '../../app/abyss_resource_art.dart';
 import '../../app/abyss_tab_art.dart';
-import '../../app/abyss_attribute_art.dart';
 import '../../app/abyss_skill_art.dart';
 import '../../app/abyss_theme.dart';
 import '../../app/theme.dart';
@@ -378,7 +377,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
   };
 
   Widget _tabPage(String id, Character c, RpgSystem system) => switch (id) {
-    'general' => _GeneralTab(character: c, system: system, anchors: _emCenaAnchors, onSaveLayout: _saveGeneralLayout, onChangeResource: _changeResource, onEditResource: _editResource),
+    'general' => _GeneralTab(character: c, system: system, anchors: _emCenaAnchors, onSaveLayout: _saveGeneralLayout, onChangeResource: _changeResource, onEditResource: _editResource, onEditAttribute: _editAttribute),
     'attributesResources' => _AttributesResourcesTab(character: c, system: system, onEditAttribute: _editAttribute, onChangeResource: _changeResource, onEditResource: _editResource),
     'abilities' => _CharacterItemsTab(character: c, items: c.abilities, descriptions: c.abilityDescriptions, details: c.abilityDetails, title: 'Habilidades', singular: 'habilidade', hint: 'Nome da habilidade', iconRole: 'abilities', isAbility: true),
     'skillTree' => SkillTreeScreen(characterId: c.id, embedded: true),

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../app/abyss_art_icon.dart';
 import '../../app/abyss_theme.dart';
+import '../../services/app_state.dart';
 import '../../services/cloud_service.dart';
 import 'sync_screen.dart';
 
@@ -42,8 +44,11 @@ class _AccountScreenState extends State<AccountScreen> {
         FilledButton(onPressed:()=>Navigator.pop(context,true),child:const Text('Sair')),
       ],
     ));
-    if(ok!=true)return;
+    if(ok!=true||!mounted)return;
+    // 1.3.92: sem conta, o "é admin" salvo (só exibição) volta a falso.
+    final state=context.read<AppState>();
     await CloudService.signOut();
+    await state.setLastKnownAppAdmin(false);
     if(!mounted)return;
     setState(()=>_session=null);
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Conta desconectada.')));

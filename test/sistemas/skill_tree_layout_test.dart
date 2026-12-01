@@ -38,7 +38,9 @@ void main() {
     test('cadeia (um por nível) = 1 coluna, cartão largo', () {
       final layout = computeSkillTreeLayout(chain(5), 360);
       expect(layout.columns, 1);
-      expect(layout.nodeWidth, skillTreeCardMaxWidth);
+      // 1.3.92: com 1 cartão por linha, a largura do conteúdo (até 420).
+      expect(layout.nodeWidth, 360 - 32);
+      expect(layout.nodeWidth, lessThanOrEqualTo(skillTreeSingleCardMaxWidth));
       expect(layout.compact, isFalse);
       final xs = layout.positions.values.map((p) => p.dx).toSet();
       expect(xs.length, 1);
@@ -93,7 +95,8 @@ void main() {
         for (final nodes in [chain(6), siblings(3), siblings(4), siblings(9), [for (var i = 0; i < 12; i++) node('x$i')]]) {
           final layout = computeSkillTreeLayout(nodes, width);
           expectInside(layout, width);
-          expect(layout.nodeWidth, inInclusiveRange(skillTreeCardMinWidth, skillTreeCardMaxWidth));
+          // 1.3.92: com 1 coluna, até 420; com 2 ou mais, entre o mínimo e 154.
+          expect(layout.nodeWidth, inInclusiveRange(skillTreeCardMinWidth, layout.columns == 1 ? skillTreeSingleCardMaxWidth : skillTreeCardMaxWidth));
         }
       });
     }

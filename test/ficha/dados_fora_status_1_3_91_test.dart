@@ -47,7 +47,7 @@ void main() {
   test('resumo em texto: "• Têmpera: 2d12" no modo dados; o número no modo valor', () {
     final dice = RpgFileService.characterSummaryText(_sheet(), _system());
     expect(dice, contains('• Têmpera: 2d12'));
-    expect(dice, contains('• Engenho: 0'));
+    expect(dice, contains('• Engenho: 2d12 ▼'), reason: '1.3.92: regra do 0 no selo');
     expect(dice, contains('• Malícia: 4d12'), reason: 'limitado ao máximo (4)');
     final value = RpgFileService.characterSummaryText(_sheet(), _system(dice: false));
     expect(value, contains('• Têmpera: 2'));
@@ -56,7 +56,7 @@ void main() {
   });
 
   for (final dice in [true, false]) {
-    testWidgets('Em Cena: chips ${dice ? '"Têmpera: 2d12"' : 'com o número'}', (tester) async {
+    testWidgets('Em Cena: medalhões ${dice ? '"2d12"' : 'com o número'}', (tester) async {
       tester.view.physicalSize = const Size(800, 3000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -67,10 +67,11 @@ void main() {
         child: MaterialApp(theme: buildAppTheme('abyss', false), home: const CharacterScreen(characterId: 'p1')),
       ));
       await _settle(tester);
-      final chip = find.widgetWithText(Chip, dice ? 'Têmpera: 2d12' : 'Têmpera: 2');
-      await tester.ensureVisible(chip);
-      expect(chip, findsOneWidget);
-      expect(find.widgetWithText(Chip, dice ? 'Malícia: 4d12' : 'Malícia: 9'), findsOneWidget);
+      // 1.3.92: medalhões compactos no lugar dos chips; o selo mostra o valor.
+      final tempera = find.byKey(const ValueKey('em-cena-attribute-Têmpera'));
+      await tester.ensureVisible(tempera);
+      expect(find.descendant(of: tempera, matching: find.text(dice ? '2d12' : '2')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const ValueKey('em-cena-attribute-Malícia')), matching: find.text(dice ? '4d12' : '9')), findsOneWidget);
       await _finish(tester);
     });
 

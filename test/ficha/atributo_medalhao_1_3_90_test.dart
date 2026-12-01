@@ -74,7 +74,8 @@ void main() {
       final image = tester.widget<Image>(art);
       expect((image.image as AssetImage).assetName, abyssAttributeArt('Força'));
       expect(image.color, isNull);
-      expect(tester.getSize(art).width, closeTo(tester.getSize(medallion).width * .75, .01));
+      // 1.3.92: a arte ocupa 85% do diâmetro.
+      expect(tester.getSize(art).width, closeTo(tester.getSize(medallion).width * .85, .01));
       // Selo com o valor, encaixado na base do medalhão (sobrepondo a borda).
       final badge = find.descendant(of: card, matching: find.byKey(const ValueKey('attribute-value-badge')));
       expect(find.descendant(of: badge, matching: find.text('18')), findsOneWidget);

@@ -1219,6 +1219,9 @@ class SkillTreeLayout {
 const skillTreeMaxColumns = 4;
 const skillTreeCardMinWidth = 72.0;
 const skillTreeCardMaxWidth = 154.0;
+
+/// Largura máxima do cartão quando há 1 por linha (1.3.92).
+const skillTreeSingleCardMaxWidth = 420.0;
 const skillTreeCompactBelow = 120.0;
 const skillTreeCardHeight = 92.0;
 const skillTreeCompactCardHeight = 108.0;
@@ -1279,7 +1282,10 @@ SkillTreeLayout computeSkillTreeLayout(
     }
   }
   final columns = math.min(skillTreeMaxColumns, math.min(maxCount, fit));
-  final nodeWidth = math.min(skillTreeCardMaxWidth, (usable - (columns - 1) * _treeGapX) / columns).clamp(0.0, skillTreeCardMaxWidth).toDouble();
+  // 1.3.92: com 1 cartão por linha, o cartão usa a largura do conteúdo (até
+  // [skillTreeSingleCardMaxWidth]) para as palavras não partirem.
+  final maxCard = columns == 1 ? skillTreeSingleCardMaxWidth : skillTreeCardMaxWidth;
+  final nodeWidth = math.min(maxCard, (usable - (columns - 1) * _treeGapX) / columns).clamp(0.0, maxCard).toDouble();
   // Altura de sempre; com texto maior, [extraNodeHeight] acompanha o texto.
   final nodeHeight = (nodeWidth < skillTreeCompactBelow ? skillTreeCompactCardHeight : skillTreeCardHeight) + math.max(0.0, extraNodeHeight);
 
@@ -1433,21 +1439,27 @@ class _SkillNodeCard extends StatelessWidget {
                 Icon(skillNodeIcon(node, icon), color: borderColor, size: 18),
                 const SizedBox(height: 3),
                 Flexible(
-                  child: Text(
-                    name,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
+                  child: NoWordBreak(
+                    text: name,
                     style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11, height: 1.15),
+                    builder: (style) => Text(name, maxLines: 3, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: style),
                   ),
                 ),
                 if (small != null) ...[
                   const SizedBox(height: 2),
-                  Text(small, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: borderColor, fontSize: 10)),
+                  NoWordBreak(
+                    text: small,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(color: borderColor, fontSize: 10),
+                    builder: (style) => Text(small, style: style),
+                  ),
                 ],
                 if (bonusShort != null) ...[
                   const SizedBox(height: 2),
-                  Text(bonusShort, key: ValueKey('skill-node-bonus-${nodeId(node)}'), textAlign: TextAlign.center, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: borderColor, fontSize: 10)),
+                  NoWordBreak(
+                    text: bonusShort,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(color: borderColor, fontSize: 10),
+                    builder: (style) => Text(bonusShort, key: ValueKey('skill-node-bonus-${nodeId(node)}'), textAlign: TextAlign.center, style: style),
+                  ),
                 ],
               ],
             ),
@@ -1471,15 +1483,18 @@ class _SkillNodeCard extends StatelessWidget {
                 children: [
                   if (badge != null) ...[badge, const SizedBox(height: 3)],
                   Flexible(
-                    child: Text(
-                      node['name']?.toString() ?? 'Habilidade',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                    child: NoWordBreak(
+                      text: name,
                       style: const TextStyle(fontWeight: FontWeight.w700),
+                      builder: (style) => Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: style),
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: borderColor)),
+                  NoWordBreak(
+                    text: label,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(color: borderColor),
+                    builder: (style) => Text(label, style: style),
+                  ),
                 ],
               ),
             ),
@@ -1674,3 +1689,56 @@ class _SkillTreeBranchesScreen extends StatelessWidget {
     );
   }
 }
+
+/// Texto que nunca parte uma palavra no meio (1.3.92): se a maior palavra
+/// não couber na largura, a fonte diminui até ela caber inteira; senão o
+/// texto fica como está (e quebra só entre palavras). [builder] monta o Text
+/// com o estilo final (a key fica no próprio Text).
+class NoWordBreak extends StatelessWidget {
+  final String text;
+  final TextStyle? style;
+  final Widget Function(TextStyle? style) builder;
+
+  const NoWordBreak({super.key, required this.text, required this.style, required this.builder});
+
+  /// Fator (≤ 1) do tamanho da fonte para a maior palavra de [text] caber
+  /// em [maxWidth]. A escala de texto do sistema pode não ser linear (fontes
+  /// pequenas crescem proporcionalmente mais), então mede de novo com o
+  /// tamanho reduzido até caber.
+  static double fitFactor(BuildContext context, String text, TextStyle? style, double maxWidth) {
+    if (!maxWidth.isFinite || maxWidth <= 0) return 1;
+    final base = DefaultTextStyle.of(context).style.merge(style);
+    final scaler = MediaQuery.textScalerOf(context);
+    final fontSize = base.fontSize ?? 14;
+    final words = [for (final w in text.split(RegExp(r'\s+'))) if (w.isNotEmpty) w];
+    double widest(double factor) {
+      var result = 0.0;
+      for (final word in words) {
+        final painter = TextPainter(text: TextSpan(text: word, style: base.copyWith(fontSize: fontSize * factor)), textDirection: TextDirection.ltr, textScaler: scaler, maxLines: 1)..layout();
+        result = math.max(result, painter.width);
+        painter.dispose();
+      }
+      return result;
+    }
+
+    var width = widest(1);
+    if (width <= maxWidth) return 1;
+    var factor = 1.0;
+    for (var i = 0; i < 8 && width > maxWidth; i++) {
+      factor *= (maxWidth / width) * .98;
+      width = widest(factor);
+    }
+    return factor;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, constraints) {
+      final factor = fitFactor(context, text, style, constraints.maxWidth);
+      if (factor >= 1) return builder(style);
+      final base = DefaultTextStyle.of(context).style.merge(style);
+      return builder((style ?? const TextStyle()).copyWith(fontSize: (base.fontSize ?? 14) * factor));
+    });
+  }
+}
+
