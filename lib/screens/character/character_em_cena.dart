@@ -530,42 +530,155 @@ class _GeneralTab extends StatelessWidget {
   }
 }
 
+/// Cabeçalho da ficha (1.3.97): brasão de nível à esquerda; à direita o nome
+/// (Cinzel), raça • classe • deslocamento (só o que estiver preenchido) e o
+/// sistema em texto pequeno; embaixo, uma linha que some para a direita.
 class _Header extends StatelessWidget {
   final Character character;
   final RpgSystem system;
-  const _Header({required this.character, required this.system});
+  final VoidCallback onEditLevel;
+  const _Header({super.key, required this.character, required this.system, required this.onEditLevel});
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final palette = AbyssPalette.of(context);
+    final movement = displayedMovement(character);
+    final details = [
+      if (character.race.trim().isNotEmpty) character.race.trim(),
+      if (character.className.trim().isNotEmpty) character.className.trim(),
+      // 1.3.87: deslocamento com o bônus da árvore.
+      if (movement != null) 'Desloc. ${formatMeters(movement)} m',
+    ];
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
-      child: Row(children: [
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(character.name, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 2),
-          Text(
-            // 1.3.87: " • Desloc. X m" só com deslocamento (com o bônus da árvore).
-            '${character.race.isEmpty ? 'Sem raça' : character.race} • ${character.className.isEmpty ? 'Sem classe' : character.className} • Nível ${character.level}'
-            '${displayedMovement(character) == null ? '' : ' • Desloc. ${formatMeters(displayedMovement(character)!)} m'}',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerHighest.withOpacity(.42),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: scheme.outlineVariant.withOpacity(.22)),
-            ),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.auto_awesome, size: 14, color: scheme.primary),
-              const SizedBox(width: 6),
-              Flexible(child: Text(system.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600))),
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        LayoutBuilder(builder: (context, constraints) {
+          // 64 px; em tela estreita, até 52.
+          final crest = (constraints.maxWidth * .2).clamp(52.0, 64.0);
+          return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+            LevelCrest(level: character.level, diameter: crest, onTap: onEditLevel),
+            const SizedBox(width: 14),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text(
+                character.name,
+                key: const ValueKey('sheet-header-name'),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleLarge?.copyWith(fontFamily: abyssTitleFontFamily, fontWeight: FontWeight.w700, color: palette.goldLight),
+              ),
+              if (details.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  details.join(' • '),
+                  key: const ValueKey('sheet-header-details'),
+                  style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                ),
+              ],
+              const SizedBox(height: 4),
+              Row(key: const ValueKey('sheet-header-system'), mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.auto_awesome, size: 12, color: palette.creamMuted),
+                const SizedBox(width: 4),
+                Flexible(child: Text(system.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.labelSmall?.copyWith(color: palette.creamMuted))),
+              ]),
+            ])),
+          ]);
+        }),
+        const SizedBox(height: 12),
+        // Linha fina no destaque do tema, sumindo para a direita.
+        Container(
+          key: const ValueKey('sheet-header-rule'),
+          height: 1,
+          decoration: BoxDecoration(gradient: LinearGradient(colors: [palette.gold.withValues(alpha: .7), palette.gold.withValues(alpha: 0)])),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Brasão de nível (1.3.97): o círculo do medalhão dos atributos com o nível
+/// grande e "NÍVEL" em Cinzel. Tocar abre o diálogo "Nível".
+class LevelCrest extends StatelessWidget {
+  final int level;
+  final double diameter;
+  final VoidCallback? onTap;
+  const LevelCrest({super.key, required this.level, this.diameter = 64, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AbyssPalette.of(context);
+    final cinzel = TextStyle(fontFamily: abyssTitleFontFamily, fontWeight: FontWeight.w700, color: palette.goldLight);
+    return Semantics(
+      button: true,
+      label: 'Nível $level. Toque para alterar',
+      excludeSemantics: true,
+      child: GestureDetector(
+        key: const ValueKey('level-crest'),
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          width: diameter,
+          height: diameter,
+          decoration: abyssMedallionDecoration(palette),
+          padding: EdgeInsets.all(diameter * .14),
+          // O conteúdo diminui (nunca estoura) com texto grande ou 3 dígitos.
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text('$level', key: const ValueKey('level-crest-number'), style: cinzel.copyWith(fontSize: 24, height: 1.05)),
+              Text('NÍVEL', style: cinzel.copyWith(fontSize: 8, letterSpacing: 1.2, height: 1.2, color: palette.creamMuted)),
             ]),
           ),
-        ])),
+        ),
+      ),
+    );
+  }
+}
+
+/// Diálogo "Nível" (1.3.97): o número grande, − e + (1 a 999, a mesma faixa
+/// do editor de dados), "Cancelar" e "Salvar". Devolve o nível novo, ou null.
+class _LevelDialog extends StatefulWidget {
+  final int initial;
+  const _LevelDialog({required this.initial});
+
+  @override
+  State<_LevelDialog> createState() => _LevelDialogState();
+}
+
+class _LevelDialogState extends State<_LevelDialog> {
+  late int _level = widget.initial.clamp(1, 999);
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AbyssPalette.of(context);
+    return AlertDialog(
+      actionsOverflowDirection: VerticalDirection.up,
+      title: const Text('Nível'),
+      content: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+        OutlinedButton(
+          key: const ValueKey('level-minus'),
+          onPressed: _level > 1 ? () => setState(() => _level--) : null,
+          child: const Icon(Icons.remove, semanticLabel: 'Diminuir'),
+        ),
+        Flexible(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text('$_level', key: const ValueKey('level-value'), style: Theme.of(context).textTheme.displaySmall?.copyWith(fontFamily: abyssTitleFontFamily, fontWeight: FontWeight.w700, color: palette.goldLight)),
+            ),
+          ),
+        ),
+        OutlinedButton(
+          key: const ValueKey('level-plus'),
+          onPressed: _level < 999 ? () => setState(() => _level++) : null,
+          child: const Icon(Icons.add, semanticLabel: 'Aumentar'),
+        ),
       ]),
+      actions: [
+        OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+        FilledButton(onPressed: () => Navigator.pop(context, _level), child: const Text('Salvar')),
+      ],
     );
   }
 }

@@ -620,8 +620,10 @@ ButtonStyle _lightButton(AbyssPalette p, {TextStyle? label}) => _framedButton(p,
       shape: WidgetStatePropertyAll(abyssLightButtonShape(p)),
     );
 
-/// Contorno do botão leve: o do chip (desabilitado, mais fraco).
-BorderSide abyssLightButtonSide(AbyssPalette p, {bool disabled = false}) => BorderSide(color: disabled ? p.outline.withValues(alpha: .5) : p.outline, width: 1.5);
+/// Contorno do botão leve (1.3.97): o destaque do tema a 45% (desabilitado,
+/// 20%). O [AbyssPalette.outline] é a sombra preta das molduras e sumia no
+/// fundo escuro.
+BorderSide abyssLightButtonSide(AbyssPalette p, {bool disabled = false}) => BorderSide(color: p.gold.withValues(alpha: disabled ? .20 : .45), width: 1.5);
 
 /// Formato do botão leve: o do chip ([ChipThemeData.shape]), sem linha interna.
 AbyssFrameBorder abyssLightButtonShape(AbyssPalette p) => AbyssFrameBorder(chamfer: 6, side: abyssLightButtonSide(p), innerWidth: 0, innerColor: Colors.transparent, ornaments: false);
