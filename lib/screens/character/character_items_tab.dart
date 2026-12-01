@@ -325,13 +325,14 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
     return ListView(
       padding: EdgeInsets.fromLTRB(compact ? 10 : 16, compact ? 10 : 14, compact ? 10 : 16, 28),
       children: [
-        Row(children: [
-          // Título da aba (1.3.80): Cinzel com ornamento, sem ícone.
-          Flexible(child: AbyssTabTitle(widget.title)),
-          const Spacer(),
-          if (widget.items.isNotEmpty)
-            Text('${visibleEntries.length}/${widget.items.length}', style: Theme.of(context).textTheme.labelMedium?.copyWith(color: scheme.onSurfaceVariant)),
-          IconButton(onPressed: () => _openEditor(), tooltip: 'Adicionar', icon: const Icon(Icons.add)),
+        // Título da aba (1.3.80): Cinzel com ornamento, sem ícone. 1.3.93: o
+        // contador e o "+" no canto direito, o "+" encostado na borda.
+        AbyssTitleRow(title: AbyssTabTitle(widget.title), actions: [
+          if (widget.items.isNotEmpty) ...[
+            Text('${visibleEntries.length}/${widget.items.length}', key: const ValueKey('items-counter'), style: Theme.of(context).textTheme.labelMedium?.copyWith(color: scheme.onSurfaceVariant)),
+            const SizedBox(width: 4),
+          ],
+          AbyssTitleIconButton(onPressed: () => _openEditor(), tooltip: 'Adicionar', icon: Icons.add),
         ]),
         const SizedBox(height: 8),
         TextField(

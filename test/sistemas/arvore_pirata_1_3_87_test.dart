@@ -65,7 +65,8 @@ void main() {
         expect(_node(generated.nodes, 'Vigor')['statBonus'], {'resource': '', 'movementPerRank': 1.5});
         expect(_node(generated.nodes, 'Vigor')['rankTexts'], ['+1,5 m de deslocamento', '+3 m de deslocamento', '+4,5 m de deslocamento']);
         expect(_node(generated.nodes, 'Resistência')['statBonus'], {'resource': ''});
-        expect(_node(generated.nodes, 'Resistência')['rankTexts'], ['Resistência +1', 'Resistência +2', 'Resistência +3']);
+        // 1.3.93: o texto diz o efeito (só nas árvores novas).
+        expect(_node(generated.nodes, 'Resistência')['rankTexts'], ['Reduz 1 de dano recebido', 'Reduz 2 de dano recebido', 'Reduz 3 de dano recebido']);
       }
     });
 

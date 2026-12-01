@@ -31,6 +31,7 @@ import 'custom_sprite.dart';
 import 'custom_sprite_sheet.dart';
 import '../campaigns/initiative_tools.dart';
 import '../../widgets/attribute_dice.dart';
+import '../../widgets/tap_page_target.dart';
 import '../../widgets/card_spacing.dart';
 import '../../widgets/dispose_on_removed.dart';
 import '../../widgets/text_growth.dart';
@@ -62,7 +63,9 @@ class _CharacterScreenState extends State<CharacterScreen> {
   int? _followedTab;
   // Destino de um TOQUE na aba (1.3.82): enquanto a animação passa pelas
   // páginas do meio, a marcação fica fixa no destino e a barra rola uma vez.
-  int? _tapTarget;
+  /// Destino do toque na barra de abas (1.3.93: lógica compartilhada com a
+  /// barra da tela inicial).
+  final _tapTarget = TapPageTarget();
   final _resourceDeltas = ResourceDeltaEvents();
 
   @override
@@ -233,25 +236,19 @@ class _CharacterScreenState extends State<CharacterScreen> {
     final previousTab = tab;
     setState(() => tab = index);
     if (reduceMotion) {
-      _tapTarget = null;
+      _tapTarget.cancel();
       _tabController.jumpToPage(index);
       return;
     }
     // Tocar noutra aba durante a animação: o destino passa a ser a nova.
-    _tapTarget = index;
     final distance = (index - previousTab).abs();
-    try {
-      await _tabController.animateToPage(
-        index,
-        duration: Duration(milliseconds: (380 + (distance - 1).clamp(0, 3) * 40).toInt()),
-        curve: Curves.easeInOutCubic,
-      );
-    } catch (_) {
-      // Animação interrompida: sincroniza abaixo.
-    }
+    final last = await _tapTarget.animate(
+      _tabController,
+      index,
+      duration: Duration(milliseconds: (380 + (distance - 1).clamp(0, 3) * 40).toInt()),
+    );
     // Só o último toque sincroniza (um toque mais novo ou o arrasto assumiram).
-    if (!mounted || _tapTarget != index) return;
-    _tapTarget = null;
+    if (!mounted || !last) return;
     _syncTabWithPage();
   }
 
@@ -564,19 +561,13 @@ class _CharacterScreenState extends State<CharacterScreen> {
             // O arrasto do usuário manda: se ele pegar as páginas no meio da
             // animação de um toque, a marcação volta a seguir a página.
             body: NotificationListener<ScrollStartNotification>(
-              onNotification: (notification) {
-                if (notification.depth == 0 && notification.dragDetails != null && _tapTarget != null) {
-                  _tapTarget = null;
-                  _syncTabWithPage();
-                }
-                return false;
-              },
+              onNotification: (notification) => _tapTarget.handleScrollStart(notification, _syncTabWithPage),
               child: PageView(
               controller: _tabController,
               allowImplicitScrolling: true,
               // Durante a animação de um toque, as páginas do meio não mudam a
               // aba marcada (ela já está no destino).
-              onPageChanged: (index) { if (mounted && _tapTarget == null) setState(() => tab = index); },
+              onPageChanged: (index) { if (mounted && _tapTarget.acceptsPageChange) setState(() => tab = index); },
               children: order.map((id) => RepaintBoundary(child: _tabPage(id, c, system))).toList(),
             ),
             ),

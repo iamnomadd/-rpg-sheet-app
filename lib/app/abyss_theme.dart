@@ -7,8 +7,10 @@
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 /// Paleta do tema Abissal.
 abstract final class AbyssColors {
@@ -641,6 +643,9 @@ ThemeData buildAbyssTheme([AbyssPalette p = AbyssPalette.abyss]) {
     extensions: [p],
     // Transparente: o fundo (gradiente + fumaça) é desenhado em app.dart.
     scaffoldBackgroundColor: Colors.transparent,
+    // 1.3.93: as transições de rota não pintam fundo (o padrão pinta
+    // colorScheme.surface, que piscava cinza sobre o fundo do tema).
+    pageTransitionsTheme: abyssPageTransitionsTheme,
     iconTheme: IconThemeData(color: p.gold),
     appBarTheme: AppBarTheme(
       centerTitle: false,
@@ -1070,6 +1075,23 @@ ThemeData buildAbyssAppTheme(ThemeData base, bool compact) {
 /// embaixo (a moldura e os entalhes ocupam até ~6 px da borda).
 const abyssCardInset = EdgeInsets.fromLTRB(12, 10, 12, 10);
 
+/// Transições de rota sem fundo próprio (1.3.93). Os padrões do Flutter
+/// pintam `colorScheme.surface` durante a animação: no Android (e na web no
+/// Android) o `FadeForwardsPageTransitionsBuilder` (via
+/// `PredictiveBackPageTransitionsBuilder`) pinta um ColoredBox atrás da rota
+/// de baixo; no Windows/Linux o `ZoomPageTransitionsBuilder` pinta um véu.
+/// Como as telas são transparentes e o fundo do tema ([AbyssBackground]) fica
+/// atrás de tudo, essa cor aparecia como um cinza piscando. Aqui o fundo da
+/// transição é transparente; a animação continua a mesma.
+const abyssPageTransitionsTheme = PageTransitionsTheme(builders: <TargetPlatform, PageTransitionsBuilder>{
+  TargetPlatform.android: PredictiveBackPageTransitionsBuilder(fallbackColor: Colors.transparent),
+  TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+  TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+  TargetPlatform.windows: ZoomPageTransitionsBuilder(backgroundColor: Colors.transparent),
+  TargetPlatform.linux: ZoomPageTransitionsBuilder(backgroundColor: Colors.transparent),
+  TargetPlatform.fuchsia: ZoomPageTransitionsBuilder(backgroundColor: Colors.transparent),
+});
+
 /// Altura do [abyssCardInset] (em cima + embaixo).
 const abyssAttributeCardInsetHeight = 20.0;
 
@@ -1178,4 +1200,95 @@ class AbyssTitleOrnamentPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant AbyssTitleOrnamentPainter oldDelegate) => oldDelegate.color != color || oldDelegate.compact != compact;
+}
+
+/// Linha de título de aba com ações (1.3.93): o título à esquerda e as
+/// [actions] no canto direito, encostadas na borda do conteúdo e centralizadas
+/// na vertical com o título. Se não couberem na mesma linha (texto grande),
+/// as ações descem para a linha de baixo, alinhadas à direita.
+class AbyssTitleRow extends StatelessWidget {
+  final Widget title;
+  final List<Widget> actions;
+
+  const AbyssTitleRow({super.key, required this.title, required this.actions});
+
+  @override
+  Widget build(BuildContext context) => _TitleActionsLayout(children: [
+        title,
+        Row(mainAxisSize: MainAxisSize.min, children: actions),
+      ]);
+}
+
+/// Botão de ícone da linha de título (1.3.93): o ícone fica encostado na
+/// borda direita do botão (sem o recuo do IconButton), com área de toque de
+/// 40 × 40.
+class AbyssTitleIconButton extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+  final double? size;
+
+  const AbyssTitleIconButton({super.key, required this.icon, required this.tooltip, required this.onPressed, this.size});
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+        tooltip: tooltip,
+        onPressed: onPressed,
+        padding: const EdgeInsets.only(left: 8),
+        alignment: Alignment.centerRight,
+        constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+        style: IconButton.styleFrom(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+        icon: Icon(icon, size: size),
+      );
+}
+
+class _TitleActionsLayout extends MultiChildRenderObjectWidget {
+  const _TitleActionsLayout({required super.children});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderTitleActions();
+}
+
+class _TitleActionsParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderTitleActions extends RenderBox
+    with ContainerRenderObjectMixin<RenderBox, _TitleActionsParentData>, RenderBoxContainerDefaultsMixin<RenderBox, _TitleActionsParentData> {
+  static const _gap = 12.0;
+  static const _runGap = 6.0;
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _TitleActionsParentData) child.parentData = _TitleActionsParentData();
+  }
+
+  @override
+  void performLayout() {
+    final title = firstChild!;
+    final actions = childAfter(title)!;
+    final maxWidth = constraints.maxWidth;
+    actions.layout(BoxConstraints(maxWidth: maxWidth), parentUsesSize: true);
+    // Mede o título com todo o espaço: se ele + as ações couberem, uma linha.
+    title.layout(BoxConstraints(maxWidth: maxWidth), parentUsesSize: true);
+    final titleData = title.parentData! as _TitleActionsParentData;
+    final actionsData = actions.parentData! as _TitleActionsParentData;
+    if (title.size.width + _gap + actions.size.width <= maxWidth) {
+      final height = math.max(title.size.height, actions.size.height);
+      titleData.offset = Offset(0, (height - title.size.height) / 2);
+      actionsData.offset = Offset(maxWidth - actions.size.width, (height - actions.size.height) / 2);
+      size = constraints.constrain(Size(maxWidth, height));
+    } else {
+      titleData.offset = Offset.zero;
+      actionsData.offset = Offset(maxWidth - actions.size.width, title.size.height + _runGap);
+      size = constraints.constrain(Size(maxWidth, title.size.height + _runGap + actions.size.height));
+    }
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) => defaultPaint(context, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) => defaultHitTestChildren(result, position: position);
+
+  @override
+  double computeMinIntrinsicHeight(double width) => 0;
 }

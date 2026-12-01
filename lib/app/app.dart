@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
 
+import '../widgets/tap_page_target.dart';
 import '../widgets/save_failed_banner.dart';
 import 'abyss_theme.dart';
 import '../services/app_state.dart';
@@ -159,8 +160,9 @@ int mainTabIndex(String role, {required bool masterToolsEnabled}) {
 
 /// Abas principais: PageView + barra inferior. Trocar de aba só atualiza o
 /// [index]; apenas a barra reconstrói (ValueListenableBuilder), e as páginas e
-/// o MaterialApp ficam como estão.
-class MainTabsShell extends StatelessWidget {
+/// o MaterialApp ficam como estão. 1.3.93: tocar numa aba distante marca só o
+/// destino durante a animação ([TapPageTarget], o mesmo da ficha).
+class MainTabsShell extends StatefulWidget {
   final PageController controller;
   final ValueNotifier<int> index;
   /// Página de cada aba, pelo papel (`role`) de [mainTabs].
@@ -174,19 +176,55 @@ class MainTabsShell extends StatelessWidget {
   });
 
   @override
+  State<MainTabsShell> createState() => _MainTabsShellState();
+}
+
+class _MainTabsShellState extends State<MainTabsShell> {
+  final _tapTarget = TapPageTarget();
+
+  PageController get controller => widget.controller;
+  ValueNotifier<int> get index => widget.index;
+
+  /// A aba marcada igual à página realmente atual.
+  void _syncWithPage() {
+    if (!mounted || !controller.hasClients) return;
+    final page = controller.page?.round();
+    if (page != null) index.value = page;
+  }
+
+  Future<void> _goTo(int value, int current, bool reduceMotion) async {
+    index.value = value;
+    if (reduceMotion) {
+      _tapTarget.cancel();
+      controller.jumpToPage(value);
+      return;
+    }
+    final distance = (value - current).abs();
+    final duration = Duration(milliseconds: (380 + (distance - 1).clamp(0, 3) * 45).toInt());
+    if (await _tapTarget.animate(controller, value, duration: duration)) _syncWithPage();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final themeId = context.select<AppState, String>((s) => s.themeId);
     final masterToolsEnabled = context.select<AppState, bool>((s) => s.masterToolsEnabled);
     final reduceAnimations = context.select<AppState, bool>((s) => s.reduceAnimations);
     final destinations = mainTabs(masterToolsEnabled: masterToolsEnabled);
-    final pages = [for (final tab in destinations) pageBuilder(tab.role)];
+    final pages = [for (final tab in destinations) widget.pageBuilder(tab.role)];
     final reduceMotion = reduceAnimations || MediaQuery.maybeDisableAnimationsOf(context) == true;
     return UpdateAvailableListener(child: Scaffold(
-      body: PageView(
-        controller: controller,
-        allowImplicitScrolling: true,
-        onPageChanged: (value) => index.value = value,
-        children: pages.map((page) => RepaintBoundary(child: page)).toList(),
+      body: NotificationListener<ScrollStartNotification>(
+        onNotification: (notification) => _tapTarget.handleScrollStart(notification, _syncWithPage),
+        child: PageView(
+          controller: controller,
+          allowImplicitScrolling: true,
+          // Durante a animação de um toque, as páginas do meio não mudam a
+          // aba marcada (ela já está no destino).
+          onPageChanged: (value) {
+            if (_tapTarget.acceptsPageChange) index.value = value;
+          },
+          children: pages.map((page) => RepaintBoundary(child: page)).toList(),
+        ),
       ),
       bottomNavigationBar: Material(
         color: Theme.of(context).navigationBarTheme.backgroundColor ?? Theme.of(context).colorScheme.surface,
@@ -205,16 +243,7 @@ class MainTabsShell extends StatelessWidget {
                     final selected = value == safeIndex;
                     return Expanded(
                       child: InkWell(
-                        onTap: () {
-                          index.value = value;
-                          if (reduceMotion) {
-                            controller.jumpToPage(value);
-                          } else {
-                            final distance = (value - safeIndex).abs();
-                            final duration = Duration(milliseconds: (380 + (distance - 1).clamp(0, 3) * 45).toInt());
-                            controller.animateToPage(value, duration: duration, curve: Curves.easeInOutCubic);
-                          }
-                        },
+                        onTap: () => _goTo(value, safeIndex, reduceMotion),
                         child: AbyssTabCell(
                           selected: selected,
                           reduceMotion: reduceMotion,

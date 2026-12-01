@@ -1011,7 +1011,9 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 12, 8),
+          // 1.3.93: margem direita igual à das outras abas (16) e ações
+          // encostadas nela.
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
           child: Row(
             children: [
               Expanded(
@@ -1026,15 +1028,15 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
                 ),
               ),
               if (features.branches)
-              IconButton(
+              AbyssTitleIconButton(
                 tooltip: 'Ramos',
                 onPressed: () => _openBranches(character),
-                icon: const Icon(Icons.call_split),
+                icon: Icons.call_split,
               ),
-              IconButton(
+              AbyssTitleIconButton(
                 tooltip: 'Nova habilidade',
                 onPressed: () => _openEditor(character),
-                icon: const Icon(Icons.add_circle_outline),
+                icon: Icons.add_circle_outline,
               ),
             ],
           ),

@@ -62,9 +62,9 @@ class _AttributesResourcesTab extends StatelessWidget {
         if (system.attributes.isEmpty)
           const AbyssTabTitle('Atributos')
         else
-          // Wrap: com texto grande, o botão desce para a linha de baixo.
-          Wrap(spacing: 12, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            const AbyssTabTitle('Atributos'),
+          // 1.3.93: o Códice no canto direito (com texto grande, desce de linha
+          // e continua à direita).
+          AbyssTitleRow(title: const AbyssTabTitle('Atributos'), actions: [
             OutlinedButton.icon(
               key: const ValueKey('attribute-codex'),
               onPressed: () => showAttributeCodex(context, system),
