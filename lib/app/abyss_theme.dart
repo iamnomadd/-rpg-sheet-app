@@ -1070,6 +1070,9 @@ ThemeData buildAbyssAppTheme(ThemeData base, bool compact) {
 /// embaixo (a moldura e os entalhes ocupam até ~6 px da borda).
 const abyssCardInset = EdgeInsets.fromLTRB(12, 10, 12, 10);
 
+/// Altura do [abyssCardInset] (em cima + embaixo).
+const abyssAttributeCardInsetHeight = 20.0;
+
 /// Grade dos atributos: no Abissal a altura da célula acompanha o texto
 /// (escala de fonte) em vez da proporção fixa, para nada ser cortado.
 /// Tamanho do ícone do atributo nos cards da aba Status.

@@ -281,7 +281,8 @@ void main() {
         final card = find.ancestor(of: art, matching: find.byType(Card)).first;
         final medallion = find.descendant(of: card, matching: find.byKey(const ValueKey('attribute-medallion')));
         expect(find.descendant(of: medallion, matching: art), findsOneWidget, reason: name);
-        expect(tester.getSize(art).width, closeTo(tester.getSize(medallion).width * .75, 0.01), reason: name);
+        // 1.3.92: a arte ocupa 85% do diâmetro.
+        expect(tester.getSize(art).width, closeTo(tester.getSize(medallion).width * .85, 0.01), reason: name);
         expect(tester.getRect(art).bottom, lessThanOrEqualTo(tester.getRect(find.descendant(of: card, matching: find.text(name))).top));
         heights.add(tester.getSize(card).height);
       }
@@ -312,13 +313,15 @@ void main() {
       });
     }
 
-    testWidgets('Em Cena: os chips de atributo mostram o ícone (20 px)', (tester) async {
+    // 1.3.92: no Em Cena, medalhões compactos (arte a 85% de um círculo de 44 a 60 px).
+    testWidgets('Em Cena: os medalhões compactos mostram o ícone', (tester) async {
       await pumpSheet(tester, width: 800);
       final card = find.byKey(const ValueKey('general-attributes'));
       expect(card, findsOneWidget);
       final art = find.descendant(of: card, matching: find.byKey(const ValueKey('attribute-art-Força')));
       expect(art, findsOneWidget);
-      expect(tester.getSize(art).width, lessThanOrEqualTo(24));
+      expect(tester.getSize(art).width, inInclusiveRange(44 * .85, 60 * .85));
+      expect(find.descendant(of: card, matching: find.byKey(const ValueKey('attribute-medallion'))), findsNWidgets(6));
       expect(find.descendant(of: card, matching: find.byType(Image)), findsNWidgets(6 + 1), reason: '6 atributos + arte do título do card');
       await finish(tester);
     });

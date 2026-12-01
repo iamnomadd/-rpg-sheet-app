@@ -71,9 +71,8 @@ void main() {
     test('selo, dica de 0 pontos, prévia e texto de rolagem', () {
       final system = _dice();
       expect(attributeBadgeText(system, 3), '3d12');
-      expect(attributeBadgeText(system, 0), '0');
-      expect(attributeZeroHint(system, 0), '2d12 • menor');
-      expect(attributeZeroHint(system, 2), isNull);
+      // 1.3.92: com 0 pontos, a regra do menor fica no selo ("2d12 ▼").
+      expect(attributeBadgeText(system, 0), '2d12 ▼');
       // Ficha antiga com 10: mostra o máximo (4).
       expect(attributeBadgeText(system, 10), '4d12');
       expect(attributeBadgeText(RpgSystem(id: 'v', name: 'V'), 10), '10');
@@ -126,11 +125,12 @@ void main() {
           matching: find.byKey(const ValueKey('attribute-value-badge')),
         );
 
-    testWidgets('selo "3d12"; com 0, "0" e "2d12 • menor"; ficha antiga com 10 mostra o máximo sem mudar o salvo', (tester) async {
+    // 1.3.92: com 0 pontos, o selo mostra "2d12 ▼" (sem a linha "2d12 • menor").
+    testWidgets('selo "3d12"; com 0, "2d12 ▼"; ficha antiga com 10 mostra o máximo sem mudar o salvo', (tester) async {
       final (_, c) = await pumpSheet(tester, _dice(), {'Força': 3, 'Destreza': 0});
       expect(find.descendant(of: badgeOf('Força'), matching: find.text('3d12')), findsOneWidget);
-      expect(find.descendant(of: badgeOf('Destreza'), matching: find.text('0')), findsOneWidget);
-      expect(find.text('2d12 • menor'), findsOneWidget);
+      expect(find.descendant(of: badgeOf('Destreza'), matching: find.text('2d12 ▼')), findsOneWidget);
+      expect(find.text('2d12 • menor'), findsNothing);
       await finish(tester);
       final (_, old) = await pumpSheet(tester, _dice(), {'Força': 10, 'Destreza': 1});
       expect(find.descendant(of: badgeOf('Força'), matching: find.text('4d12')), findsOneWidget);

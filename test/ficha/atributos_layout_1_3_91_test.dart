@@ -143,14 +143,15 @@ void main() {
     await _finish(tester);
   });
 
-  testWidgets('modo dados: todos os medalhões com o mesmo diâmetro, com e sem "2d12 • menor"; selo na largura do conteúdo', (tester) async {
+  // 1.3.92: a regra do 0 fica no selo ("2d12 ▼"), sem a linha da dica.
+  testWidgets('modo dados: todos os medalhões com o mesmo diâmetro, com e sem 0 pontos; selo na largura do conteúdo', (tester) async {
     final names = await _pump(tester, 4, dice: true, values: {'Força': 0, 'Destreza': 2, 'Constituição': 0, 'Inteligência': 4});
-    expect(find.text('2d12 • menor'), findsNWidgets(2));
+    expect(find.text('2d12 ▼'), findsNWidgets(2));
     final diameters = {
       for (final n in names) tester.getSize(find.descendant(of: _card(n), matching: find.byKey(const ValueKey('attribute-medallion')))).width,
     };
     expect(diameters, hasLength(1), reason: 'mesmo diâmetro em todos');
-    for (final (name, text) in [('Força', '0'), ('Destreza', '2d12')]) {
+    for (final (name, text) in [('Força', '2d12 ▼'), ('Destreza', '2d12')]) {
       final card = tester.getSize(_card(name)).width;
       final badge = find.descendant(of: _card(name), matching: find.byKey(const ValueKey('attribute-value-badge')));
       expect(find.descendant(of: badge, matching: find.text(text)), findsOneWidget);

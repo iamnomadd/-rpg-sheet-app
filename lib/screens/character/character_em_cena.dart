@@ -120,6 +120,7 @@ class _GeneralTab extends StatelessWidget {
   final Future<void> Function(Character, List<String> order, List<String> hidden) onSaveLayout;
   final Future<void> Function(Character, String, int) onChangeResource;
   final Future<void> Function(Character, String) onEditResource;
+  final Future<void> Function(Character, String) onEditAttribute;
 
   const _GeneralTab({
     required this.character,
@@ -128,6 +129,7 @@ class _GeneralTab extends StatelessWidget {
     required this.onSaveLayout,
     required this.onChangeResource,
     required this.onEditResource,
+    required this.onEditAttribute,
   });
 
   Widget _compactLines(List<String> lines, String emptyText) {
@@ -386,12 +388,9 @@ class _GeneralTab extends StatelessWidget {
               if (system.attributes.isEmpty)
                 const Text('Nenhum atributo configurado.')
               else
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  // 1.3.82: ícone ilustrado como avatar do chip (20 px, a altura não muda).
-                  children: system.attributes.map((name) => Chip(avatar: AttributeArtIcon(name, size: 20), label: Text('$name: ${attributeBadgeText(system, character.attributes[name] ?? 0)}'))).toList(),
-                ),
+                // 1.3.92: medalhões compactos lado a lado (mesmo desenho da aba
+                // Status); o toque abre a mesma edição.
+                AttributeMedallionRow(system: system, attributes: character.attributes, onTap: (name) => onEditAttribute(character, name)),
             ]),
           ),
         );
@@ -504,9 +503,13 @@ class _GeneralTab extends StatelessWidget {
       key: const ValueKey('em-cena-scroll'),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+        // 1.3.92: título "Resumo" como nas outras abas, com o Personalizar
+        // na mesma linha, à direita.
+        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          const Expanded(child: AbyssTabTitle('Resumo')),
           IconButton(tooltip: 'Personalizar', visualDensity: VisualDensity.compact, onPressed: () => _customize(context), icon: const Icon(Icons.tune, size: 20)),
         ]),
+        const SizedBox(height: 10),
         if (visible.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 4),
