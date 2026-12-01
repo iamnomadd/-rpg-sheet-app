@@ -14,6 +14,7 @@ import '../utils/error_message.dart';
 import 'backup_merge.dart';
 import 'character_publish_queue.dart';
 import 'cloud_service.dart';
+import 'safe_items.dart';
 
 /// Espaço de referência do armazenamento do navegador (~5 MB por site).
 const storageQuotaBytes = 5 * 1024 * 1024;
@@ -29,9 +30,28 @@ class AppState extends ChangeNotifier {
   List<Character> characters = [];
   List<RpgSystem> systems = [];
   List<Campaign> campaigns = [];
-  List<Map<String, dynamic>> diceHistory = [];
-  List<Map<String, dynamic>> savedRolls = [];
   bool loaded = false;
+
+  /// Dispensa o aviso de dados que não puderam ser lidos (só nesta sessão).
+  void dismissLoadWarning() {
+    loadWarningDismissed = true;
+    notifyListeners();
+  }
+
+  /// 1.3.95: o que não pôde ser lido ao abrir os dados salvos (itens pulados,
+  /// texto inválido ou erro inesperado). Nulo quando tudo foi lido.
+  LoadWarning? loadWarning;
+
+  /// O aviso de [loadWarning] foi dispensado nesta sessão.
+  bool loadWarningDismissed = false;
+
+  /// Cópias guardadas dos dados que não puderam ser lidos (chave → texto
+  /// original). Nunca são apagadas automaticamente; vão no backup exportado.
+  Map<String, String> unreadableCopies = {};
+
+  /// Listas que o [save] não grava (a cópia dos dados ilegíveis não pôde ser
+  /// guardada: gravar apagaria o original).
+  final Set<String> _saveBlocked = {};
   String themeId = 'classic';
   bool largeText = false;
   bool compactMode = false;
@@ -137,39 +157,96 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  Future<void> load() async {
-    final prefs = await SharedPreferences.getInstance();
+  /// Prefixo das chaves com as cópias dos dados que não puderam ser lidos.
+  static bool isUnreadableCopyKey(String key) => RegExp(r'^(characters|systems|campaigns)_unreadable_backup').hasMatch(key);
 
-    final charactersJson = prefs.getString('characters');
-    final systemsJson = prefs.getString('systems');
-    final campaignsJson = prefs.getString('campaigns');
-    final diceHistoryJson = prefs.getString('dice_history');
-    final savedRollsJson = prefs.getString('saved_rolls');
-    themeId = prefs.getString('theme_id') ?? 'classic';
-    largeText = prefs.getBool('large_text') ?? false;
-    compactMode = prefs.getBool('compact_mode') ?? false;
-    reduceAnimations = prefs.getBool('reduce_animations') ?? false;
-    masterToolsEnabled = prefs.getBool('master_tools_enabled') ?? false;
-    autoSync = prefs.getBool('auto_sync') ?? true;
-    lastKnownAppAdmin = prefs.getBool('last_known_app_admin') ?? false;
-    lastLocalChangeUtc = DateTime.tryParse(prefs.getString('last_local_change_utc') ?? '')?.toUtc();
-    cloudRestorePending = prefs.getBool('cloud_restore_pending') ?? false;
-    // Exclusões com mais de 90 dias são descartadas.
-    deletedItems = cleanDeletedItems(_safeDecodeList(prefs.getString('deleted_items')));
-    lastSyncUtc = DateTime.tryParse(prefs.getString('last_sync_utc') ?? '')?.toUtc();
+  /// Guarda [content] (texto original) em 'LISTA_unreadable_backup' (LISTA = [list]). Nunca
+  /// grava por cima de uma cópia diferente: uma cópia nova ganha um sufixo
+  /// com a data. Conteúdo igual a uma cópia existente não é guardado de novo.
+  /// Devolve a chave usada, ou null se a gravação falhou.
+  Future<String?> _keepUnreadableCopy(SharedPreferences prefs, String list, String content) async {
+    final base = '${list}_unreadable_backup';
+    for (final key in prefs.getKeys()) {
+      if ((key == base || key.startsWith('${base}_')) && prefs.get(key) == content) {
+        unreadableCopies[key] = content;
+        return key;
+      }
+    }
+    var key = base;
+    if (prefs.containsKey(key)) {
+      final stamp = DateTime.now().toUtc().toIso8601String().replaceAll(RegExp(r'[^0-9]'), '').substring(0, 14);
+      key = '${base}_$stamp';
+      for (var n = 2; prefs.containsKey(key); n++) {
+        key = '${base}_${stamp}_$n';
+      }
+    }
+    try {
+      if (!await _setString(prefs, key, content)) return null;
+    } catch (_) {
+      return null;
+    }
+    unreadableCopies[key] = content;
+    return key;
+  }
 
-    characters = _safeDecodeList(charactersJson)
-        .whereType<Map>()
-        .map((e) => Character.fromJson(Map<String, dynamic>.from(e)))
-        .toList();
+  /// Lê uma lista salva item por item. Texto inválido (ou que não é uma
+  /// lista): guarda o texto inteiro à parte e devolve []. Itens com problema:
+  /// guarda só esses itens à parte e devolve os bons. Sem conseguir guardar a
+  /// cópia, a lista não é gravada nesta sessão.
+  Future<List<T>> _loadList<T>(SharedPreferences prefs, String list, T Function(Map<String, dynamic>) parse, LoadWarning warning) async {
+    String? text;
+    try {
+      final value = prefs.get(list);
+      if (value == null) return [];
+      text = value is String ? value : jsonEncode(value);
+      if (text.trim().isEmpty) return [];
+      Object? decoded;
+      try {
+        decoded = jsonDecode(text);
+      } catch (_) {
+        decoded = null;
+      }
+      if (decoded is! List) {
+        warning.unreadableLists.add(list);
+        await _keepCopyOrBlock(prefs, list, text, warning);
+        return [];
+      }
+      final result = decodeItems(decoded, parse);
+      if (result.skipped.isNotEmpty) {
+        warning.skipped[list] = result.skipped.length;
+        await _keepCopyOrBlock(prefs, list, jsonEncode(result.skipped), warning);
+      }
+      return result.items;
+    } catch (e) {
+      // Erro inesperado: nada desta lista é carregado e o texto original fica
+      // guardado à parte.
+      warning.errors.add('${dataListLabels[list]}: $e');
+      warning.unreadableLists.add(list);
+      if (text != null) {
+        await _keepCopyOrBlock(prefs, list, text, warning);
+      } else {
+        warning.saveBlocked.add(list);
+        _saveBlocked.add(list);
+      }
+      return [];
+    }
+  }
 
-    systems = _safeDecodeList(systemsJson)
-        .whereType<Map>()
-        .map((e) => RpgSystem.fromJson(Map<String, dynamic>.from(e)))
-        .toList();
-    // Mantém fichas/sistemas personalizados existentes e garante os cinco presets oficiais do app.
-    // O preset genérico antigo é atualizado para "Sistema Padrão" sem trocar seu id,
-    // preservando todas as fichas já vinculadas a "generic".
+  Future<void> _keepCopyOrBlock(SharedPreferences prefs, String list, String content, LoadWarning warning) async {
+    final key = await _keepUnreadableCopy(prefs, list, content);
+    if (key != null) {
+      warning.backupKeys.add(key);
+    } else {
+      warning.saveBlocked.add(list);
+      _saveBlocked.add(list);
+    }
+  }
+
+  /// Mantém fichas/sistemas personalizados existentes e garante os cinco
+  /// presets oficiais do app. O preset genérico antigo é atualizado para
+  /// "Sistema Padrão" sem trocar seu id, preservando todas as fichas já
+  /// vinculadas a "generic".
+  void _ensureBuiltInSystems() {
     for (final preset in _builtInSystems().reversed) {
       final index = systems.indexWhere((item) => item.id == preset.id);
       if (index < 0) {
@@ -181,28 +258,65 @@ class AppState extends ChangeNotifier {
         }
       }
     }
+  }
 
-    campaigns = _safeDecodeList(campaignsJson)
-        .whereType<Map>()
-        .map((e) => Campaign.fromJson(Map<String, dynamic>.from(e)))
-        .toList();
+  /// Abre os dados salvos (1.3.95: nunca fica preso carregando). Cada ficha,
+  /// sistema e campanha é lido sozinho; o que não puder ser lido é guardado à
+  /// parte e fica em [loadWarning]. Qualquer erro inesperado também libera a
+  /// tela ([loaded] = true) com o que foi possível ler.
+  Future<void> load() async {
+    final warning = LoadWarning();
+    SharedPreferences? prefs;
+    try {
+      prefs = await SharedPreferences.getInstance();
+      try {
+        themeId = prefs.getString('theme_id') ?? 'classic';
+        largeText = prefs.getBool('large_text') ?? false;
+        compactMode = prefs.getBool('compact_mode') ?? false;
+        reduceAnimations = prefs.getBool('reduce_animations') ?? false;
+        masterToolsEnabled = prefs.getBool('master_tools_enabled') ?? false;
+        autoSync = prefs.getBool('auto_sync') ?? true;
+        lastKnownAppAdmin = prefs.getBool('last_known_app_admin') ?? false;
+        lastLocalChangeUtc = DateTime.tryParse(prefs.getString('last_local_change_utc') ?? '')?.toUtc();
+        cloudRestorePending = prefs.getBool('cloud_restore_pending') ?? false;
+        lastSyncUtc = DateTime.tryParse(prefs.getString('last_sync_utc') ?? '')?.toUtc();
+      } catch (e) {
+        warning.errors.add('Preferências: $e');
+      }
+      try {
+        // Exclusões com mais de 90 dias são descartadas.
+        deletedItems = cleanDeletedItems(_safeDecodeList(prefs.getString('deleted_items')));
+      } catch (e) {
+        warning.errors.add('Exclusões: $e');
+      }
+      unreadableCopies = {
+        for (final key in prefs.getKeys())
+          if (isUnreadableCopyKey(key) && prefs.get(key) is String) key: prefs.get(key) as String,
+      };
 
-    diceHistory = _safeDecodeList(diceHistoryJson)
-        .whereType<Map>()
-        .map((e) => Map<String, dynamic>.from(e))
-        .toList();
-
-    savedRolls = _safeDecodeList(savedRollsJson)
-        .whereType<Map>()
-        .map((e) => Map<String, dynamic>.from(e))
-        .toList();
+      characters = await _loadList(prefs, 'characters', Character.fromJson, warning);
+      systems = await _loadList(prefs, 'systems', RpgSystem.fromJson, warning);
+      campaigns = await _loadList(prefs, 'campaigns', Campaign.fromJson, warning);
+    } catch (e) {
+      warning.errors.add('$e');
+    }
+    try {
+      _ensureBuiltInSystems();
+    } catch (e) {
+      warning.errors.add('Sistemas padrão: $e');
+      if (!systems.any((s) => s.id == 'generic')) systems = [_builtInSystems().first, ...systems];
+    }
+    if (!warning.isEmpty) {
+      loadWarning = warning;
+      debugPrint('Dados salvos com problema: ${warning.detailLines.join(' | ')}');
+    }
 
     loaded = true;
-    storageUsage = _storageUsageOf(prefs);
+    if (prefs != null) storageUsage = _storageUsageOf(prefs);
     notifyListeners();
     // Local data is ready immediately. Cloud sync runs after startup instead of
     // holding the first usable screen behind network/auth latency.
-    if (autoSync) {
+    if (autoSync && prefs != null) {
       Future<void>.delayed(const Duration(milliseconds:900),(){
         // Confere de novo: o "Apagar todos os dados" pode ter desligado a
         // sincronização automática nesse meio-tempo.
@@ -224,11 +338,10 @@ class AppState extends ChangeNotifier {
     try {
       prefs = await SharedPreferences.getInstance();
       final results = <bool>[
-        await _setString(prefs, 'characters', jsonEncode(characters.map((e) => e.toJson()).toList())),
-        await _setString(prefs, 'systems', jsonEncode(systems.map((e) => e.toJson()).toList())),
-        await _setString(prefs, 'campaigns', jsonEncode(campaigns.map((e) => e.toJson()).toList())),
-        await _setString(prefs, 'dice_history', jsonEncode(diceHistory)),
-        await _setString(prefs, 'saved_rolls', jsonEncode(savedRolls)),
+        // 1.3.95: uma lista cuja cópia de segurança não pôde ser guardada no
+        // load não é gravada (gravar apagaria os dados originais).
+        for (final key in const ['characters', 'systems', 'campaigns'])
+          if (!_saveBlocked.contains(key)) await _setString(prefs, key, _dataKeyValue(key)),
         await _setString(prefs, 'deleted_items', jsonEncode(deletedItems)),
         await prefs.setString('theme_id', themeId),
         await prefs.setBool('large_text', largeText),
@@ -238,6 +351,10 @@ class AppState extends ChangeNotifier {
         await prefs.setBool('auto_sync', autoSync),
       ];
       if (results.contains(false)) failure = 'O armazenamento recusou a gravação.';
+      // 1.3.95: o histórico de dados saiu do app; as chaves antigas somem.
+      for (final key in _legacyDiceKeys) {
+        if (prefs.containsKey(key)) await prefs.remove(key);
+      }
     } catch (e) {
       failure = e;
     }
@@ -277,7 +394,10 @@ class AppState extends ChangeNotifier {
   }
 
   /// Chaves de dados que o [save] grava a partir da memória.
-  static const _dataKeys = ['characters', 'systems', 'campaigns', 'dice_history', 'saved_rolls', 'deleted_items'];
+  static const _dataKeys = ['characters', 'systems', 'campaigns', 'deleted_items'];
+
+  /// Chaves do antigo histórico de dados (removidas na próxima gravação).
+  static const _legacyDiceKeys = ['dice_history', 'saved_rolls'];
 
   static int _entrySize(String key, Object? value) {
     // No navegador cada chave fica como 'flutter.<chave>' e o valor em JSON.
@@ -297,8 +417,6 @@ class AppState extends ChangeNotifier {
         'characters' => jsonEncode(characters.map((e) => e.toJson()).toList()),
         'systems' => jsonEncode(systems.map((e) => e.toJson()).toList()),
         'campaigns' => jsonEncode(campaigns.map((e) => e.toJson()).toList()),
-        'dice_history' => jsonEncode(diceHistory),
-        'saved_rolls' => jsonEncode(savedRolls),
         _ => jsonEncode(deletedItems),
       };
 
@@ -308,7 +426,7 @@ class AppState extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     var total = 0;
     for (final key in prefs.getKeys()) {
-      if (!_dataKeys.contains(key)) total += _entrySize(key, prefs.get(key));
+      if (!_dataKeys.contains(key) && !_legacyDiceKeys.contains(key)) total += _entrySize(key, prefs.get(key));
     }
     for (final key in _dataKeys) {
       total += _entrySize(key, _dataKeyValue(key));
@@ -332,8 +450,6 @@ class AppState extends ChangeNotifier {
         'characters': characters.map((e) => e.toJson()).toList(),
         'systems': systems.map((e) => e.toJson()).toList(),
         'campaigns': campaigns.map((e) => e.toJson()).toList(),
-        'savedRolls': savedRolls,
-        'diceHistory': diceHistory,
         'preferences': {
           'themeId': themeId,
           'largeText': largeText,
@@ -359,6 +475,48 @@ class AppState extends ChangeNotifier {
     if (!isLocalEmpty || cloudPayload == null) return false;
     final counts = backupCounts(cloudPayload);
     return counts.characters > 0 || counts.campaigns > 0;
+  }
+
+  /// Quantos itens (fichas, sistemas, campanhas) de [cloud] sumiriam se
+  /// [upload] fosse enviado no lugar dele, sem contar os excluídos de
+  /// propósito ([deleted]). Itens da nuvem que este aparelho não conseguiu
+  /// ler não entram em [upload]; enviar apagaria esses itens da nuvem.
+  static int cloudItemsMissingFrom(Map<String, dynamic>? cloud, Map<String, dynamic> upload, List<Map<String, dynamic>> deleted) {
+    if (cloud == null) return 0;
+    const kinds = {'characters': 'character', 'systems': 'system', 'campaigns': 'campaign'};
+    var missing = 0;
+    for (final MapEntry(key: list, value: kind) in kinds.entries) {
+      final uploadList = upload[list] as List? ?? const [];
+      final uploadIds = {
+        for (final item in uploadList)
+          if (item is Map) item['id']?.toString() ?? '',
+      };
+      final deletedIds = {
+        for (final d in deleted)
+          if (d['kind'] == kind) d['id']?.toString(),
+      };
+      final cloudList = cloud[list];
+      if (cloudList is! List) continue;
+      // Itens sem id (dados antigos) ficam com id '' no aparelho: compara as
+      // quantidades.
+      var cloudWithoutId = 0;
+      for (final item in cloudList) {
+        if (item is! Map) {
+          // Nem é um item: nenhum aparelho o lê; enviar o apagaria.
+          missing++;
+          continue;
+        }
+        final id = item['id']?.toString() ?? '';
+        if (id.isEmpty) {
+          cloudWithoutId++;
+        } else if (!uploadIds.contains(id) && !deletedIds.contains(id)) {
+          missing++;
+        }
+      }
+      final uploadWithoutId = uploadList.where((item) => item is Map && (item['id']?.toString() ?? '').isEmpty).length;
+      if (cloudWithoutId > uploadWithoutId) missing += cloudWithoutId - uploadWithoutId;
+    }
+    return missing;
   }
 
   /// Liga/desliga a marca de "aparelho apagado, nuvem a restaurar" e grava.
@@ -470,10 +628,15 @@ class AppState extends ChangeNotifier {
       }
     }
     var uploaded = false;
+    var keptUnreadable = false;
     if (changesCloud) {
       if (blockEmptyUpload && backupHasData(cloud.payload)) {
         // Proteção da 1.3.66: um aparelho vazio nunca envia sozinho por cima de
         // um backup com dados (ele só recebe a nuvem neste ciclo).
+      } else if (cloudItemsMissingFrom(cloud.payload, cloudPayload(), deletedItems) > 0) {
+        // 1.3.95: algum item da nuvem (não excluído) não pôde ser lido neste
+        // aparelho e sumiria do backup: não envia (a nuvem fica como está).
+        keptUnreadable = true;
       } else {
         await CloudService.uploadBackup(session, cloudPayload(), expectedCloudUpdatedAt: cloud.updatedAt);
         uploaded = true;
@@ -483,6 +646,8 @@ class AppState extends ChangeNotifier {
     if (cloudRestorePending) await setCloudRestorePending(false);
     syncStatus = uploaded
         ? 'Alterações enviadas'
+        : keptUnreadable
+            ? 'Nada enviado: há itens da nuvem que este aparelho não conseguiu ler'
         : changesLocal
             ? 'Atualizado pela nuvem'
             : wasLocalEmpty && changesCloud
@@ -581,22 +746,52 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> replaceFromBackup(Map<String, dynamic> data) async {
-    characters = (data['characters'] as List? ?? [])
-        .map((e) => Character.fromJson(Map<String, dynamic>.from(e)))
-        .toList();
-    systems = (data['systems'] as List? ?? [])
-        .map((e) => RpgSystem.fromJson(Map<String, dynamic>.from(e)))
-        .toList();
-    campaigns = (data['campaigns'] as List? ?? [])
-        .map((e) => Campaign.fromJson(Map<String, dynamic>.from(e)))
-        .toList();
-    savedRolls = (data['savedRolls'] as List? ?? [])
-        .map((e) => Map<String, dynamic>.from(e))
-        .toList();
-    diceHistory = (data['diceHistory'] as List? ?? [])
-        .map((e) => Map<String, dynamic>.from(e))
-        .toList();
+  /// Lê fichas, sistemas e campanhas de um backup item por item (1.3.95).
+  /// Os itens que não puderam ser lidos ficam guardados à parte (como no
+  /// load) e a quantidade vem no retorno. 'savedRolls'/'diceHistory' de
+  /// backups antigos são ignorados.
+  Future<int> _readGameData(Map<String, dynamic> data) async {
+    final c = decodeItems(data['characters'], Character.fromJson);
+    final s = decodeItems(data['systems'], RpgSystem.fromJson);
+    final k = decodeItems(data['campaigns'], Campaign.fromJson);
+    characters = c.items;
+    systems = s.items;
+    campaigns = k.items;
+    var skipped = 0;
+    for (final (list, raw, result) in [('characters', data['characters'], c), ('systems', data['systems'], s), ('campaigns', data['campaigns'], k)]) {
+      // Uma lista que nem é lista conta como 1 item ignorado.
+      final lost = raw != null && raw is! List ? [raw] : result.skipped;
+      if (lost.isEmpty) continue;
+      skipped += lost.length;
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await _keepUnreadableCopy(prefs, list, jsonEncode(lost));
+      } catch (_) {
+        // Sem conseguir guardar: os itens continuam na origem (nuvem/arquivo).
+      }
+    }
+    await _keepImportedCopies(data['unreadableBackups']);
+    return skipped;
+  }
+
+  /// Cópias de dados ilegíveis que vieram num backup exportado (1.3.95):
+  /// guardadas de novo neste aparelho, sem gravar por cima de nenhuma.
+  Future<void> _keepImportedCopies(Object? copies) async {
+    if (copies is! Map) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      for (final entry in copies.entries) {
+        final match = RegExp(r'^(characters|systems|campaigns)_unreadable_backup').firstMatch('${entry.key}');
+        if (match == null || entry.value is! String) continue;
+        await _keepUnreadableCopy(prefs, match.group(1)!, entry.value as String);
+      }
+    } catch (_) {}
+  }
+
+  /// Substitui os dados pelos do backup. Devolve quantos itens não puderam
+  /// ser lidos (1.3.95: pulados, com cópia guardada à parte).
+  Future<int> replaceFromBackup(Map<String, dynamic> data) async {
+    final skipped = await _readGameData(data);
     // Backups antigos (schema 4) não têm exclusões.
     deletedItems = cleanDeletedItems(data['deletedItems']);
 
@@ -621,6 +816,7 @@ class AppState extends ChangeNotifier {
 
     await save();
     notifyListeners();
+    return skipped;
   }
 
   /// Ids atuais de fichas, campanhas e sistemas, por kind.
@@ -656,48 +852,36 @@ class AppState extends ChangeNotifier {
 
   /// Restaurar a partir de um arquivo .rpg (substitui tudo) — ver
   /// [_markFileRestore].
-  Future<void> restoreFromFileBackup(Map<String, dynamic> data) async {
+  Future<int> restoreFromFileBackup(Map<String, dynamic> data) async {
     final before = _currentIds();
     final previousDeleted = [...deletedItems];
-    await replaceFromBackup(data);
+    final skipped = await replaceFromBackup(data);
     _markFileRestore(before, previousDeleted);
     await save();
     notifyListeners();
+    return skipped;
   }
 
-  Future<void> restoreBackupSections(
+  /// Restaura partes de um backup. Devolve quantos itens não puderam ser
+  /// lidos (1.3.95). [restoreRollData] não faz mais nada: o histórico de
+  /// dados saiu do app (fica só para quem ainda passa o parâmetro).
+  Future<int> restoreBackupSections(
     Map<String, dynamic> data, {
     required bool restoreGameData,
-    required bool restoreRollData,
+    bool restoreRollData = false,
     required bool restorePreferences,
   }) async {
     final before = _currentIds();
     final previousDeleted = [...deletedItems];
+    var skipped = 0;
     if (restoreGameData) {
-      characters = (data['characters'] as List? ?? [])
-          .map((e) => Character.fromJson(Map<String, dynamic>.from(e)))
-          .toList();
-      systems = (data['systems'] as List? ?? [])
-          .map((e) => RpgSystem.fromJson(Map<String, dynamic>.from(e)))
-          .toList();
-      campaigns = (data['campaigns'] as List? ?? [])
-          .map((e) => Campaign.fromJson(Map<String, dynamic>.from(e)))
-          .toList();
+      skipped = await _readGameData(data);
 
       if (!systems.any((s) => s.id == 'generic')) {
         systems.insert(0, _builtInSystems().first);
       }
       deletedItems = cleanDeletedItems(data['deletedItems']);
       _markFileRestore(before, previousDeleted);
-    }
-
-    if (restoreRollData) {
-      savedRolls = (data['savedRolls'] as List? ?? [])
-          .map((e) => Map<String, dynamic>.from(e))
-          .toList();
-      diceHistory = (data['diceHistory'] as List? ?? [])
-          .map((e) => Map<String, dynamic>.from(e))
-          .toList();
     }
 
     if (restorePreferences) {
@@ -719,6 +903,7 @@ class AppState extends ChangeNotifier {
 
     await save();
     notifyListeners();
+    return skipped;
   }
 
   Future<void> publishExistingShareCodes() async {
@@ -937,55 +1122,13 @@ class AppState extends ChangeNotifier {
       'timestamp': DateTime.now().millisecondsSinceEpoch,
       if (label != null && label.trim().isNotEmpty) 'label': label.trim(),
     };
-    diceHistory.insert(0, entry);
-    if (diceHistory.length > 50) diceHistory.removeRange(50, diceHistory.length);
-    save();
-    notifyListeners();
+    // 1.3.95: o histórico de dados saiu do app; a rolagem (da perícia) só
+    // devolve o resultado.
     return entry;
   }
 
   int roll(int sides, {int count = 1, int modifier = 0}) {
     return rollAdvanced(sides: sides, count: count, modifier: modifier)['result'] as int;
-  }
-
-  Future<void> saveRollPreset({
-    required String name,
-    required int sides,
-    required int count,
-    required int modifier,
-    required String mode,
-  }) async {
-    final cleanName = name.trim().isEmpty ? '${count}d$sides' : name.trim();
-    savedRolls.insert(0, {
-      'id': _uuid.v4(),
-      'name': cleanName,
-      'sides': sides,
-      'count': count,
-      'modifier': modifier,
-      'mode': mode,
-    });
-    await save();
-    notifyListeners();
-  }
-
-  Future<void> deleteRollPreset(String id) async {
-    savedRolls.removeWhere((e) => e['id'] == id);
-    await save();
-    notifyListeners();
-  }
-
-  Future<void> renameRollPreset(String id, String name) async {
-    final index = savedRolls.indexWhere((e) => e['id'] == id);
-    if (index < 0 || name.trim().isEmpty) return;
-    savedRolls[index]['name'] = name.trim();
-    await save();
-    notifyListeners();
-  }
-
-  void clearDiceHistory() {
-    diceHistory.clear();
-    save();
-    notifyListeners();
   }
 
   Future<void> setTheme(String id) async {
@@ -1068,10 +1211,6 @@ class AppState extends ChangeNotifier {
     if (invalidRounds > 0) {
       issues.add('$invalidRounds campanha(s) possuem rodada inválida.');
     }
-    if (diceHistory.length > 50) {
-      issues.add('O histórico de dados ultrapassa o limite de 50 registros.');
-    }
-
     return issues;
   }
 
@@ -1120,11 +1259,6 @@ class AppState extends ChangeNotifier {
       }
     }
 
-    if (diceHistory.length > 50) {
-      repairs += diceHistory.length - 50;
-      diceHistory = diceHistory.take(50).toList();
-    }
-
     if (repairs > 0) {
       await save();
       notifyListeners();
@@ -1148,7 +1282,6 @@ class AppState extends ChangeNotifier {
     characters.clear();
     systems = [_builtInSystems().first];
     campaigns.clear();
-    savedRolls.clear();
     // Uma sincronização em andamento não aplica a nuvem por cima do apagar.
     _localRevision++;
     lastLocalChangeUtc = null;

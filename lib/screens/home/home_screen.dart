@@ -7,102 +7,19 @@ import '../../models/character.dart';
 import '../../models/rpg_system.dart';
 import '../character/character_screen.dart';
 import '../../widgets/card_spacing.dart';
+import '../../widgets/load_warning_banner.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   Future<void> _newCharacter(BuildContext context) async {
-    final state = context.read<AppState>();
-    final nameController = TextEditingController();
-    String? selectedSystemId =
-        state.systems.isNotEmpty ? state.systems.first.id : null;
-    String? nameError;
-
+    final systems = context.read<AppState>().systems;
+    // 1.3.95: o diálogo é um StatefulWidget dono do controlador do nome (criado
+    // no initState e liberado no dispose, quando o diálogo sai de vez).
     final result = await showDialog<_NewCharacterData>(
       context: context,
-      builder: (_) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          actionsOverflowDirection: VerticalDirection.up,
-          title: const Text('Nova ficha'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(textCapitalization: TextCapitalization.sentences, 
-                controller: nameController,
-                autofocus: true,
-                decoration: InputDecoration(
-                  labelText: 'Nome do personagem',
-                  prefixIcon: const Icon(Icons.person_outline),
-                  errorText: nameError,
-                ),
-                onChanged: (_) {
-                  if (nameError != null) setDialogState(() => nameError = null);
-                },
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                value: selectedSystemId,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Sistema de RPG',
-                  prefixIcon: Icon(Icons.auto_awesome),
-                ),
-                items: state.systems
-                    .map(
-                      (system) => DropdownMenuItem<String>(
-                        value: system.id,
-                        child: Text(system.name),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (value) {
-                  setDialogState(() => selectedSystemId = value);
-                },
-              ),
-              const SizedBox(height: 8),
-              if (selectedSystemId != null)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    _systemSummary(state.systems, selectedSystemId!),
-                    style: Theme.of(dialogContext).textTheme.bodySmall,
-                  ),
-                ),
-            ],
-          ),
-          actions: [
-            OutlinedButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: () {
-                final name = nameController.text.trim();
-                if (name.isEmpty) {
-                  setDialogState(() => nameError = 'Dê um nome.');
-                  return;
-                }
-                if (selectedSystemId == null) return;
-
-                Navigator.pop(
-                  dialogContext,
-                  _NewCharacterData(
-                    name: name,
-                    systemId: selectedSystemId!,
-                  ),
-                );
-              },
-              child: const Text('Criar'),
-            ),
-          ],
-        ),
-      ),
+      builder: (_) => _NewCharacterDialog(systems: systems),
     );
-
-    // 1.3.94: o diálogo ainda reconstrói o campo durante a animação de saída;
-    // descartar o controlador só depois dela (antes, dava "used after being
-    // disposed" no modo debug).
-    Future<void>.delayed(const Duration(milliseconds: 500), nameController.dispose);
 
     if (result == null || !context.mounted) return;
 
@@ -136,7 +53,7 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  String _systemSummary(List<RpgSystem> systems, String id) {
+  static String _systemSummary(List<RpgSystem> systems, String id) {
     final system = systems.firstWhere(
       (s) => s.id == id,
       orElse: () => systems.first,
@@ -162,7 +79,10 @@ class HomeScreen extends StatelessWidget {
             ),
           ],
         ),
-        body: !state.loaded
+        // 1.3.95: aviso de dados salvos que não puderam ser lidos.
+        body: Column(children: [
+          if (state.loaded && state.loadWarning != null && !state.loadWarningDismissed) LoadWarningBanner(warning: state.loadWarning!),
+          Expanded(child: !state.loaded
             ? const Center(child: CircularProgressIndicator())
             : state.characters.isEmpty
                 ? _EmptyState(onCreate: () => _newCharacter(context), onCreateExample: () => _newExampleCharacter(context))
@@ -188,8 +108,118 @@ class HomeScreen extends StatelessWidget {
                       final character = state.characters[index - 1];
                       return _CharacterCard(character: character);
                     },
-                  ),
+                  )),
+        ]),
       ),
+    );
+  }
+}
+
+/// Diálogo "Nova ficha": nome, sistema e resumo do sistema; "Criar" valida
+/// o nome ("Dê um nome.").
+class _NewCharacterDialog extends StatefulWidget {
+  final List<RpgSystem> systems;
+
+  const _NewCharacterDialog({required this.systems});
+
+  @override
+  State<_NewCharacterDialog> createState() => _NewCharacterDialogState();
+}
+
+class _NewCharacterDialogState extends State<_NewCharacterDialog> {
+  late final TextEditingController _nameController;
+  String? _selectedSystemId;
+  String? _nameError;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController();
+    _selectedSystemId = widget.systems.isNotEmpty ? widget.systems.first.id : null;
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      actionsOverflowDirection: VerticalDirection.up,
+      title: const Text('Nova ficha'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(textCapitalization: TextCapitalization.sentences,
+            controller: _nameController,
+            autofocus: true,
+            decoration: InputDecoration(
+              labelText: 'Nome do personagem',
+              prefixIcon: const Icon(Icons.person_outline),
+              errorText: _nameError,
+            ),
+            onChanged: (_) {
+              if (_nameError != null) setState(() => _nameError = null);
+            },
+          ),
+          const SizedBox(height: 16),
+          DropdownButtonFormField<String>(
+            value: _selectedSystemId,
+            isExpanded: true,
+            decoration: const InputDecoration(
+              labelText: 'Sistema de RPG',
+              prefixIcon: Icon(Icons.auto_awesome),
+            ),
+            items: widget.systems
+                .map(
+                  (system) => DropdownMenuItem<String>(
+                    value: system.id,
+                    child: Text(system.name),
+                  ),
+                )
+                .toList(),
+            onChanged: (value) {
+              setState(() => _selectedSystemId = value);
+            },
+          ),
+          const SizedBox(height: 8),
+          if (_selectedSystemId != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                HomeScreen._systemSummary(widget.systems, _selectedSystemId!),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+        ],
+      ),
+      actions: [
+        OutlinedButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: () {
+            final name = _nameController.text.trim();
+            if (name.isEmpty) {
+              setState(() => _nameError = 'Dê um nome.');
+              return;
+            }
+            if (_selectedSystemId == null) return;
+
+            Navigator.pop(
+              context,
+              _NewCharacterData(
+                name: name,
+                systemId: _selectedSystemId!,
+              ),
+            );
+          },
+          child: const Text('Criar'),
+        ),
+      ],
     );
   }
 }

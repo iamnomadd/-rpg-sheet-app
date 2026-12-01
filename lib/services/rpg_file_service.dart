@@ -10,8 +10,12 @@ import '../models/campaign.dart';
 import '../models/character.dart';
 import '../models/rpg_system.dart';
 import 'app_state.dart';
+import 'safe_items.dart';
 import '../widgets/attribute_dice.dart';
 import 'skill_tree_rules.dart';
+
+/// "1 item com problema foi ignorado." / "N itens com problema foram ignorados." (1.3.95)
+String ignoredItemsMessage(int count) => count == 1 ? '1 item com problema foi ignorado.' : '$count itens com problema foram ignorados.';
 
 class RpgFileService {
   static const format = 'rpg_sheet';
@@ -190,8 +194,9 @@ class RpgFileService {
             'characters': state.characters.map((e) => e.toJson()).toList(),
             'systems': state.systems.map((e) => e.toJson()).toList(),
             'campaigns': state.campaigns.map((e) => e.toJson()).toList(),
-            'savedRolls': state.savedRolls,
-            'diceHistory': state.diceHistory,
+            // 1.3.95: cópias dos dados que não puderam ser lidos neste
+            // aparelho, para recuperar depois (voltam ao restaurar).
+            if (state.unreadableCopies.isNotEmpty) 'unreadableBackups': Map<String, String>.from(state.unreadableCopies),
             'preferences': {
               'themeId': state.themeId,
               'largeText': state.largeText,
@@ -218,8 +223,6 @@ class RpgFileService {
         'characters': (data['characters'] as List? ?? []).length,
         'systems': (data['systems'] as List? ?? []).length,
         'campaigns': (data['campaigns'] as List? ?? []).length,
-        'savedRolls': (data['savedRolls'] as List? ?? []).length,
-        'diceHistory': (data['diceHistory'] as List? ?? []).length,
       };
 
   static void _validateEnvelope(Map<String, dynamic> json) {
@@ -246,9 +249,13 @@ class RpgFileService {
     return Map<String, dynamic>.from(decoded);
   }
 
-  static Future<String> importInto(AppState state) async {
+  static Future<String> importInto(AppState state) async => (await importWithReport(state)).type;
+
+  /// Importa um arquivo e diz o tipo e quantos itens com problema foram
+  /// ignorados (1.3.95: pacote de campanha e backup leem item por item).
+  static Future<({String type, int skipped})> importWithReport(AppState state) async {
     final json = await pickAndRead();
-    if (json == null) return 'cancelled';
+    if (json == null) return (type: 'cancelled', skipped: 0);
 
     _validateEnvelope(json);
 
@@ -260,7 +267,7 @@ class RpgFileService {
         final original = RpgSystem.fromJson(data);
         final imported = original.copyWith(id: _uuid.v4(), name: _uniqueSystemName(state, original.name));
         await state.addSystem(imported);
-        return 'system';
+        return (type: 'system', skipped: 0);
 
       case 'character':
         final originalSystem = RpgSystem.fromJson(
@@ -277,32 +284,30 @@ class RpgFileService {
         );
         await state.addSystem(importedSystem);
         await state.addImportedCharacter(importedCharacter);
-        return 'character';
+        return (type: 'character', skipped: 0);
 
       case 'campaign':
-        await _importCampaignPackage(state, data);
-        return 'campaign';
+        return (type: 'campaign', skipped: await _importCampaignPackage(state, data));
 
       case 'backup':
         // Restaurar um arquivo substitui tudo e vale contra a nuvem (1.3.68).
-        await state.restoreFromFileBackup(data);
-        return 'backup';
+        final skipped = await state.restoreFromFileBackup(data);
+        return (type: 'backup', skipped: skipped);
 
       default:
         throw const FormatException('Tipo de arquivo desconhecido.');
     }
   }
 
-  static Future<void> _importCampaignPackage(
+  /// Devolve quantos sistemas/fichas do pacote foram ignorados (1.3.95).
+  static Future<int> _importCampaignPackage(
     AppState state,
     Map<String, dynamic> data,
   ) async {
-    final rawSystems = (data['systems'] as List? ?? [])
-        .map((e) => RpgSystem.fromJson(Map<String, dynamic>.from(e)))
-        .toList();
-    final rawCharacters = (data['characters'] as List? ?? [])
-        .map((e) => Character.fromJson(Map<String, dynamic>.from(e)))
-        .toList();
+    final systemsRead = decodeItems(data['systems'], RpgSystem.fromJson);
+    final charactersRead = decodeItems(data['characters'], Character.fromJson);
+    final rawSystems = systemsRead.items;
+    final rawCharacters = charactersRead.items;
     final originalCampaign = Campaign.fromJson(
       Map<String, dynamic>.from(data['campaign'] ?? {}),
     );
@@ -382,6 +387,7 @@ class RpgFileService {
       currentTurnIndex: originalCampaign.currentTurnIndex,
     );
     await state.addCampaign(importedCampaign);
+    return systemsRead.skipped.length + charactersRead.skipped.length;
   }
 
   static Character _copyCharacter(

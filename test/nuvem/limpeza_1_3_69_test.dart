@@ -134,24 +134,27 @@ void main() {
       });
     }
 
-    test('diceHistory e savedRolls continuam no pacote da nuvem e no backup .rpg', () async {
+    // 1.3.95: o histórico de dados saiu do app: não vai mais ao pacote da
+    // nuvem nem ao backup .rpg; pacotes antigos com ele restauram sem erro.
+    test('diceHistory e savedRolls não vão mais ao pacote da nuvem nem ao backup .rpg; antigos restauram', () async {
       SharedPreferences.setMockInitialValues({'auto_sync': false});
       final state = AppState();
       await state.load();
       state.rollAdvanced(sides: 20);
-      await state.saveRollPreset(name: 'Ataque', sides: 20, count: 1, modifier: 2, mode: 'normal');
       final payload = state.cloudPayload();
-      expect((payload['diceHistory'] as List), hasLength(1));
-      expect((payload['savedRolls'] as List).single['name'], 'Ataque');
+      expect(payload.containsKey('diceHistory'), isFalse);
+      expect(payload.containsKey('savedRolls'), isFalse);
       final files = File('lib/services/rpg_file_service.dart').readAsStringSync();
       final backup = files.substring(files.indexOf('static Future<void> exportBackup('), files.indexOf('static Future<Map<String, dynamic>?> pickBackupForRestore('));
-      expect(backup, contains("'savedRolls'"));
-      expect(backup, contains("'diceHistory'"));
-      // E voltam ao restaurar.
+      expect(backup, isNot(contains("'savedRolls'")));
+      expect(backup, isNot(contains("'diceHistory'")));
       final restored = AppState();
-      await restored.replaceFromBackup(payload);
-      expect(restored.diceHistory, hasLength(1));
-      expect(restored.savedRolls.single['name'], 'Ataque');
+      await restored.replaceFromBackup({
+        ...payload,
+        'savedRolls': [{'id': 'r', 'name': 'Ataque'}],
+        'diceHistory': [{'result': 20}],
+      });
+      expect(restored.cloudPayload().containsKey('diceHistory'), isFalse);
     });
 
     testWidgets('magia sem arte usa Icons.auto_awesome (ficha); botão Lançar idem; chip Magia igual', (tester) async {
@@ -239,8 +242,9 @@ void main() {
         SharedPreferences.setMockInitialValues({'auto_sync': true});
         final state = AppState();
         await state.load();
-        // Salvamento sem ficha (por exemplo, uma rolagem guardada) agenda a automática.
-        await state.saveRollPreset(name: 'Ataque', sides: 20, count: 1, modifier: 0, mode: 'normal');
+        // Salvamento sem ficha agenda a automática (1.3.95: antes, por uma
+        // rolagem guardada, que saiu do app).
+        await state.save();
         await Future<void>.delayed(const Duration(milliseconds: 1300));
         expect(cloud.requests, 0);
         expect(state.syncStatus, 'Nada para sincronizar ainda');

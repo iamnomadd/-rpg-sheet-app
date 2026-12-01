@@ -109,12 +109,6 @@ class _BetaCheckScreenState extends State<BetaCheckScreen> {
                   title: const Text('Campanhas'),
                   trailing: Text('${state.campaigns.length}'),
                 ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.casino_outlined),
-                  title: const Text('Rolagens no histórico'),
-                  trailing: Text('${state.diceHistory.length}'),
-                ),
               ],
             ),
           ),

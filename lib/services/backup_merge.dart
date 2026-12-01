@@ -9,7 +9,9 @@
 // - exclusões (`deletedItems`, unidas por kind+id com o `deletedAt` mais
 //   novo; mais de 90 dias são descartadas): o item some se a exclusão for mais
 //   nova que o `updatedAt` dele (ou se ele não tiver `updatedAt`);
-// - savedRolls, diceHistory e preferences: os do aparelho;
+// - preferences: as do aparelho (1.3.95: 'savedRolls'/'diceHistory' de
+//   pacotes antigos, se vierem, ficam os do aparelho e não contam mais como
+//   diferença);
 // - ordem das listas: a do aparelho, com os itens que só existem na nuvem no
 //   fim, na ordem da nuvem.
 
@@ -106,13 +108,13 @@ Map<String, dynamic> mergeBackups(
     ];
   }
   merged['deletedItems'] = deleted;
-  // savedRolls, diceHistory e preferences: os do aparelho (já em `local`).
+  // preferences (e savedRolls/diceHistory de pacotes antigos): os do aparelho (já em `local`).
   return merged;
 }
 
 /// As partes do pacote que contam para saber se dois pacotes têm os mesmos
 /// dados (sem datas e versão do pacote).
 Map<String, dynamic> backupDataView(Map<String, dynamic> payload) => {
-      for (final key in const ['characters', 'systems', 'campaigns', 'deletedItems', 'savedRolls', 'diceHistory', 'preferences'])
+      for (final key in const ['characters', 'systems', 'campaigns', 'deletedItems', 'preferences'])
         key: payload[key] ?? (key == 'preferences' ? const <String, dynamic>{} : const <Object>[]),
     };
