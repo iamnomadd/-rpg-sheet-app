@@ -1075,14 +1075,17 @@ const abyssCardInset = EdgeInsets.fromLTRB(12, 10, 12, 10);
 /// Tamanho do ícone do atributo nos cards da aba Status.
 const abyssAttributeIconSize = 32.0;
 
+/// Espaço entre os cartões de atributo (horizontal e vertical).
+const abyssAttributeGridSpacing = 8.0;
+
 SliverGridDelegate abyssAttributeGridDelegate(BuildContext context) {
   final theme = Theme.of(context).textTheme;
   final scaler = MediaQuery.textScalerOf(context);
   double lineHeight(TextStyle? style) => scaler.scale(style?.fontSize ?? 14) * (style?.height ?? 1.3);
   return SliverGridDelegateWithFixedCrossAxisCount(
     crossAxisCount: 2,
-    crossAxisSpacing: 8,
-    mainAxisSpacing: 8,
+    crossAxisSpacing: abyssAttributeGridSpacing,
+    mainAxisSpacing: abyssAttributeGridSpacing,
     // 1.3.82: + ícone do atributo (32) e o espaço abaixo dele (4).
     mainAxisExtent: math.max(67.0 + abyssAttributeIconSize + 4, 20 + abyssAttributeIconSize + 4 + lineHeight(theme.bodyLarge) + lineHeight(theme.headlineSmall) + 4),
   );

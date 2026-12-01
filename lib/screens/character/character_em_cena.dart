@@ -390,7 +390,7 @@ class _GeneralTab extends StatelessWidget {
                   spacing: 8,
                   runSpacing: 8,
                   // 1.3.82: ícone ilustrado como avatar do chip (20 px, a altura não muda).
-                  children: system.attributes.map((name) => Chip(avatar: AttributeArtIcon(name, size: 20), label: Text('$name: ${character.attributes[name] ?? 0}'))).toList(),
+                  children: system.attributes.map((name) => Chip(avatar: AttributeArtIcon(name, size: 20), label: Text('$name: ${attributeBadgeText(system, character.attributes[name] ?? 0)}'))).toList(),
                 ),
             ]),
           ),

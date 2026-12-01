@@ -1,0 +1,90 @@
+// 1.3.91 — ícones simples nos pontos do Pirata: coração (vida), gota
+// (recurso), raio (Vigor) e escudo (Resistência).
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:rpg_sheet_app/app/app.dart';
+import 'package:rpg_sheet_app/app/theme.dart';
+import 'package:rpg_sheet_app/models/character.dart';
+import 'package:rpg_sheet_app/models/rpg_system.dart';
+import 'package:rpg_sheet_app/screens/character/skill_tree_screen.dart';
+import 'package:rpg_sheet_app/services/app_state.dart';
+import 'package:rpg_sheet_app/services/skill_tree_templates.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+const _expected = {'PV': Icons.favorite, 'PM': Icons.water_drop, 'Vigor': Icons.bolt, 'Resistência': Icons.shield};
+
+Future<void> _pump(WidgetTester tester, {required double width, required bool branches, List<Map<String, dynamic>> extra = const []}) async {
+  tester.view.physicalSize = Size(width, 2400);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  SharedPreferences.setMockInitialValues({'auto_sync': false, 'reduce_animations': true});
+  final state = AppState();
+  await state.load();
+  final system = RpgSystem(id: 'sys', name: 'S', resources: ['PV', 'PM'], treeBranches: branches);
+  state.systems.insert(0, system);
+  final g = SkillTreeTemplates.generate('Pirata', resources: system.resources);
+  state.characters.add(Character(id: 'p1', name: 'Ana', systemId: 'sys', className: 'Pirata', skillTree: [...g.nodes, ...extra], skillTreeBranches: g.branches));
+  await tester.pumpWidget(ChangeNotifierProvider<AppState>.value(
+    value: state,
+    child: MaterialApp(theme: buildAppTheme('abyss', false), home: const SkillTreeScreen(characterId: 'p1')),
+  ));
+  for (var i = 0; i < 4; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+Future<void> _finish(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump(const Duration(seconds: 1));
+}
+
+/// O ícone do cartão do nó [name] (o primeiro Icon do cartão).
+Icon _cardIcon(WidgetTester tester, String name) {
+  final card = find.ancestor(of: find.text(name).last, matching: find.byType(Positioned)).first;
+  return tester.widgetList<Icon>(find.descendant(of: card, matching: find.byType(Icon))).first;
+}
+
+void main() {
+  test('skillNodeIcon pelo id gerado; outros nós e ids fora do padrão ficam com o de hoje', () {
+    final nodes = SkillTreeTemplates.generate('Pirata', resources: const ['PV', 'PM']).nodes;
+    for (final node in nodes) {
+      expect(skillNodeIcon(node, Icons.account_tree), _expected[node['name']], reason: '${node['name']}');
+    }
+    final other = SkillTreeTemplates.forClass('Guerreiro').first;
+    expect(skillNodeIcon(other, Icons.account_tree), Icons.account_tree);
+    final renamed = Map<String, dynamic>.from(nodes.first)..['id'] = 'outro-id';
+    expect(skillNodeIcon(renamed, Icons.account_tree), Icons.account_tree);
+    final noBonus = Map<String, dynamic>.from(nodes.first)..remove('statBonus');
+    expect(skillNodeIcon(noBonus, Icons.account_tree), Icons.account_tree);
+  });
+
+  testWidgets('cartão compacto (320 px, sem ramos): coração, gota, raio e escudo', (tester) async {
+    await _pump(tester, width: 320, branches: false);
+    for (final entry in _expected.entries) {
+      final icon = _cardIcon(tester, entry.key);
+      expect(icon.icon, entry.value, reason: entry.key);
+      expect(icon.size, 18);
+    }
+    await _finish(tester);
+  });
+
+  testWidgets('cartão normal (com ramos): os mesmos ícones, tamanho 24', (tester) async {
+    await _pump(tester, width: 800, branches: true);
+    for (final entry in _expected.entries) {
+      final icon = _cardIcon(tester, entry.key);
+      expect(icon.icon, entry.value, reason: entry.key);
+      expect(icon.size, 24);
+    }
+    await _finish(tester);
+  });
+
+  testWidgets('nó de outra classe na mesma árvore continua com o ícone de hoje', (tester) async {
+    final other = Map<String, dynamic>.from(SkillTreeTemplates.forClass('Guerreiro').first);
+    await _pump(tester, width: 800, branches: true, extra: [other]);
+    expect(_cardIcon(tester, other['name'] as String).icon, themedIcon('classic', 'skillTree'), reason: 'tema do AppState (padrão: Clássico)');
+    // E a cor é a mesma dos outros cartões (a da borda).
+    expect(_cardIcon(tester, 'PV').color, isNotNull);
+    await _finish(tester);
+  });
+}

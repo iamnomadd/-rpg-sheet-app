@@ -42,6 +42,32 @@ String _normalize(String value) {
   return buffer.toString().trim().replaceAll(RegExp(r'\s+'), ' ');
 }
 
+/// O nome casa com algum dos [terms] pela regra dos atributos: nome inteiro,
+/// palavra inteira ou sequência de palavras (1.3.91: também usada pelas
+/// descrições do Códice).
+bool abyssAttributeMatchesAny(String attributeName, List<String> terms) {
+  final normalized = _normalize(attributeName);
+  final words = normalized.split(RegExp(r'[^a-z0-9]+')).where((w) => w.isNotEmpty).toList();
+  if (words.isEmpty) return false;
+  return terms.any((term) => _matches(normalized, words, term));
+}
+
+bool _matches(String normalized, List<String> words, String term) {
+  if (normalized == term) return true;
+  final termWords = term.split(' ');
+  for (var i = 0; i + termWords.length <= words.length; i++) {
+    var all = true;
+    for (var j = 0; j < termWords.length; j++) {
+      if (words[i + j] != termWords[j]) {
+        all = false;
+        break;
+      }
+    }
+    if (all) return true;
+  }
+  return false;
+}
+
 /// Tipo do atributo pelo nome (ex.: 'attr_strength'); `attr_generic` se
 /// nenhuma regra casar.
 String abyssAttributeKind(String attributeName) {

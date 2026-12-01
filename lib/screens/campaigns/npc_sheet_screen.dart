@@ -145,6 +145,8 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
     final systemName =
         matchingSystems.isEmpty ? sheet.systemId : matchingSystems.first.name;
     final diceSystem = matchingSystems.isNotEmpty && matchingSystems.first.attributeDiceMode ? matchingSystems.first : null;
+    // 1.3.91: o Códice aparece nos dois modos quando o sistema tem atributos.
+    final codexSystem = matchingSystems.isNotEmpty && matchingSystems.first.attributes.isNotEmpty ? matchingSystems.first : null;
     final vida = readVida(sheet);
     final hp = vida.current;
     final maxHp = vida.max;
@@ -353,15 +355,14 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     sectionTitle(abyssSectionArt('attributes'), 'Atributos'),
-                    // 1.3.90: sistema no modo dados — "Como rolar".
-                    if (diceSystem != null) ...[
+                    // 1.3.91: "Códice" nos dois modos (sistema com atributos).
+                    if (codexSystem != null) ...[
                       const SizedBox(height: 6),
                       OutlinedButton.icon(
-                        key: const ValueKey('npc-attribute-roll-help'),
-                        style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
-                        onPressed: () => showAttributeRollHelp(context, diceSystem),
-                        icon: const Icon(Icons.info_outline, size: 18),
-                        label: const Text('Como rolar'),
+                        key: const ValueKey('npc-attribute-codex'),
+                        onPressed: () => showAttributeCodex(context, codexSystem),
+                        icon: const Icon(Icons.menu_book_outlined, size: 18),
+                        label: const Text('Códice'),
                       ),
                     ],
                     const SizedBox(height: 10),
@@ -889,6 +890,16 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
 
   Future<void> _editAttribute(Campaign campaign, Map<String, dynamic> npc,
       Character sheet, String key) async {
+    // 1.3.91: no modo dados, o mesmo seletor de pontos da ficha.
+    final system = context.read<AppState>().systems.where((s) => s.id == sheet.systemId).firstOrNull;
+    if (system != null && system.attributeDiceMode) {
+      final others = attributePointsUsed(system, sheet.attributes) - (system.attributes.contains(key) ? attributeDicePoints(system, sheet.attributes[key] ?? 0) : 0);
+      final points = await showAttributePointsPicker(context, system, name: key, current: sheet.attributes[key] ?? 0, otherPoints: others);
+      if (points == null || !mounted) return;
+      sheet.attributes[key] = points;
+      await _save(campaign, npc, sheet);
+      return;
+    }
     final c = TextEditingController(text: '${sheet.attributes[key] ?? 0}');
     final v = await showDialog<int>(
         context: context,

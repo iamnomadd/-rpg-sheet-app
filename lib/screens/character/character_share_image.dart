@@ -13,6 +13,7 @@ import '../../models/character.dart';
 import '../../models/rpg_system.dart';
 import '../../services/app_state.dart';
 import '../../services/web_platform.dart';
+import '../../widgets/attribute_dice.dart';
 import 'character_sprites.dart';
 import 'custom_sprite.dart';
 
@@ -107,7 +108,8 @@ class CharacterShareCard extends StatelessWidget {
         cell(Row(children: [
           Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: style(11, color: p.creamMuted))),
           const SizedBox(width: 4),
-          fitted(Text('${c.attributes[name] ?? 0}', style: style(13, weight: FontWeight.w800)), 40),
+          // 1.3.91: no modo dados, "2d12" (no modo valor, o número).
+          fitted(Text(attributeBadgeText(system, c.attributes[name] ?? 0), style: style(13, weight: FontWeight.w800)), 40),
         ])),
       if (attributes.hidden > 0) more(attributes.hidden),
     ];

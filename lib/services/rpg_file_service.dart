@@ -10,6 +10,7 @@ import '../models/campaign.dart';
 import '../models/character.dart';
 import '../models/rpg_system.dart';
 import 'app_state.dart';
+import '../widgets/attribute_dice.dart';
 import 'skill_tree_rules.dart';
 
 class RpgFileService {
@@ -64,6 +65,11 @@ class RpgFileService {
     Character character,
     RpgSystem system,
   ) async {
+    await Share.share(characterSummaryText(character, system), subject: 'Ficha • ${character.name}');
+  }
+
+  /// Texto do resumo da ficha (1.3.91: separado para testar).
+  static String characterSummaryText(Character character, RpgSystem system) {
     final buffer = StringBuffer()
       ..writeln('Grimório • ${character.name}')
       ..writeln('Sistema: ${system.name}')
@@ -79,7 +85,8 @@ class RpgFileService {
     if (system.attributes.isNotEmpty) {
       buffer.writeln('\nAtributos:');
       for (final name in system.attributes) {
-        buffer.writeln('• $name: ${character.attributes[name] ?? 0}');
+        // 1.3.91: no modo dados, "• Têmpera: 2d12".
+        buffer.writeln('• $name: ${attributeBadgeText(system, character.attributes[name] ?? 0)}');
       }
     }
 
@@ -96,8 +103,7 @@ class RpgFileService {
     if (character.inventory.isNotEmpty) {
       buffer.writeln('Inventário: ${character.inventory.join(', ')}');
     }
-
-    await Share.share(buffer.toString(), subject: 'Ficha • ${character.name}');
+    return buffer.toString();
   }
 
   static Future<void> exportCampaign(

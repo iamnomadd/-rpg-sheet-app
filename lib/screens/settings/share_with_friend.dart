@@ -5,7 +5,6 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../services/web_platform.dart';
 import '../../app/abyss_art_icon.dart';
-import '../../app/abyss_theme.dart';
 import '../../widgets/install_app_prompt.dart';
 
 /// Endereço do próprio site (sem domínio fixo no código); vazio fora do Web.
@@ -53,26 +52,6 @@ class ShareWithFriendCard extends StatelessWidget {
         ),
         const InstallAppPrompt(asListTile: true),
       ]),
-    );
-  }
-}
-
-/// Seção "Compartilhar" das Configurações para quem não é administrador
-/// (1.3.90: logo antes de "Manutenção"). O administrador vê o mesmo cartão
-/// dentro da "Administração".
-class ShareWithFriendSection extends StatelessWidget {
-  const ShareWithFriendSection({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        AbyssTabTitle('Compartilhar', compact: true),
-        SizedBox(height: 8),
-        ShareWithFriendCard(),
-        SizedBox(height: 16),
-      ],
     );
   }
 }
