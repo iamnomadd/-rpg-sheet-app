@@ -198,24 +198,20 @@ void main() {
       await finish(tester);
     });
 
-    for (final (die, ranges) in [
-      (12, ['Falha (1–5)', 'Com problema (6–9)', 'Sucesso (10–11)', 'Crítico (12)']),
-      (6, ['Falha (1–2)', 'Com problema (3–4)', 'Sucesso (5)', 'Crítico (6)']),
-    ]) {
-      testWidgets('"Como rolar" mostra as faixas do d$die', (tester) async {
+    // 1.3.91: "Como rolar" virou "Códice"; o diálogo tem só as 2 linhas dos
+    // dados (a tabela de faixas ficou só na prévia do editor de sistema).
+    for (final die in [12, 6]) {
+      testWidgets('"Códice" mostra como rolar o d$die (sem a tabela de faixas)', (tester) async {
         await pumpSheet(tester, _dice(die: die), {'Força': 2, 'Destreza': 1});
-        await tester.ensureVisible(find.byKey(const ValueKey('attribute-roll-help')));
+        await tester.ensureVisible(find.byKey(const ValueKey('attribute-codex')));
         await tester.pump();
-        await tester.tap(find.byKey(const ValueKey('attribute-roll-help')));
+        await tester.tap(find.byKey(const ValueKey('attribute-codex')));
         await settle(tester);
-        for (final text in ranges) {
-          expect(find.text(text), findsOneWidget, reason: text);
-        }
-        expect(find.text('Não consegue e a cena complica.'), findsOneWidget);
-        expect(find.text('Consegue, mas com um custo ou uma reviravolta.'), findsOneWidget);
-        expect(find.text('Consegue sem problemas.'), findsOneWidget);
-        expect(find.textContaining('Consegue e escolhe um bônus'), findsOneWidget);
+        expect(find.text('Role tantos d$die quantos forem os pontos do atributo e fique com o maior.'), findsOneWidget);
         expect(find.text('0 pontos: rola 2 dados e fica com o menor.'), findsOneWidget);
+        for (final range in ['Falha', 'Com problema', 'Sucesso', 'Crítico']) {
+          expect(find.textContaining(range), findsNothing, reason: range);
+        }
         await finish(tester);
       });
     }

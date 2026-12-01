@@ -6,7 +6,17 @@ import 'package:flutter/material.dart';
 
 import '../app/abyss_attribute_art.dart';
 import '../app/abyss_theme.dart';
+import '../app/attribute_descriptions.dart';
 import '../models/rpg_system.dart';
+
+/// Cartões por linha na aba Status (1.3.91), 2 no máximo: 1 → [1];
+/// 3 → [2, 1]; 4 → [2, 2]; 5 → [2, 1, 2]; os outros, 2 por linha (a sobra
+/// de 1 fica sozinha na última linha, centralizada).
+List<int> attributeLayoutRows(int count) {
+  if (count <= 0) return const [];
+  if (count == 5) return const [2, 1, 2];
+  return [for (var left = count; left > 0; left -= 2) left >= 2 ? 2 : 1];
+}
 
 /// Pontos mostrados no modo dados: o valor salvo limitado a 0..máximo. O
 /// valor salvo só muda quando o jogador edita.
@@ -52,36 +62,54 @@ int attributePointsUsed(RpgSystem system, Map<String, int> attributes) {
   return total;
 }
 
-const _rangeTexts = {
-  'Falha': 'Não consegue e a cena complica.',
-  'Com problema': 'Consegue, mas com um custo ou uma reviravolta.',
-  'Sucesso': 'Consegue sem problemas.',
-  'Crítico': 'Consegue e escolhe um bônus (dano extra, reposicionar, desarmar, ajudar um aliado ou +1 dado na próxima ação).',
-};
-
-/// Diálogo "Como rolar" com a tabela das faixas do sistema.
-Future<void> showAttributeRollHelp(BuildContext context, RpgSystem system) => showDialog<void>(
+/// Diálogo "Códice" (1.3.91): no modo dados, as 2 linhas de como rolar; e,
+/// em qualquer modo, cada atributo do sistema com a arte, o nome e uma
+/// descrição curta (sem descrição quando não há regra). As faixas (Falha,
+/// Com problema…) ficam só na prévia do editor de sistema.
+Future<void> showAttributeCodex(BuildContext context, RpgSystem system) => showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Como rolar'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Role tantos d${system.attributeDie} quantos forem os pontos do atributo e fique com o maior.'),
-              const SizedBox(height: 12),
-              for (final (name, from, to) in attributeRanges(system)) ...[
-                Text('$name (${_span(from, to)})', key: ValueKey('roll-range-$name'), style: Theme.of(dialogContext).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                Text(_rangeTexts[name]!),
-                const SizedBox(height: 8),
+      builder: (dialogContext) {
+        final textTheme = Theme.of(dialogContext).textTheme;
+        final heading = textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700);
+        return AlertDialog(
+          title: const Text('Códice'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (system.attributeDiceMode) ...[
+                  Text('Dados', key: const ValueKey('codex-dice'), style: heading),
+                  const SizedBox(height: 4),
+                  Text('Role tantos d${system.attributeDie} quantos forem os pontos do atributo e fique com o maior.'),
+                  const SizedBox(height: 4),
+                  const Text('0 pontos: rola 2 dados e fica com o menor.', key: ValueKey('roll-zero')),
+                  const SizedBox(height: 16),
+                ],
+                Text('Atributos', key: const ValueKey('codex-attributes'), style: heading),
+                for (final name in system.attributes) ...[
+                  const SizedBox(height: 10),
+                  Row(
+                    key: ValueKey('codex-attribute-$name'),
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AttributeArtIcon(name, size: 28),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                          if (attributeDescription(name) case final description?) Text(description, style: textTheme.bodySmall),
+                        ]),
+                      ),
+                    ],
+                  ),
+                ],
               ],
-              const Text('0 pontos: rola 2 dados e fica com o menor.', key: ValueKey('roll-zero')),
-            ],
+            ),
           ),
-        ),
-        actions: [FilledButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Fechar'))],
-      ),
+          actions: [FilledButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Fechar'))],
+        );
+      },
     );
 
 /// Seletor de pontos (0 ao máximo) do modo dados. [otherPoints] = pontos dos
@@ -142,7 +170,11 @@ class AttributeMedallion extends StatelessWidget {
   final String badge;
   final String? hint;
 
-  const AttributeMedallion({super.key, required this.name, required this.badge, this.hint});
+  /// Reserva sempre a linha da dica (1.3.91: no modo dados, todos os
+  /// medalhões da grade ficam com o mesmo diâmetro, com ou sem dica).
+  final bool reserveHint;
+
+  const AttributeMedallion({super.key, required this.name, required this.badge, this.hint, this.reserveHint = false});
 
   @override
   Widget build(BuildContext context) {
@@ -155,7 +187,8 @@ class AttributeMedallion extends StatelessWidget {
     double lineHeight(TextStyle style) => scaler.scale(style.fontSize ?? 14) * (style.height ?? 1.2);
     final badgeHeight = lineHeight(badgeStyle) + 6;
     final nameHeight = lineHeight(nameStyle);
-    final hintHeight = hint == null ? 0.0 : lineHeight(hintStyle) + 1;
+    final reserve = reserveHint || hint != null;
+    final hintHeight = reserve ? lineHeight(hintStyle) + 1 : 0.0;
     return LayoutBuilder(builder: (context, constraints) {
       // Espaço do medalhão: o que sobra depois do nome, da dica e da metade
       // do selo que fica para fora.
@@ -185,26 +218,29 @@ class AttributeMedallion extends StatelessWidget {
               ),
               Positioned(
                 top: diameter - badgeHeight / 2,
+                // 1.3.91: largura do conteúdo (mínimo 44, padding 10), no centro.
                 child: Container(
                   key: const ValueKey('attribute-value-badge'),
                   height: badgeHeight,
-                  constraints: BoxConstraints(minWidth: math.min(constraints.maxWidth, 34), maxWidth: math.max(1.0, constraints.maxWidth)),
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  alignment: Alignment.center,
+                  constraints: BoxConstraints(minWidth: math.min(constraints.maxWidth, 44), maxWidth: math.max(1.0, constraints.maxWidth)),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
                   decoration: BoxDecoration(
                     color: palette.card,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: palette.goldLight),
                   ),
                   // Sem espaço, o número diminui (nunca é cortado).
-                  child: FittedBox(fit: BoxFit.scaleDown, child: Text(badge, maxLines: 1, softWrap: false, style: badgeStyle)),
+                  child: Center(widthFactor: 1, child: FittedBox(fit: BoxFit.scaleDown, child: Text(badge, maxLines: 1, softWrap: false, style: badgeStyle))),
                 ),
               ),
             ]),
           ),
           const SizedBox(height: 4),
           Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: nameStyle),
-          if (hint != null) Text(hint!, key: const ValueKey('attribute-zero-hint'), maxLines: 1, overflow: TextOverflow.ellipsis, style: hintStyle),
+          if (hint != null)
+            Text(hint!, key: const ValueKey('attribute-zero-hint'), maxLines: 1, overflow: TextOverflow.ellipsis, style: hintStyle)
+          else if (reserve)
+            SizedBox(key: const ValueKey('attribute-hint-space'), height: hintHeight - 1),
         ],
       );
     });

@@ -1159,6 +1159,20 @@ String skillNodeCardLabel(Map<String, dynamic> node, Object state, {bool ranks =
   return bonusLine == null ? label : '$label\n$bonusLine';
 }
 
+/// Ícone do cartão (1.3.91): nos pontos do Pirata (com statBonus e id
+/// `template_pirata_<ramo>`), um ícone simples do ramo — vida: coração;
+/// recurso: gota; Vigor: raio; Resistência: escudo. Os outros nós: [fallback].
+IconData skillNodeIcon(Map<String, dynamic> node, IconData fallback) {
+  if (!nodeHasStatBonus(node)) return fallback;
+  return switch (nodeId(node)) {
+    'template_pirata_vida' => Icons.favorite,
+    'template_pirata_recurso' => Icons.water_drop,
+    'template_pirata_vigor' => Icons.bolt,
+    'template_pirata_resistencia' => Icons.shield,
+    _ => fallback,
+  };
+}
+
 /// Linha pequena do cartão compacto: "Nv N" como antes.
 String? skillNodeCompactLabel(Map<String, dynamic> node, {bool ranks = true}) {
   final level = nodeShownLevel(node);
@@ -1416,7 +1430,7 @@ class _SkillNodeCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (badge != null) ...[badge, const SizedBox(height: 2)],
-                Icon(icon, color: borderColor, size: 18),
+                Icon(skillNodeIcon(node, icon), color: borderColor, size: 18),
                 const SizedBox(height: 3),
                 Flexible(
                   child: Text(
@@ -1448,7 +1462,7 @@ class _SkillNodeCard extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(10, 8, 6, 7),
         child: Row(
           children: [
-            Icon(icon, color: borderColor, size: 24),
+            Icon(skillNodeIcon(node, icon), color: borderColor, size: 24),
             const SizedBox(width: 8),
             Expanded(
               child: Column(

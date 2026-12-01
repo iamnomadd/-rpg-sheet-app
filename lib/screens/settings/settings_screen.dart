@@ -95,38 +95,8 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            FutureBuilder<CloudSession?>(
-              future: CloudService.loadSession(),
-              builder: (context, snap) {
-                // 1.3.90: "Compartilhar com um amigo" fica aqui, antes de
-                // "Manutenção": na Administração (admin) ou na seção
-                // "Compartilhar" (os outros e sem sessão).
-                if(snap.connectionState!=ConnectionState.done) return const SizedBox.shrink();
-                final session=snap.data;
-                if(session==null) return const ShareWithFriendSection();
-                return FutureBuilder<bool>(
-                  future: CloudService.isAppAdmin(session),
-                  builder:(context,adminSnap){
-                    if(adminSnap.connectionState!=ConnectionState.done) return const SizedBox.shrink();
-                    if(adminSnap.data!=true) return const ShareWithFriendSection();
-                    return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                      const AbyssTabTitle('Administração', compact: true),
-                      const SizedBox(height:8),
-                      Card(child:ListTile(
-                        leading:const AbyssArtIcon('assets/icons/skills/skill_nobility.webp'),
-                        title:const Text('Gerenciar convites'),
-                        subtitle:const Text('Crie, copie e revogue códigos de acesso ao Grimório.'),
-                        trailing:const Icon(Icons.chevron_right),
-                        onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const InviteManagerScreen())),
-                      )),
-                      const SizedBox(height:8),
-                      const ShareWithFriendCard(),
-                      const SizedBox(height:16),
-                    ]);
-                  },
-                );
-              },
-            ),
+            // 1.3.91: Administração/Compartilhar sem piscar (ver abaixo).
+            const _AdminShareSection(),
             const AbyssTabTitle('Manutenção', compact: true),
             const SizedBox(height: 8),
             Card(
@@ -248,4 +218,71 @@ class _ClearAllDialogState extends State<_ClearAllDialog> {
           FilledButton(onPressed: _ok ? () => Navigator.pop(context, true) : null, child: const Text('Apagar')),
         ],
       );
+}
+
+/// "Administração" (admin) ou "Compartilhar" (os outros e sem sessão), com o
+/// cartão "Compartilhar com um amigo" já no primeiro quadro (1.3.91).
+///
+/// O primeiro quadro usa o último "é admin" salvo; a verificação real roda
+/// em seguida e, se o resultado mudar, atualiza a seção e o valor salvo. O
+/// cartão de compartilhar tem a mesma key nas duas formas, então nunca é
+/// removido e reinserido. Isto é só exibição: a tela de convites e o
+/// servidor continuam exigindo admin.
+class _AdminShareSection extends StatefulWidget {
+  const _AdminShareSection();
+
+  @override
+  State<_AdminShareSection> createState() => _AdminShareSectionState();
+}
+
+class _AdminShareSectionState extends State<_AdminShareSection> {
+  late bool _admin;
+
+  @override
+  void initState() {
+    super.initState();
+    _admin = context.read<AppState>().lastKnownAppAdmin;
+    _verify();
+  }
+
+  Future<void> _verify() async {
+    final state = context.read<AppState>();
+    final bool admin;
+    try {
+      final session = await CloudService.loadSession();
+      admin = session == null ? false : await CloudService.isAppAdmin(session);
+    } catch (e) {
+      // Sem resposta (rede, nuvem): fica o que já está na tela e o valor
+      // salvo não muda.
+      debugPrint('Verificar administrador falhou: $e');
+      return;
+    }
+    await state.setLastKnownAppAdmin(admin);
+    if (mounted && admin != _admin) setState(() => _admin = admin);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (_admin) ...[
+        const AbyssTabTitle('Administração', key: ValueKey('settings-admin-title'), compact: true),
+        const SizedBox(height: 8),
+        Card(
+          key: const ValueKey('settings-invites'),
+          child: ListTile(
+            leading: const AbyssArtIcon('assets/icons/skills/skill_nobility.webp'),
+            title: const Text('Gerenciar convites'),
+            subtitle: const Text('Crie, copie e revogue códigos de acesso ao Grimório.'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InviteManagerScreen())),
+          ),
+        ),
+      ] else
+        const AbyssTabTitle('Compartilhar', key: ValueKey('settings-share-title'), compact: true),
+      const SizedBox(key: ValueKey('settings-share-gap'), height: 8),
+      // Mesma key nas duas formas: o cartão nunca sai e volta.
+      const ShareWithFriendCard(key: ValueKey('settings-share-card')),
+      const SizedBox(height: 16),
+    ]);
+  }
 }

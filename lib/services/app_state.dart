@@ -38,6 +38,11 @@ class AppState extends ChangeNotifier {
   bool reduceAnimations = false;
   bool masterToolsEnabled = false;
   bool autoSync = true;
+
+  /// Último "é administrador do app" conhecido (1.3.91), só para a tela de
+  /// Configurações não piscar no primeiro quadro. NÃO é checagem de
+  /// segurança: a tela de convites e o servidor continuam exigindo admin.
+  bool lastKnownAppAdmin = false;
   DateTime? lastLocalChangeUtc;
 
   /// Ligada pelo "Apagar todos os dados": enquanto estiver ligada e a nuvem
@@ -146,6 +151,7 @@ class AppState extends ChangeNotifier {
     reduceAnimations = prefs.getBool('reduce_animations') ?? false;
     masterToolsEnabled = prefs.getBool('master_tools_enabled') ?? false;
     autoSync = prefs.getBool('auto_sync') ?? true;
+    lastKnownAppAdmin = prefs.getBool('last_known_app_admin') ?? false;
     lastLocalChangeUtc = DateTime.tryParse(prefs.getString('last_local_change_utc') ?? '')?.toUtc();
     cloudRestorePending = prefs.getBool('cloud_restore_pending') ?? false;
     // Exclusões com mais de 90 dias são descartadas.
@@ -1001,6 +1007,14 @@ class AppState extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('compact_mode', value);
     notifyListeners();
+  }
+
+  /// Guarda o resultado da verificação real de admin (1.3.91).
+  Future<void> setLastKnownAppAdmin(bool value) async {
+    if (lastKnownAppAdmin == value) return;
+    lastKnownAppAdmin = value;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('last_known_app_admin', value);
   }
 
   Future<void> setReduceAnimations(bool value) async {
