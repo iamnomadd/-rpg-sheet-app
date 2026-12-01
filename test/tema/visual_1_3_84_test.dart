@@ -493,7 +493,7 @@ void main() {
         'Ativar ferramentas de Mestre': 'assets/icons/skills/skill_war.webp',
         'Resumo dos dados locais': abyssSettingsArt('cfg_storage'),
         'Verificação de integridade': 'assets/icons/skills/skill_investigation.webp',
-        'Limpar histórico de dados': 'assets/icons/skills/skill_generic.webp',
+        // 1.3.95: "Limpar histórico de dados" saiu (o histórico de dados saiu do app).
         'Compartilhar com um amigo': abyssSettingsArt('cfg_share_friend'),
       };
       for (final entry in expected.entries) {

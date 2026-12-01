@@ -235,7 +235,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
           builder: (dialogContext) => AlertDialog(
             actionsOverflowDirection: VerticalDirection.up,
             title: const Text('Restaurar da nuvem?'),
-            content: const Text('Os dados locais de fichas, sistemas, campanhas, rolagens e preferências serão substituídos pelo backup da nuvem.'),
+            content: const Text('Os dados locais de fichas, sistemas, campanhas e preferências serão substituídos pelo backup da nuvem.'),
             actions: [
               OutlinedButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
               FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Restaurar')),
@@ -399,7 +399,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
                 const AbyssTabTitle('Dados deste aparelho', compact: true),
                 const SizedBox(height: 10),
                 Text('${state.characters.length} fichas • ${state.systems.length} sistemas'),
-                Text('${state.campaigns.length} campanhas • ${state.savedRolls.length} rolagens favoritas'),
+                Text('${state.campaigns.length} campanhas'),
               ]),
             ),
           ),

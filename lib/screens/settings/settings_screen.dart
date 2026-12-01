@@ -105,7 +105,7 @@ class SettingsScreen extends StatelessWidget {
                   ListTile(
                     leading: AbyssArtIcon(abyssSettingsArt('cfg_storage')),
                     title: const Text('Resumo dos dados locais'),
-                    subtitle: Text('${state.characters.length} fichas • ${state.systems.length} sistemas • ${state.campaigns.length} campanhas • ${state.diceHistory.length} rolagens'),
+                    subtitle: Text('${state.characters.length} fichas • ${state.systems.length} sistemas • ${state.campaigns.length} campanhas'),
                   ),
                   const Divider(height: 1),
                   ListTile(
@@ -121,13 +121,6 @@ class SettingsScreen extends StatelessWidget {
                       context,
                       MaterialPageRoute(builder: (_) => const BetaCheckScreen()),
                     ),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const AbyssArtIcon('assets/icons/skills/skill_generic.webp'),
-                    title: const Text('Limpar histórico de dados'),
-                    subtitle: const Text('Remove somente o histórico de rolagens.'),
-                    onTap: state.diceHistory.isEmpty ? null : () => _clearDice(context),
                   ),
                 ],
               ),
@@ -145,25 +138,6 @@ class SettingsScreen extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  Future<void> _clearDice(BuildContext context) async {
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        actionsOverflowDirection: VerticalDirection.up,
-        title: const Text('Limpar histórico?'),
-        content: const Text('As fichas, sistemas e campanhas não serão alterados.'),
-        actions: [
-          OutlinedButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Limpar')),
-        ],
-      ),
-    );
-    if (result == true && context.mounted) {
-      context.read<AppState>().clearDiceHistory();
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Histórico de rolagens limpo.')));
-    }
   }
 
   Future<void> _clear(BuildContext context) async {

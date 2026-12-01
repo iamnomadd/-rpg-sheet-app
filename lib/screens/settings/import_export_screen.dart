@@ -41,15 +41,18 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
     setState(() => busy = true);
     try {
       final state = context.read<AppState>();
-      final result = await RpgFileService.importInto(state);
+      final report = await RpgFileService.importWithReport(state);
+      final result = report.type;
       if (!mounted || result == 'cancelled') return;
-      final message = switch (result) {
+      final done = switch (result) {
         'system' => 'Sistema importado com sucesso.',
         'character' => 'Ficha e sistema importados com sucesso.',
         'campaign' => 'Campanha, fichas e sistemas importados com sucesso.',
         'backup' => 'Backup restaurado com sucesso.',
         _ => 'Importação concluída.',
       };
+      // 1.3.95: itens com problema são ignorados e os válidos entram.
+      final message = report.skipped > 0 ? '$done ${ignoredItemsMessage(report.skipped)}' : done;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
     } catch (e) {
       debugPrint('Importar arquivo falhou: $e');
@@ -72,7 +75,6 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
 
       final summary = RpgFileService.backupSummary(data);
       var restoreGameData = true;
-      var restoreRollData = true;
       var restorePreferences = true;
 
       final confirmed = await showDialog<bool>(
@@ -89,11 +91,6 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
                   Text(
                     '${summary['characters']} fichas • ${summary['systems']} sistemas • ${summary['campaigns']} campanhas',
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${summary['savedRolls']} favoritos • ${summary['diceHistory']} rolagens no histórico',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
                   const SizedBox(height: 12),
                   const Text(
                     'Escolha o que deseja restaurar. As categorias selecionadas substituirão somente os dados equivalentes deste aparelho.',
@@ -105,12 +102,6 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
                     subtitle: const Text('Restaura os dados principais em conjunto para manter os vínculos.'),
                     value: restoreGameData,
                     onChanged: (value) => setDialogState(() => restoreGameData = value ?? false),
-                  ),
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Rolagens e favoritos'),
-                    value: restoreRollData,
-                    onChanged: (value) => setDialogState(() => restoreRollData = value ?? false),
                   ),
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
@@ -128,7 +119,7 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
                 child: const Text('Cancelar'),
               ),
               FilledButton(
-                onPressed: restoreGameData || restoreRollData || restorePreferences
+                onPressed: restoreGameData || restorePreferences
                     ? () => Navigator.pop(dialogContext, true)
                     : null,
                 child: const Text('Restaurar selecionados'),
@@ -139,15 +130,14 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
       );
 
       if (confirmed != true || !mounted) return;
-      await context.read<AppState>().restoreBackupSections(
+      final skipped = await context.read<AppState>().restoreBackupSections(
             data,
             restoreGameData: restoreGameData,
-            restoreRollData: restoreRollData,
             restorePreferences: restorePreferences,
           );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Backup restaurado com sucesso.')),
+          SnackBar(content: Text(skipped > 0 ? 'Backup restaurado. ${ignoredItemsMessage(skipped)}' : 'Backup restaurado com sucesso.')),
         );
       }
     } catch (e) {
