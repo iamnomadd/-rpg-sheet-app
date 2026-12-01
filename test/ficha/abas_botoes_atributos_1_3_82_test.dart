@@ -31,7 +31,8 @@ void main() {
     SharedPreferences.setMockInitialValues({'auto_sync': false, 'reduce_animations': reduceMotion});
     state = AppState();
     await state.load();
-    state.characters.add(Character(id: 'p1', name: 'Ana', systemId: systemId));
+    // 1.3.96: classe com modelo de árvore para a aba Árvore aparecer.
+    state.characters.add(Character(id: 'p1', name: 'Ana', systemId: systemId, className: 'Paladino'));
     await tester.pumpWidget(ChangeNotifierProvider<AppState>.value(
       value: state,
       child: MaterialApp(theme: buildAppTheme('abyss', false), home: const CharacterScreen(characterId: 'p1')),

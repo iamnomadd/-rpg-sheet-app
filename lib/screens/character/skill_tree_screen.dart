@@ -32,7 +32,6 @@ int skillTreeTextGrowthComputations = 0;
 
 class _SkillTreeScreenState extends State<SkillTreeScreen> {
   /// Legenda dos tipos aberta.
-  bool _legendOpen = false;
 
   Character? _character(AppState state) {
     for (final character in state.characters) {
@@ -1004,6 +1003,48 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
         MaterialPageRoute(builder: (_) => _SkillTreeBranchesScreen(characterId: character.id)),
       );
 
+  /// Legenda da árvore (1.3.96): progressão, as três cores e, com o
+  /// Aprimoramento, "Talento → Façanha → Lenda" e a explicação.
+  Future<void> _showLegend(bool usesTiers) {
+    final scheme = Theme.of(context).colorScheme;
+    return showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        actionsOverflowDirection: VerticalDirection.up,
+        title: const Text('Legenda'),
+        content: SingleChildScrollView(
+          key: const ValueKey('skill-tree-legend'),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Progressão: cima → baixo', style: TextStyle(fontWeight: FontWeight.w600)),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 12,
+                runSpacing: 6,
+                children: [
+                  _TreeLegendDot(color: scheme.primary, label: 'Desbloqueada'),
+                  _TreeLegendDot(color: scheme.secondary, label: 'Disponível'),
+                  _TreeLegendDot(color: scheme.outlineVariant, label: 'Bloqueada'),
+                ],
+              ),
+              if (usesTiers) ...[
+                const SizedBox(height: 14),
+                Text('Talento → Façanha → Lenda', style: Theme.of(dialogContext).textTheme.labelMedium),
+                const SizedBox(height: 4),
+                Text(skillTreeRanksLegend, style: Theme.of(dialogContext).textTheme.bodySmall),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          FilledButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Fechar')),
+        ],
+      ),
+    );
+  }
+
   Widget _body(Character character) {
     final unlocked = character.skillTree.where((node) => node['unlocked'] == true).length;
     final themeId = context.watch<AppState>().themeId;
@@ -1036,6 +1077,12 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
                 onPressed: () => _openBranches(character),
                 icon: Icons.call_split,
               ),
+              // 1.3.96: a legenda saiu do topo e fica num diálogo.
+              AbyssTitleIconButton(
+                tooltip: 'Legenda',
+                onPressed: () => _showLegend(usesTiers),
+                icon: Icons.help_outline,
+              ),
               AbyssTitleIconButton(
                 tooltip: 'Nova habilidade',
                 onPressed: () => _openEditor(character),
@@ -1044,37 +1091,6 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
             ],
           ),
         ),
-        const Divider(height: 1),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 7),
-          child: Wrap(
-            spacing: 12,
-            runSpacing: 5,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              const Text('Progressão: cima → baixo', style: TextStyle(fontWeight: FontWeight.w600)),
-              _TreeLegendDot(color: Theme.of(context).colorScheme.primary, label: 'Desbloqueada'),
-              _TreeLegendDot(color: Theme.of(context).colorScheme.secondary, label: 'Disponível'),
-              _TreeLegendDot(color: Theme.of(context).colorScheme.outlineVariant, label: 'Bloqueada'),
-            ],
-          ),
-        ),
-        // Legenda recolhível do Aprimoramento.
-        if (usesTiers)
-          InkWell(
-            key: const ValueKey('skill-tree-tier-legend'),
-            onTap: () => setState(() => _legendOpen = !_legendOpen),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 7),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Expanded(child: Text('Talento → Façanha → Lenda', style: Theme.of(context).textTheme.labelMedium)),
-                  Icon(_legendOpen ? Icons.expand_less : Icons.expand_more, size: 18),
-                ]),
-                if (_legendOpen) Text(skillTreeRanksLegend, style: Theme.of(context).textTheme.bodySmall),
-              ]),
-            ),
-          ),
         const Divider(height: 1),
         Expanded(
           child: character.skillTree.isEmpty
@@ -1142,7 +1158,9 @@ class _TreeLegendDot extends StatelessWidget {
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
     Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
     const SizedBox(width: 5),
-    Text(label, style: Theme.of(context).textTheme.labelSmall),
+    // 1.3.96: no diálogo "Legenda", com texto grande, o rótulo quebra em vez
+    // de estourar.
+    Flexible(child: Text(label, style: Theme.of(context).textTheme.labelSmall)),
   ]);
 }
 

@@ -591,14 +591,14 @@ double abyssButtonPaddingV(bool compact) => compact ? 8 : 10;
 /// Altura mínima do botão: a lateral reta da moldura comporta texto e ícone.
 double abyssButtonMinHeight(bool compact) => compact ? 40 : 44;
 
-ButtonStyle _framedButton(AbyssPalette p, {Color? background, TextStyle? label}) => ButtonStyle(
+ButtonStyle _framedButton(AbyssPalette p, {TextStyle? label}) => ButtonStyle(
       padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: abyssButtonPaddingH(false), vertical: abyssButtonPaddingV(false))),
       minimumSize: WidgetStatePropertyAll(Size(44, abyssButtonMinHeight(false))),
       // Sem a densidade compacta do app: ela tiraria até 16 px da altura e
       // 8 px do padding, jogando texto e ícone nos cantos chanfrados.
       visualDensity: VisualDensity.standard,
       alignment: Alignment.center,
-      backgroundColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.disabled) ? p.card : (background ?? p.raised)),
+      backgroundColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.disabled) ? p.card : p.raised),
       foregroundColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.disabled) ? p.creamMuted.withValues(alpha: .55) : p.goldLight),
       overlayColor: WidgetStatePropertyAll(p.gold.withValues(alpha: .12)),
       side: WidgetStatePropertyAll(BorderSide(color: p.outline, width: 2)),
@@ -609,6 +609,22 @@ ButtonStyle _framedButton(AbyssPalette p, {Color? background, TextStyle? label})
       // peso maior; a fonte e a cor vêm do textTheme do tema.
       textStyle: WidgetStatePropertyAll((label ?? const TextStyle()).copyWith(fontSize: 14, height: 1.43, fontWeight: FontWeight.w700, letterSpacing: .3)),
     );
+
+/// 1.3.96 — botão secundário (OutlinedButton) no estilo leve dos chips: fundo
+/// [AbyssPalette.raised], contorno fino na cor do chip e o mesmo chanfro do
+/// chip, sem sombra deslocada, sem linha interna e sem ornamentos. Altura,
+/// padding, texto e cores do conteúdo são os do [_framedButton].
+ButtonStyle _lightButton(AbyssPalette p, {TextStyle? label}) => _framedButton(p, label: label).copyWith(
+      backgroundColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.disabled) ? p.card : p.raised),
+      side: WidgetStateProperty.resolveWith((states) => abyssLightButtonSide(p, disabled: states.contains(WidgetState.disabled))),
+      shape: WidgetStatePropertyAll(abyssLightButtonShape(p)),
+    );
+
+/// Contorno do botão leve: o do chip (desabilitado, mais fraco).
+BorderSide abyssLightButtonSide(AbyssPalette p, {bool disabled = false}) => BorderSide(color: disabled ? p.outline.withValues(alpha: .5) : p.outline, width: 1.5);
+
+/// Formato do botão leve: o do chip ([ChipThemeData.shape]), sem linha interna.
+AbyssFrameBorder abyssLightButtonShape(AbyssPalette p) => AbyssFrameBorder(chamfer: 6, side: abyssLightButtonSide(p), innerWidth: 0, innerColor: Colors.transparent, ornaments: false);
 
 /// ThemeData do design do Abissal com a paleta [p] (a do Abissal por padrão).
 /// Anexa a extensão [AbyssPalette] ao tema.
@@ -705,7 +721,7 @@ ThemeData buildAbyssTheme([AbyssPalette p = AbyssPalette.abyss]) {
     ),
     filledButtonTheme: FilledButtonThemeData(style: _framedButton(p)),
     elevatedButtonTheme: ElevatedButtonThemeData(style: _framedButton(p)),
-    outlinedButtonTheme: OutlinedButtonThemeData(style: _framedButton(p, background: p.card)),
+    outlinedButtonTheme: OutlinedButtonThemeData(style: _lightButton(p)),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: p.goldLight,
@@ -761,7 +777,7 @@ ThemeData buildAbyssTheme([AbyssPalette p = AbyssPalette.abyss]) {
     ),
     filledButtonTheme: FilledButtonThemeData(style: _framedButton(p, label: label)),
     elevatedButtonTheme: ElevatedButtonThemeData(style: _framedButton(p, label: label)),
-    outlinedButtonTheme: OutlinedButtonThemeData(style: _framedButton(p, background: p.card, label: label)),
+    outlinedButtonTheme: OutlinedButtonThemeData(style: _lightButton(p, label: label)),
     textTheme: text.copyWith(
       titleLarge: text.titleLarge?.copyWith(color: p.goldLight, fontWeight: FontWeight.w700, letterSpacing: .3),
       titleMedium: text.titleMedium?.copyWith(color: p.goldLight, fontWeight: FontWeight.w700, letterSpacing: .3),

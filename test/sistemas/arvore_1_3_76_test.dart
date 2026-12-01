@@ -239,13 +239,19 @@ void main() {
       expect(find.text('Façanha'), findsOneWidget);
       expect(find.text('Lenda'), findsOneWidget);
       expect(find.byKey(const ValueKey('skill-node-lenda-l')), findsOneWidget);
-      expect(find.byKey(const ValueKey('skill-tree-tier-legend')), findsOneWidget);
       expect(tester.binding.transientCallbackCount, 0, reason: 'sem animação contínua');
-      // Legenda recolhível do Aprimoramento.
+      // 1.3.96: a legenda do Aprimoramento fica no "?" (diálogo "Legenda").
       expect(find.text(skillTreeRanksLegend), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('skill-tree-tier-legend')));
-      await tester.pump();
+      await tester.tap(find.byTooltip('Legenda'));
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text('Talento → Façanha → Lenda'), findsOneWidget);
       expect(find.text(skillTreeRanksLegend), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Fechar'));
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
       // O tipo não muda a regra: a Lenda bloqueada com pai livre é Disponível.
       expect(nodeRaiseBlock(_system(), _character([_node('x', extra: {'tier': 'lenda'})]), _node('x', extra: {'tier': 'lenda'})), isNull);
     });

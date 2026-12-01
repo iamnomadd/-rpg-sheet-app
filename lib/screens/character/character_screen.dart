@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:provider/provider.dart';
@@ -53,9 +54,29 @@ class CharacterScreen extends StatefulWidget {
   State<CharacterScreen> createState() => _CharacterScreenState();
 }
 
+/// 1.3.96 — a aba se aplica a esta ficha? Perícias: o sistema ou a ficha
+/// têm perícias. Árvore: a ficha tem nós, a classe tem modelo de árvore ou o
+/// sistema liga alguma opção de árvore. As outras abas sempre aparecem.
+bool characterTabApplies(String id, Character c, RpgSystem system) => switch (id) {
+      'skills' => system.skills.isNotEmpty || c.skills.isNotEmpty,
+      'skillTree' => c.skillTree.isNotEmpty ||
+          SkillTreeTemplates.templateKeyForClass(c.className) != null ||
+          system.treeBranches ||
+          system.treeRanks ||
+          system.treeExclusive ||
+          system.treeAttributeRequirement ||
+          system.treeAbilityLink,
+      _ => true,
+    };
+
 class _CharacterScreenState extends State<CharacterScreen> {
   int tab = 0;
-  late final PageController _tabController;
+  /// Id da aba atual (1.3.96): com abas escondidas/voltando, o índice muda
+  /// mas a aba aberta continua a mesma.
+  String? _tabId;
+  /// Abas visíveis no último build.
+  List<String> _visibleOrder = const [];
+  late PageController _tabController;
   // Barra de abas acompanha a página atual (1.3.81): rola até a aba
   // selecionada quando ela MUDA (não a cada pixel do arrasto das páginas).
   final _tabBarController = ScrollController();
@@ -113,9 +134,15 @@ class _CharacterScreenState extends State<CharacterScreen> {
     final level = TextEditingController(text: c.level.toString());
     final movement = TextEditingController(text: c.movement == null ? '' : formatMeters(c.movement!));
 
+    // 1.3.96: os campos são liberados só quando o diálogo sai de vez (a
+    // animação de saída ainda redesenha os campos).
     final result = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (_) => DisposeOnRemoved(
+        onRemoved: () {
+          name.dispose(); player.dispose(); className.dispose(); race.dispose(); background.dispose(); level.dispose(); movement.dispose();
+        },
+        child: AlertDialog(
         actionsOverflowDirection: VerticalDirection.up,
         title: const Text('Dados do personagem'),
         content: SingleChildScrollView(
@@ -141,6 +168,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
           OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
           FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Salvar')),
         ],
+      ),
       ),
     );
 
@@ -179,8 +207,6 @@ class _CharacterScreenState extends State<CharacterScreen> {
       await state.updateCharacter(c);
       if (mounted) setState(() {});
     }
-
-    name.dispose(); player.dispose(); className.dispose(); race.dispose(); background.dispose(); level.dispose(); movement.dispose();
   }
 
   /// Pergunta se troca (classe com modelo) ou remove (sem modelo) a árvore já
@@ -232,11 +258,43 @@ class _CharacterScreenState extends State<CharacterScreen> {
     if (mounted) setState(() {});
   }
 
+  /// Marca a aba [index] das visíveis (índice e id).
+  void _selectTab(int index) {
+    tab = index;
+    if (index >= 0 && index < _visibleOrder.length) _tabId = _visibleOrder[index];
+  }
+
+  /// As abas visíveis mudaram (1.3.96): a aba aberta continua a mesma (ou,
+  /// escondida, abre a primeira visível). O PageView é recriado com um
+  /// controlador novo já na página certa; o antigo é liberado depois do
+  /// quadro, e um toque em andamento é esquecido.
+  void _applyVisibleOrder(List<String> order) {
+    if (listEquals(order, _visibleOrder)) return;
+    final firstBuild = _visibleOrder.isEmpty;
+    _visibleOrder = order;
+    var index = _tabId == null ? tab : order.indexOf(_tabId!);
+    if (index < 0 || index >= order.length) index = 0;
+    _selectTab(index);
+    if (firstBuild) {
+      if (index != _tabController.initialPage) {
+        final old = _tabController;
+        _tabController = PageController(initialPage: index);
+        WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+      }
+      return;
+    }
+    _tapTarget.cancel();
+    final old = _tabController;
+    _tabController = PageController(initialPage: index);
+    WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+    _followedTab = null;
+  }
+
   /// Toque numa aba: marca o destino na hora e anima até ele. Com "reduzir
   /// movimento", pula direto (como antes).
   Future<void> _goToTab(int index, bool reduceMotion) async {
     final previousTab = tab;
-    setState(() => tab = index);
+    setState(() => _selectTab(index));
     if (reduceMotion) {
       _tapTarget.cancel();
       _tabController.jumpToPage(index);
@@ -258,7 +316,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
   void _syncTabWithPage() {
     if (!mounted || !_tabController.hasClients) return;
     final page = _tabController.page?.round();
-    if (page != null && page != tab) setState(() => tab = page);
+    if (page != null && page != tab) setState(() => _selectTab(page));
   }
 
   /// Rola a barra de abas para a aba [id] ficar visível e o mais centralizada
@@ -507,8 +565,10 @@ class _CharacterScreenState extends State<CharacterScreen> {
       ),
       body: Builder(
         builder: (context) {
-          final order = _normalizedTabOrder(c);
-          if (tab >= order.length) tab = 0;
+          // 1.3.96: só as abas que se aplicam (a ordem salva não muda).
+          final order = _normalizedTabOrder(c).where((id) => characterTabApplies(id, c, system)).toList();
+          _applyVisibleOrder(order);
+          if (tab >= order.length) _selectTab(0);
           // A aba atual mudou (deslizar, tocar ou abrir): a barra acompanha
           // depois do frame.
           if (_followedTab != tab) {
@@ -568,11 +628,13 @@ class _CharacterScreenState extends State<CharacterScreen> {
             body: NotificationListener<ScrollStartNotification>(
               onNotification: (notification) => _tapTarget.handleScrollStart(notification, _syncTabWithPage),
               child: PageView(
+              // Recriado quando as abas visíveis mudam (controlador novo).
+              key: ValueKey(order.join(',')),
               controller: _tabController,
               allowImplicitScrolling: true,
               // Durante a animação de um toque, as páginas do meio não mudam a
               // aba marcada (ela já está no destino).
-              onPageChanged: (index) { if (mounted && _tapTarget.acceptsPageChange) setState(() => tab = index); },
+              onPageChanged: (index) { if (mounted && _tapTarget.acceptsPageChange) setState(() => _selectTab(index)); },
               children: order.map((id) => RepaintBoundary(child: _tabPage(id, c, system))).toList(),
             ),
             ),

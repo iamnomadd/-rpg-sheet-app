@@ -28,6 +28,21 @@ Character _character(List<Map<String, dynamic>> tree) => Character(
       skillTree: tree,
     );
 
+/// 1.3.96: a legenda saiu do topo da árvore e fica no "?" (diálogo
+/// "Legenda"). Abre, diz se "Talento → Façanha → Lenda" aparece e fecha.
+Future<bool> _tierLegendShown(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Legenda'));
+  for (var i = 0; i < 4; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  final shown = find.descendant(of: find.byType(AlertDialog), matching: find.text('Talento → Façanha → Lenda')).evaluate().isNotEmpty;
+  await tester.tap(find.widgetWithText(FilledButton, 'Fechar'));
+  for (var i = 0; i < 4; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  return shown;
+}
+
 void main() {
   late AppState state;
 
@@ -70,7 +85,7 @@ void main() {
     final talento = cardHeight(tester, 'Nó a');
     expect(find.text('Façanha'), findsNothing, reason: 'Talento não tem selo');
     expect(find.textContaining('/3'), findsNothing);
-    expect(find.byKey(const ValueKey('skill-tree-tier-legend')), findsOneWidget);
+    expect(await _tierLegendShown(tester), isTrue);
 
     await tester.tap(find.text('Nó a'));
     await settle(tester);
@@ -112,7 +127,7 @@ void main() {
       {'id': 'a', 'name': 'Nó a', 'parentId': '', 'level': 1, 'unlocked': true, 'rank': 3},
     ]);
     expect(find.text('Lenda'), findsNothing);
-    expect(find.byKey(const ValueKey('skill-tree-tier-legend')), findsNothing);
+    expect(await _tierLegendShown(tester), isFalse);
     expect(nodeRaiseBlock(_system(ranks: false), c, c.skillTree.single), 'Já está no nível máximo.');
     await tester.tap(find.byTooltip('Nova habilidade'));
     await settle(tester);
@@ -243,7 +258,9 @@ void main() {
       SharedPreferences.setMockInitialValues({'auto_sync': false});
       final s = AppState();
       await s.load();
-      s.characters.add(Character(id: 'p1', name: 'Ana', systemId: 'generic'));
+      // 1.3.96: a aba Árvore só aparece quando se aplica (aqui, classe com
+      // modelo de árvore).
+      s.characters.add(Character(id: 'p1', name: 'Ana', systemId: 'generic', className: 'Paladino'));
       await tester.pumpWidget(ChangeNotifierProvider<AppState>.value(value: s, child: const MaterialApp(home: CharacterScreen(characterId: 'p1'))));
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('Árvore'), findsWidgets);

@@ -57,6 +57,21 @@ Character _character(List<Map<String, dynamic>> tree) => Character(
       ],
     );
 
+/// 1.3.96: a legenda saiu do topo da árvore e fica no "?" (diálogo
+/// "Legenda"). Abre, diz se "Talento → Façanha → Lenda" aparece e fecha.
+Future<bool> _tierLegendShown(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Legenda'));
+  for (var i = 0; i < 4; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  final shown = find.descendant(of: find.byType(AlertDialog), matching: find.text('Talento → Façanha → Lenda')).evaluate().isNotEmpty;
+  await tester.tap(find.widgetWithText(FilledButton, 'Fechar'));
+  for (var i = 0; i < 4; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  return shown;
+}
+
 void main() {
   group('RpgSystem', () {
     test('os 5 campos novos começam false, só vão para o JSON quando true e JSON antigo abre sem erro', () {
@@ -188,7 +203,7 @@ void main() {
       expect(find.text('Geral'), findsNothing);
       expect(find.text('Fúria'), findsNothing);
       expect(find.byTooltip('Ramos'), findsNothing);
-      expect(find.byKey(const ValueKey('skill-tree-tier-legend')), findsNothing);
+      expect(await _tierLegendShown(tester), isFalse);
       await openNewEditor(tester);
       expect(find.text('Mais opções'), findsNothing);
       expect(find.byKey(const ValueKey('node-branch')), findsNothing);
@@ -235,7 +250,7 @@ void main() {
       await setSystem(tester, _system(tiers: true));
       expect(find.text('Façanha'), findsOneWidget);
       expect(find.text('Lenda'), findsNothing);
-      expect(find.byKey(const ValueKey('skill-tree-tier-legend')), findsOneWidget);
+      expect(await _tierLegendShown(tester), isTrue);
       expect(find.text('Fúria'), findsNothing);
       await editorShows({'ranks'});
 
