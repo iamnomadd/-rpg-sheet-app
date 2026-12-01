@@ -88,11 +88,16 @@ class _CharacterScreenState extends State<CharacterScreen> {
   /// barra da tela inicial).
   final _tapTarget = TapPageTarget();
   final _resourceDeltas = ResourceDeltaEvents();
+  /// Rolagem do NestedScrollView (cabeçalho + barra de abas), 1.3.97.
+  final _outerScroll = ScrollController();
+  final _headerKey = GlobalKey(debugLabel: 'sheet-header');
+  final _showTitle = ValueNotifier<bool>(false);
 
   @override
   void initState() {
     super.initState();
     _tabController = PageController(initialPage: tab);
+    _outerScroll.addListener(_onOuterScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) context.read<AppState>().publishExistingShareCodes();
     });
@@ -102,6 +107,8 @@ class _CharacterScreenState extends State<CharacterScreen> {
   void dispose() {
     _tabController.dispose();
     _tabBarController.dispose();
+    _outerScroll.dispose();
+    _showTitle.dispose();
     _resourceDeltas.dispose();
     super.dispose();
   }
@@ -118,6 +125,26 @@ class _CharacterScreenState extends State<CharacterScreen> {
       if (system.id == character.systemId) return system;
     }
     return state.systems.isNotEmpty ? state.systems.first : null;
+  }
+
+  /// Nível pelo brasão (1.3.97): grava como o editor de dados.
+  Future<void> _editLevel() async {
+    final state = context.read<AppState>();
+    final c = _findCharacter(state);
+    if (c == null) return;
+    final level = await showDialog<int>(context: context, builder: (_) => _LevelDialog(initial: c.level));
+    if (level == null || !mounted || level == c.level) return;
+    c.level = level.clamp(1, 999);
+    await state.updateCharacter(c);
+    if (mounted) setState(() {});
+  }
+
+  /// O nome na AppBar só quando o cabeçalho saiu da tela (1.3.97).
+  void _onOuterScroll() {
+    if (!_outerScroll.hasClients) return;
+    final height = _headerKey.currentContext?.size?.height;
+    final hidden = height != null && height > 0 && _outerScroll.offset >= height - 1;
+    if (hidden != _showTitle.value) _showTitle.value = hidden;
   }
 
   Future<void> _editBasic() async {
@@ -494,7 +521,14 @@ class _CharacterScreenState extends State<CharacterScreen> {
     return ResourceDeltaScope(events: _resourceDeltas, child: Scaffold(
       bottomNavigationBar: PlayerTurnBanner(character: c),
       appBar: AppBar(
-        title: Text(c.name),
+        // 1.3.97: com o cabeçalho visível, sem título (o nome já está nele).
+        title: ValueListenableBuilder<bool>(
+          valueListenable: _showTitle,
+          builder: (context, show, _) => AnimatedSwitcher(
+            duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 180),
+            child: show ? Text(c.name, key: const ValueKey('appbar-name')) : const SizedBox.shrink(key: ValueKey('appbar-empty')),
+          ),
+        ),
         actions: [
           IconButton(
             tooltip: 'Solicitações de Mestre',
@@ -582,8 +616,9 @@ class _CharacterScreenState extends State<CharacterScreen> {
           final tabsHeight = 72 + textGrowth(context, 'Ág', Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w800));
           _emCenaAnchors.pinnedHeight = tabsHeight;
           return NestedScrollView(
+            controller: _outerScroll,
             headerSliverBuilder: (context, innerBoxIsScrolled) => [
-              SliverToBoxAdapter(child: _Header(character: c, system: system)),
+              SliverToBoxAdapter(child: _Header(key: _headerKey, character: c, system: system, onEditLevel: _editLevel)),
               SliverPersistentHeader(
                 pinned: true,
                 delegate: _CharacterTabsHeader(

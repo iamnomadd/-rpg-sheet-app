@@ -292,16 +292,25 @@ class _EmptyState extends StatelessWidget {
               textAlign: TextAlign.center,
             ),
             SizedBox(height: buttonsGap),
-            FilledButton.icon(
-              onPressed: onCreate,
-              icon: const Icon(Icons.add),
-              label: Text(createLabel, textAlign: TextAlign.center),
-            ),
-            const SizedBox(height: 10),
-            OutlinedButton.icon(
-              onPressed: onCreateExample,
-              icon: const Icon(Icons.auto_stories_outlined),
-              label: Text(exampleLabel, textAlign: TextAlign.center),
+            // 1.3.97: os dois botões com a mesma largura (a do maior),
+            // centralizados.
+            IntrinsicWidth(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FilledButton.icon(
+                    onPressed: onCreate,
+                    icon: const Icon(Icons.add),
+                    label: Text(createLabel, textAlign: TextAlign.center),
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: onCreateExample,
+                    icon: const Icon(Icons.auto_stories_outlined),
+                    label: Text(exampleLabel, textAlign: TextAlign.center),
+                  ),
+                ],
+              ),
             ),
           ],
         ),

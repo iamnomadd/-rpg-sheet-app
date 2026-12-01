@@ -225,12 +225,7 @@ class AttributeMedallion extends StatelessWidget {
                 key: const ValueKey('attribute-medallion'),
                 width: size,
                 height: size,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: palette.gold, width: 2),
-                  gradient: RadialGradient(colors: [palette.raised, palette.backgroundBottom], stops: const [.15, 1]),
-                  boxShadow: [BoxShadow(color: palette.gold.withValues(alpha: .22), blurRadius: 10, spreadRadius: 1)],
-                ),
+                decoration: abyssMedallionDecoration(palette),
                 // 1.3.92: arte a 85% do círculo, um pouco acima do centro
                 // (centro a ~44% da altura), para o selo não cobrir a cabeça.
                 alignment: const Alignment(0, -.8),
@@ -280,6 +275,16 @@ class AttributeMedallion extends StatelessWidget {
     });
   }
 }
+
+/// Círculo do medalhão (borda de 2 px no destaque do tema, gradiente radial
+/// escuro e brilho suave estático). Usado pelos atributos e, desde a 1.3.97,
+/// pelo brasão de nível do cabeçalho da ficha.
+BoxDecoration abyssMedallionDecoration(AbyssPalette palette) => BoxDecoration(
+      shape: BoxShape.circle,
+      border: Border.all(color: palette.gold, width: 2),
+      gradient: RadialGradient(colors: [palette.raised, palette.backgroundBottom], stops: const [.15, 1]),
+      boxShadow: [BoxShadow(color: palette.gold.withValues(alpha: .22), blurRadius: 10, spreadRadius: 1)],
+    );
 
 /// Medalhões compactos lado a lado (Em Cena, 1.3.92): até 5 numa linha; com
 /// mais, linhas equilibradas (no máximo 5 por linha, diferença de no máximo

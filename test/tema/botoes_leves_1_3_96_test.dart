@@ -29,7 +29,9 @@ void main() {
         expect(shape.ornaments, isFalse);
         expect(shape.chamfer, chipShape.chamfer, reason: 'mesmo formato do chip');
         final side = outlined.side!.resolve({})!;
-        expect(side.color, theme.chipTheme.side!.color, reason: 'mesma cor de contorno do chip');
+        // 1.3.97: o contorno é o destaque do tema a 45% (o do chip é a sombra
+        // preta das molduras, que sumia no fundo escuro).
+        expect(side.color, theme.extension<AbyssPalette>()!.gold.withValues(alpha: .45), reason: 'contorno no destaque do tema');
         expect(side.width, inInclusiveRange(1.0, 1.5));
         expect(outlined.backgroundColor!.resolve({}), theme.chipTheme.backgroundColor, reason: 'fundo do chip');
         // Desabilitado continua visível e diferente.

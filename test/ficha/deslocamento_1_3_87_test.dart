@@ -144,9 +144,11 @@ void main() {
     testWidgets('Em Cena: "Desloc. 9 m", "Desloc. 10,5 m" e nada sem valor', (tester) async {
       final c = await pumpSheet(tester, Character(id: 'p1', name: 'Ana', systemId: 'generic', className: 'Guerreiro'));
       expect(find.textContaining('Desloc.'), findsNothing);
-      expect(find.textContaining('Guerreiro • Nível 1'), findsOneWidget);
+      // 1.3.97: o nível foi para o brasão do cabeçalho; a linha mostra só o
+      // que estiver preenchido.
+      expect(find.text('Guerreiro'), findsOneWidget);
       await editMovement(tester, '9');
-      expect(find.textContaining('Guerreiro • Nível 1 • Desloc. 9 m'), findsOneWidget);
+      expect(find.text('Guerreiro • Desloc. 9 m'), findsOneWidget);
       await editMovement(tester, '10,5');
       expect(find.textContaining('Desloc. 10,5 m'), findsOneWidget);
       expect(c.movement, 10.5);
