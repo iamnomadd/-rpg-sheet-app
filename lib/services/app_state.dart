@@ -49,6 +49,17 @@ class AppState extends ChangeNotifier {
   /// original). Nunca são apagadas automaticamente; vão no backup exportado.
   Map<String, String> unreadableCopies = {};
 
+  /// 1.3.96: itens da nuvem que este aparelho não conseguiu ler na última
+  /// sincronização (rótulos "Ficha: Aaron"). Enquanto houver, nada é enviado
+  /// sem eles, a não ser pelo botão "Enviar mesmo assim".
+  List<String> cloudUnreadableItems = [];
+
+  /// As cópias desses itens foram guardadas neste aparelho.
+  bool cloudUnreadableCopied = false;
+
+  /// Ligado só durante o "Enviar mesmo assim" (nunca na automática).
+  bool _sendWithoutUnreadable = false;
+
   /// Listas que o [save] não grava (a cópia dos dados ilegíveis não pôde ser
   /// guardada: gravar apagaria o original).
   final Set<String> _saveBlocked = {};
@@ -481,10 +492,15 @@ class AppState extends ChangeNotifier {
   /// [upload] fosse enviado no lugar dele, sem contar os excluídos de
   /// propósito ([deleted]). Itens da nuvem que este aparelho não conseguiu
   /// ler não entram em [upload]; enviar apagaria esses itens da nuvem.
-  static int cloudItemsMissingFrom(Map<String, dynamic>? cloud, Map<String, dynamic> upload, List<Map<String, dynamic>> deleted) {
-    if (cloud == null) return 0;
+  static int cloudItemsMissingFrom(Map<String, dynamic>? cloud, Map<String, dynamic> upload, List<Map<String, dynamic>> deleted) =>
+      cloudItemsMissingList(cloud, upload, deleted).length;
+
+  /// Os itens de [cloud] que sumiriam se [upload] fosse enviado (ver
+  /// [cloudItemsMissingFrom]), com a lista de onde vieram (1.3.96).
+  static List<({String list, Object? item})> cloudItemsMissingList(Map<String, dynamic>? cloud, Map<String, dynamic> upload, List<Map<String, dynamic>> deleted) {
+    if (cloud == null) return const [];
     const kinds = {'characters': 'character', 'systems': 'system', 'campaigns': 'campaign'};
-    var missing = 0;
+    final missing = <({String list, Object? item})>[];
     for (final MapEntry(key: list, value: kind) in kinds.entries) {
       final uploadList = upload[list] as List? ?? const [];
       final uploadIds = {
@@ -499,24 +515,43 @@ class AppState extends ChangeNotifier {
       if (cloudList is! List) continue;
       // Itens sem id (dados antigos) ficam com id '' no aparelho: compara as
       // quantidades.
-      var cloudWithoutId = 0;
+      final cloudWithoutId = <Object?>[];
       for (final item in cloudList) {
         if (item is! Map) {
           // Nem é um item: nenhum aparelho o lê; enviar o apagaria.
-          missing++;
+          missing.add((list: list, item: item));
           continue;
         }
         final id = item['id']?.toString() ?? '';
         if (id.isEmpty) {
-          cloudWithoutId++;
+          cloudWithoutId.add(item);
         } else if (!uploadIds.contains(id) && !deletedIds.contains(id)) {
-          missing++;
+          missing.add((list: list, item: item));
         }
       }
       final uploadWithoutId = uploadList.where((item) => item is Map && (item['id']?.toString() ?? '').isEmpty).length;
-      if (cloudWithoutId > uploadWithoutId) missing += cloudWithoutId - uploadWithoutId;
+      if (cloudWithoutId.length > uploadWithoutId) {
+        for (final item in cloudWithoutId.skip(uploadWithoutId)) {
+          missing.add((list: list, item: item));
+        }
+      }
     }
     return missing;
+  }
+
+  /// Rótulo de um item da nuvem que não pôde ser lido: "Ficha: Aaron" ou
+  /// "Sistema: Sem nome (a1b2c3)".
+  static String unreadableItemLabel(String list, Object? item) {
+    final kind = switch (list) {
+      'characters' => 'Ficha',
+      'systems' => 'Sistema',
+      _ => 'Campanha',
+    };
+    final name = item is Map ? item['name'] : null;
+    if (name is String && name.trim().isNotEmpty) return '$kind: ${name.trim()}';
+    final id = item is Map ? (item['id']?.toString() ?? '') : '';
+    final shortId = id.length > 6 ? id.substring(0, 6) : id;
+    return shortId.isEmpty ? '$kind: Sem nome' : '$kind: Sem nome ($shortId)';
   }
 
   /// Liga/desliga a marca de "aparelho apagado, nuvem a restaurar" e grava.
@@ -629,30 +664,90 @@ class AppState extends ChangeNotifier {
     }
     var uploaded = false;
     var keptUnreadable = false;
+    var unreadable = const <({String list, Object? item})>[];
     if (changesCloud) {
       if (blockEmptyUpload && backupHasData(cloud.payload)) {
         // Proteção da 1.3.66: um aparelho vazio nunca envia sozinho por cima de
         // um backup com dados (ele só recebe a nuvem neste ciclo).
-      } else if (cloudItemsMissingFrom(cloud.payload, cloudPayload(), deletedItems) > 0) {
+      } else {
         // 1.3.95: algum item da nuvem (não excluído) não pôde ser lido neste
         // aparelho e sumiria do backup: não envia (a nuvem fica como está).
-        keptUnreadable = true;
-      } else {
-        await CloudService.uploadBackup(session, cloudPayload(), expectedCloudUpdatedAt: cloud.updatedAt);
-        uploaded = true;
+        // 1.3.96: guarda uma cópia de cada um e lista na Sincronização; só o
+        // botão "Enviar mesmo assim" envia sem eles, e só com a cópia guardada.
+        unreadable = cloudItemsMissingList(cloud.payload, cloudPayload(), deletedItems);
+        final copied = unreadable.isEmpty || await _keepCloudUnreadableCopies(unreadable);
+        if (unreadable.isNotEmpty && !(_sendWithoutUnreadable && copied)) {
+          keptUnreadable = true;
+        } else {
+          await CloudService.uploadBackup(session, cloudPayload(), expectedCloudUpdatedAt: cloud.updatedAt);
+          uploaded = true;
+        }
       }
+    }
+    if (!keptUnreadable && cloudUnreadableItems.isNotEmpty) {
+      cloudUnreadableItems = [];
+      cloudUnreadableCopied = false;
     }
     // Depois do "Apagar todos os dados", a junção já trouxe a nuvem.
     if (cloudRestorePending) await setCloudRestorePending(false);
     syncStatus = uploaded
         ? 'Alterações enviadas'
         : keptUnreadable
-            ? 'Nada enviado: há itens da nuvem que este aparelho não conseguiu ler'
+            ? unreadableStatus(unreadable.length)
         : changesLocal
             ? 'Atualizado pela nuvem'
             : wasLocalEmpty && changesCloud
                 ? 'Nada enviado: este aparelho está vazio'
                 : 'Tudo sincronizado';
+  }
+
+  /// "Nada enviado: N itens da nuvem não puderam ser lidos. Veja em
+  /// Sincronização." (1.3.96)
+  static String unreadableStatus(int count) => count == 1
+      ? 'Nada enviado: 1 item da nuvem não pôde ser lido. Veja em Sincronização.'
+      : 'Nada enviado: $count itens da nuvem não puderam ser lidos. Veja em Sincronização.';
+
+  /// Guarda o JSON original de cada item da nuvem que não pôde ser lido (nas
+  /// chaves de cópia da 1.3.95, sem gravar por cima) e lista os itens em
+  /// [cloudUnreadableItems]. Devolve true se todas as cópias foram guardadas.
+  Future<bool> _keepCloudUnreadableCopies(List<({String list, Object? item})> items) async {
+    var ok = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      for (final list in const ['characters', 'systems', 'campaigns']) {
+        final ofList = [for (final entry in items) if (entry.list == list) entry.item];
+        if (ofList.isEmpty) continue;
+        if (await _keepUnreadableCopy(prefs, list, jsonEncode(ofList)) == null) ok = false;
+      }
+    } catch (_) {
+      ok = false;
+    }
+    cloudUnreadableItems = [for (final entry in items) unreadableItemLabel(entry.list, entry.item)];
+    cloudUnreadableCopied = ok;
+    return ok;
+  }
+
+  /// "Manter na nuvem": não envia nada; só esconde a lista até a próxima
+  /// sincronização encontrar os itens de novo.
+  void keepUnreadableInCloud() {
+    cloudUnreadableItems = [];
+    notifyListeners();
+  }
+
+  /// "Enviar mesmo assim" (só pelo botão): sincroniza enviando o aparelho sem
+  /// os itens da nuvem que não puderam ser lidos, desde que a cópia de cada um
+  /// tenha sido guardada. Devolve a mensagem para mostrar.
+  Future<String> sendWithoutUnreadable() async {
+    _sendWithoutUnreadable = true;
+    try {
+      await syncNow(silent: true);
+    } finally {
+      _sendWithoutUnreadable = false;
+    }
+    if (cloudUnreadableItems.isNotEmpty && !cloudUnreadableCopied) {
+      return 'Não foi possível guardar a cópia neste aparelho. Nada foi enviado.';
+    }
+    return syncStatus;
   }
 
   Future<void> setAutoSync(bool value) async {

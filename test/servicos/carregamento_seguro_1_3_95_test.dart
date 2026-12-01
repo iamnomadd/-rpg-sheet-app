@@ -233,7 +233,8 @@ void main() {
           expect((payload['characters'] as List).map((c) => (c as Map)['id']), contains('c'));
         }
         expect(cloud.uploaded, isEmpty);
-        expect(status, 'Nada enviado: há itens da nuvem que este aparelho não conseguiu ler');
+        // 1.3.96: o status diz quantos e aponta a tela de Sincronização.
+        expect(status, 'Nada enviado: 1 item da nuvem não pôde ser lido. Veja em Sincronização.');
         expect((cloud.payload!['characters'] as List), hasLength(2));
       }, cloud.client);
     });

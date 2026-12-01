@@ -40,7 +40,8 @@ Future<AppState> _pumpSheet(WidgetTester tester, String themeId, {bool compact =
   final state = AppState();
   await state.setTheme(themeId);
   state.systems.insert(0, RpgSystem(id: 'sys', name: 'Sistema', attributes: ['Força'], resources: ['Vida', 'Energia']));
-  state.characters.add(Character(id: 'p1', name: 'Ana', systemId: 'sys', attributes: {'Força': 2}, abilities: ['Golpe'], inventory: ['Corda']));
+  // 1.3.96: classe com modelo de árvore e uma perícia para as 7 abas aparecerem.
+  state.characters.add(Character(id: 'p1', name: 'Ana', systemId: 'sys', className: 'Paladino', skills: ['Atletismo'], attributes: {'Força': 2}, abilities: ['Golpe'], inventory: ['Corda']));
   final theme = buildAppTheme(themeId, compact);
   await tester.pumpWidget(ChangeNotifierProvider<AppState>.value(
     value: state,

@@ -28,6 +28,9 @@ Future<AppState> _pump(WidgetTester tester, String themeId, {bool compact = fals
     id: 'p1',
     name: 'Ana',
     systemId: 'sys',
+    // 1.3.96: classe com modelo de árvore e uma perícia para as 7 abas aparecerem.
+    className: 'Paladino',
+    skills: ['Atletismo'],
     attributes: {'Força': 2},
     resourceValues: {'Vida': 5, 'Energia': 3},
     resourceMaxValues: {'Vida': 10, 'Energia': 5},

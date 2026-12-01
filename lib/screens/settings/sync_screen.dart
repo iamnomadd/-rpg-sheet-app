@@ -250,6 +250,28 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
         _message('Dados restaurados da nuvem.');
       });
 
+  /// "Enviar mesmo assim" (1.3.96): confirma e envia sem os itens da nuvem
+  /// que não puderam ser lidos (só com a cópia guardada).
+  Future<void> _sendWithoutUnreadable() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        actionsOverflowDirection: VerticalDirection.up,
+        title: const Text('Enviar mesmo assim?'),
+        content: const Text('Estes itens serão removidos da nuvem. Uma cópia continua guardada neste aparelho.'),
+        actions: [
+          OutlinedButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Enviar')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await _run(() async {
+      final result = await context.read<AppState>().sendWithoutUnreadable();
+      _message(result);
+    });
+  }
+
   Future<void> _syncNow() => _run(() async {
         final result = await context.read<AppState>().syncNow();
         final refreshed = await CloudService.loadSession();
@@ -274,6 +296,15 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          if (state.cloudUnreadableItems.isNotEmpty) ...[
+            _CloudUnreadableWarning(
+              items: state.cloudUnreadableItems,
+              busy: busy,
+              onKeep: state.keepUnreadableInCloud,
+              onSend: _sendWithoutUnreadable,
+            ),
+            const SizedBox(height: 12),
+          ],
           _StorageUsageText(bytes: state.storageUsage),
           const SizedBox(height: 12),
           Card(
@@ -437,5 +468,42 @@ class _StorageUsageText extends StatelessWidget {
         ),
       ),
     ]);
+  }
+}
+
+/// 1.3.96 — itens da nuvem que este aparelho não conseguiu ler (mesmo estilo
+/// dos avisos do app). "Manter na nuvem" não envia nada; "Enviar mesmo assim"
+/// pede confirmação e envia sem eles.
+class _CloudUnreadableWarning extends StatelessWidget {
+  final List<String> items;
+  final bool busy;
+  final VoidCallback onKeep;
+  final VoidCallback onSend;
+
+  const _CloudUnreadableWarning({required this.items, required this.busy, required this.onKeep, required this.onSend});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = TextStyle(color: scheme.onErrorContainer);
+    return MaterialBanner(
+      key: const ValueKey('cloud-unreadable-warning'),
+      backgroundColor: scheme.errorContainer,
+      leading: Icon(Icons.cloud_off_outlined, color: scheme.onErrorContainer),
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Estes itens da nuvem não puderam ser lidos neste aparelho:', style: text),
+          const SizedBox(height: 6),
+          for (final item in items) Text('• $item', style: text.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 6),
+          Text('Uma cópia foi guardada neste aparelho e vai junto no backup exportado.', style: text),
+        ],
+      ),
+      actions: [
+        OutlinedButton(onPressed: busy ? null : onKeep, child: const Text('Manter na nuvem')),
+        FilledButton(onPressed: busy ? null : onSend, child: const Text('Enviar mesmo assim')),
+      ],
+    );
   }
 }
