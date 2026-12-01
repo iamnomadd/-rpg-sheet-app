@@ -177,7 +177,9 @@ class SkillTreeTemplates {
         slug: 'resistencia',
         name: resistance ?? 'Resistência',
         description: 'Aguenta o que derrubaria um marujo comum.',
-        texts: resistance != null ? totals(3, resistance) : const ['Resistência +1', 'Resistência +2', 'Resistência +3'],
+        // 1.3.93: sem recurso de resistência, o texto diz o efeito (só nas
+        // árvores geradas daqui em diante; as salvas não mudam).
+        texts: resistance != null ? totals(3, resistance) : const ['Reduz 1 de dano recebido', 'Reduz 2 de dano recebido', 'Reduz 3 de dano recebido'],
         bonus: resistance != null ? {'resource': resistance, 'perRank': 3} : {'resource': ''},
         color: 1,
       ),

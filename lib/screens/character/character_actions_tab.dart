@@ -352,7 +352,8 @@ class _ActionsTabState extends State<_ActionsTab> with SingleTickerProviderState
       content.add(Row(children: [
         Text('Ações', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
         const Spacer(),
-        IconButton(tooltip: 'Personalizar', visualDensity: VisualDensity.compact, onPressed: _customize, icon: const Icon(Icons.tune, size: 20)),
+        // 1.3.93: ação encostada à direita, como nas outras abas.
+        AbyssTitleIconButton(tooltip: 'Personalizar', onPressed: _customize, icon: Icons.tune, size: 20),
       ]));
       content.addAll(order.where((g) => !c.hiddenActionGroups.contains(g)).map((g) => _group(g, compact)));
     }

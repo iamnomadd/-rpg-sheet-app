@@ -505,9 +505,10 @@ class _GeneralTab extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         // 1.3.92: título "Resumo" como nas outras abas, com o Personalizar
         // na mesma linha, à direita.
+        // 1.3.93: a ação encostada na borda direita, como nas outras abas.
         Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
           const Expanded(child: AbyssTabTitle('Resumo')),
-          IconButton(tooltip: 'Personalizar', visualDensity: VisualDensity.compact, onPressed: () => _customize(context), icon: const Icon(Icons.tune, size: 20)),
+          AbyssTitleIconButton(tooltip: 'Personalizar', onPressed: () => _customize(context), icon: Icons.tune, size: 20),
         ]),
         const SizedBox(height: 10),
         if (visible.isEmpty)
