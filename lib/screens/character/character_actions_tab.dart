@@ -266,9 +266,12 @@ class _ActionsTabState extends State<_ActionsTab> with SingleTickerProviderState
           margin: EdgeInsets.only(bottom: compact ? 5 : 8),
           child: Padding(
             padding: abyssCardInset,
-            child: Row(children: [
+            // 1.3.98: com texto grande em tela estreita, o botão da ação (e o
+            // "Recarregar") desce para a linha de baixo, à direita, em vez de
+            // estourar a linha. No tamanho normal fica na mesma linha.
+            child: LayoutBuilder(builder: (context, constraints) {
               // Abissal: ilustração da ação; nos outros temas, o mesmo ícone de antes.
-              ActionIconSlot(
+              final actionIcon = ActionIconSlot(
                 themeId: themeId,
                 artPath: ActionArtResolver.resolve(
                   kind: switch (id) { 'weapons' => ActionArtKind.weapon, 'consumables' => ActionArtKind.item, 'spells' => ActionArtKind.spell, _ => ActionArtKind.ability },
@@ -283,21 +286,20 @@ class _ActionsTabState extends State<_ActionsTab> with SingleTickerProviderState
                   size: 20,
                   color: Theme.of(context).colorScheme.primary,
                 ),
-              ),
-              const SizedBox(width: 9),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              );
+              final info = Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
                 if (sub.isNotEmpty)
                   Text(sub.join(' • '), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-              ])),
-              if (id == 'weapons' && ((d['ammoMax'] as num?)?.toInt() ?? 0) > 0)
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => _reload(name),
-                  tooltip: 'Recarregar',
-                  icon: const Icon(Icons.refresh),
-                ),
-              FilledButton.tonalIcon(
+              ]));
+              final hasReload = id == 'weapons' && ((d['ammoMax'] as num?)?.toInt() ?? 0) > 0;
+              final reloadButton = IconButton(
+                visualDensity: VisualDensity.compact,
+                onPressed: () => _reload(name),
+                tooltip: 'Recarregar',
+                icon: const Icon(Icons.refresh),
+              );
+              final button = FilledButton.tonalIcon(
                 onPressed: enabled ? () => id == 'spells' || id == 'abilities' ? _cast(name) : _useItem(name) : null,
                 icon: Icon(
                   id == 'weapons'
@@ -308,8 +310,20 @@ class _ActionsTabState extends State<_ActionsTab> with SingleTickerProviderState
                   size: 17,
                 ),
                 label: Text(actionLabel),
-              ),
-            ]),
+              );
+              final fits = actionButtonFits(context, label: actionLabel, maxWidth: constraints.maxWidth, leading: artSize + 9 + (hasReload ? 40 : 0));
+              if (fits) {
+                return Row(children: [actionIcon, const SizedBox(width: 9), info, if (hasReload) reloadButton, button]);
+              }
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(children: [actionIcon, const SizedBox(width: 9), info]),
+                const SizedBox(height: 6),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Wrap(spacing: 4, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [if (hasReload) reloadButton, button]),
+                ),
+              ]);
+            }),
           ),
         );
         // Consumível zerado: a linha inteira fica a 60%.
@@ -365,4 +379,24 @@ class _ActionsTabState extends State<_ActionsTab> with SingleTickerProviderState
             children: content,
           );
   }
+}
+
+/// 1.3.98: o botão da ação rápida ("Lançar", "Usar", "Atacar") cabe na mesma
+/// linha do nome? Mede o rótulo com a escala de texto atual e soma ícone,
+/// espaçamento e padding do botão, além de [leading] (arte e "Recarregar") e
+/// de um mínimo de 64 px para o nome.
+bool actionButtonFits(BuildContext context, {required String label, required double maxWidth, required double leading}) {
+  if (!maxWidth.isFinite) return true;
+  final theme = Theme.of(context);
+  final style = theme.filledButtonTheme.style?.textStyle?.resolve(const {}) ?? theme.textTheme.labelLarge;
+  final padding = theme.filledButtonTheme.style?.padding?.resolve(const {})?.horizontal ?? 32;
+  final painter = TextPainter(
+    text: TextSpan(text: label, style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  final buttonWidth = painter.width + 17 + 8 + padding + 4;
+  painter.dispose();
+  return leading + 64 + buttonWidth <= maxWidth;
 }

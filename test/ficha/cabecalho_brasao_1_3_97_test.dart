@@ -2,7 +2,6 @@
 // Cinzel, só os dados preenchidos, sistema em texto pequeno; o nome na AppBar
 // só quando o cabeçalho sai da tela.
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -203,16 +202,8 @@ void main() {
       expect(find.text('Nível'), findsOneWidget);
       await _finish(tester);
       FlutterError.onError = previous;
-      // Os cartões do Em Cena já estouram em 320 px com texto 2.0 na fonte dos
-      // testes (igual na main); aqui valem o cabeçalho, o brasão e o diálogo.
-      final source = File('lib/screens/character/character_em_cena.dart').readAsLinesSync();
-      final start = source.indexWhere((l) => l.startsWith('class _Header')) + 1;
-      final end = source.length;
-      bool inHeader(String o) {
-        final line = int.tryParse(RegExp(r'character_em_cena\.dart:(\d+)').firstMatch(o)?.group(1) ?? '');
-        return line != null && line >= start && line <= end;
-      }
-      expect(overflows.where((o) => inHeader(o) || o.contains('character_screen.dart')), isEmpty);
+      // 1.3.98: os cartões do Em Cena também não estouram mais: zero estouros.
+      expect(overflows, isEmpty);
     });
   }
 }

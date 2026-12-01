@@ -161,7 +161,9 @@ class _GeneralTab extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
+          // 1.3.98: com texto grande em tela estreita, o "atual / máximo" reduz
+          // (scaleDown) em vez de empurrar a linha para fora do cartão.
+          LayoutBuilder(builder: (context, constraints) => Row(children: [
             ThemedResourceIcon(themeId, resourceName.isNotEmpty ? resourceName : title, fallbackIcon: secondary ? Icons.bolt : themedIcon(themeId, 'resources')),
             const SizedBox(width: 8),
             Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.bold))),
@@ -172,7 +174,8 @@ class _GeneralTab extends StatelessWidget {
                 onPressed: () => onChangeResource(character, resourceName, -1),
                 icon: const Icon(Icons.remove),
               ),
-              Text('$value / $max', style: theme.textTheme.titleMedium),
+              // Reserva: ícone (até 40) + 8 + os dois botões (40 cada) + 40 do nome.
+              _fittedTrailing(constraints, Text('$value / $max', style: theme.textTheme.titleMedium), reserved: 40 + 8 + 80 + 40),
               IconButton(
                 tooltip: 'Aumentar',
                 visualDensity: VisualDensity.compact,
@@ -180,7 +183,7 @@ class _GeneralTab extends StatelessWidget {
                 icon: const Icon(Icons.add),
               ),
             ],
-          ]),
+          ])),
           if (resourceName.isEmpty) ...[
             const SizedBox(height: 8),
             const Text('Nenhum recurso configurado.'),
@@ -254,7 +257,8 @@ class _GeneralTab extends StatelessWidget {
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(icon, size: 15, color: color),
         const SizedBox(width: 5),
-        Text(label, style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600)),
+        // 1.3.98: sem espaço, o rótulo quebra em vez de estourar a pílula.
+        Flexible(child: Text(label, style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600))),
       ]),
     );
     if (onTap == null) return pill;
@@ -322,12 +326,12 @@ class _GeneralTab extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
+              LayoutBuilder(builder: (context, constraints) => Row(children: [
                 ThemedSectionIcon(themeId, 'session', fallbackIcon: Icons.bolt_outlined, color: Theme.of(context).colorScheme.primary),
                 const SizedBox(width: 8),
                 const Expanded(child: Text('Sessão', style: TextStyle(fontWeight: FontWeight.w800))),
-                Text('Nível ${character.level}', style: Theme.of(context).textTheme.labelLarge),
-              ]),
+                _fittedTrailing(constraints, Text('Nível ${character.level}', style: Theme.of(context).textTheme.labelLarge), reserved: 40 + 8 + 40),
+              ])),
               const SizedBox(height: 10),
               Wrap(spacing: 7, runSpacing: 7, children: [
                 _sessionPill(context, Icons.gps_fixed, '$weapons arma${weapons == 1 ? '' : 's'}', onTap: () => _goToSection(context, 'weapons')),
@@ -383,7 +387,8 @@ class _GeneralTab extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [ThemedSectionIcon(themeId, 'attributes'), const SizedBox(width: 8), const Text('Atributos', style: TextStyle(fontWeight: FontWeight.bold))]),
+              // 1.3.98: o título pode quebrar com texto grande.
+              Row(children: [ThemedSectionIcon(themeId, 'attributes'), const SizedBox(width: 8), const Flexible(child: Text('Atributos', style: TextStyle(fontWeight: FontWeight.bold)))]),
               const SizedBox(height: 10),
               if (system.attributes.isEmpty)
                 const Text('Nenhum atributo configurado.')
@@ -457,7 +462,7 @@ class _GeneralTab extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [ThemedSectionIcon(themeId, 'inventory'), const SizedBox(width: 8), const Expanded(child: Text('Itens fixados', style: TextStyle(fontWeight: FontWeight.bold))), const SizedBox(width: 8), Text('${lines.length} fixado(s)')]),
+              LayoutBuilder(builder: (context, constraints) => Row(children: [ThemedSectionIcon(themeId, 'inventory'), const SizedBox(width: 8), const Expanded(child: Text('Itens fixados', style: TextStyle(fontWeight: FontWeight.bold))), const SizedBox(width: 8), _fittedTrailing(constraints, Text('${lines.length} fixado(s)'), reserved: 40 + 8 + 8 + 40)])),
               const SizedBox(height: 8),
               _verticalSummaryItems(context, lines, character.inventoryDetails, ability: false),
             ]),
@@ -470,7 +475,7 @@ class _GeneralTab extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [ThemedSectionIcon(themeId, 'abilities'), const SizedBox(width: 8), const Expanded(child: Text('Habilidades fixadas', style: TextStyle(fontWeight: FontWeight.bold))), const SizedBox(width: 8), Text('${lines.length} fixado(s)')]),
+              LayoutBuilder(builder: (context, constraints) => Row(children: [ThemedSectionIcon(themeId, 'abilities'), const SizedBox(width: 8), const Expanded(child: Text('Habilidades fixadas', style: TextStyle(fontWeight: FontWeight.bold))), const SizedBox(width: 8), _fittedTrailing(constraints, Text('${lines.length} fixado(s)'), reserved: 40 + 8 + 8 + 40)])),
               const SizedBox(height: 8),
               _verticalSummaryItems(context, lines, character.abilityDetails, ability: true),
             ]),
@@ -682,3 +687,12 @@ class _LevelDialogState extends State<_LevelDialog> {
     );
   }
 }
+
+/// 1.3.98: texto no fim de uma linha (valor, "Nível N", "N fixado(s)") que
+/// reduz (scaleDown) só quando a linha não cabe: o limite é a largura da linha
+/// menos [reserved] (ícone, botões e um mínimo para o título). No tamanho
+/// normal o texto cabe e fica exatamente igual.
+Widget _fittedTrailing(BoxConstraints constraints, Widget child, {required double reserved}) => ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: constraints.maxWidth.isFinite ? math.max(0.0, constraints.maxWidth - reserved) : double.infinity),
+      child: FittedBox(fit: BoxFit.scaleDown, child: child),
+    );
