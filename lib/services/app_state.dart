@@ -509,7 +509,7 @@ class AppState extends ChangeNotifier {
 
     final attributes = <String, int>{};
     for (final attribute in system.attributes) {
-      attributes[attribute] = 10;
+      attributes[attribute] = system.initialAttributeValue;
     }
 
     final resourceValues = <String, int>{};
@@ -827,7 +827,7 @@ class AppState extends ChangeNotifier {
       }
 
       for (final attribute in system.attributes) {
-        character.attributes.putIfAbsent(attribute, () => 10);
+        character.attributes.putIfAbsent(attribute, () => system.initialAttributeValue);
       }
       for (final resource in system.resources) {
         character.resourceValues.putIfAbsent(resource, () => resource.toLowerCase() == 'vida' ? 10 : 0);

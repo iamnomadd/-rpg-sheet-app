@@ -330,6 +330,7 @@ class _SheetPreviewDialogState extends State<_SheetPreviewDialog> {
     final layout = _layout;
     final images = _images;
     return AlertDialog(
+      actionsOverflowDirection: VerticalDirection.up,
       title: const Text('Imagem única'),
       content: SizedBox(
         width: 420,
@@ -409,6 +410,7 @@ class _SeparateImagesDialogState extends State<_SeparateImagesDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      actionsOverflowDirection: VerticalDirection.up,
       title: const Text('Imagens separadas'),
       content: SizedBox(
         width: 420,

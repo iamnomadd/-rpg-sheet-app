@@ -167,6 +167,7 @@ class MasterToolsScreen extends StatelessWidget {
     final ok = await showDialog<bool>(
         context: context,
         builder: (_) => AlertDialog(
+                actionsOverflowDirection: VerticalDirection.up,
                 title: const Text('Cena atual'),
                 content: TextField(
                     textCapitalization: TextCapitalization.sentences,
@@ -194,6 +195,7 @@ class MasterToolsScreen extends StatelessWidget {
     final value = await showDialog<String>(
         context: context,
         builder: (_) => AlertDialog(
+                actionsOverflowDirection: VerticalDirection.up,
                 title: const Text('Novo objetivo'),
                 content: TextField(
                     textCapitalization: TextCapitalization.sentences,
@@ -233,6 +235,7 @@ class MasterToolsScreen extends StatelessWidget {
     final ok = await showDialog<bool>(
         context: context,
         builder: (_) => AlertDialog(
+                actionsOverflowDirection: VerticalDirection.up,
                 title: const Text('Notas privadas'),
                 content: TextField(
                     textCapitalization: TextCapitalization.sentences,
@@ -260,6 +263,7 @@ class MasterToolsScreen extends StatelessWidget {
     final value = await showDialog<String>(
         context: context,
         builder: (_) => AlertDialog(
+                actionsOverflowDirection: VerticalDirection.up,
                 title: const Text('Registrar acontecimento'),
                 content: TextField(
                     textCapitalization: TextCapitalization.sentences,
@@ -287,6 +291,7 @@ class MasterToolsScreen extends StatelessWidget {
     final ok = await showDialog<bool>(
         context: context,
         builder: (_) => AlertDialog(
+                actionsOverflowDirection: VerticalDirection.up,
                 title: const Text('Limpar registro?'),
                 content: const Text(
                     'Os acontecimentos registrados serão removidos.'),

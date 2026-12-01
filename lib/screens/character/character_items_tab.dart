@@ -100,6 +100,7 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
           final isConsumable = !widget.isAbility && category == 'Consumível';
           final isAmmo = !widget.isAbility && category == 'Munição';
           return AlertDialog(
+            actionsOverflowDirection: VerticalDirection.up,
             title: Text(editing ? 'Editar ${widget.singular}' : 'Adicionar ${widget.singular}'),
             content: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, children: [

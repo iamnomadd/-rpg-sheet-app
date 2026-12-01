@@ -454,6 +454,7 @@ class SessionToolsScreen extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
+        actionsOverflowDirection: VerticalDirection.up,
         title: const Text('Reiniciar rodada?'),
         content:
             const Text('A rodada voltará para 1. A iniciativa será mantida.'),
@@ -524,6 +525,7 @@ class SessionToolsScreen extends StatelessWidget {
       context: context,
       builder: (_) => StatefulBuilder(
           builder: (dialogContext, setDialogState) => AlertDialog(
+                actionsOverflowDirection: VerticalDirection.up,
                 title: const Text('Rolar iniciativa'),
                 content: SizedBox(
                   width: double.maxFinite,
@@ -626,6 +628,7 @@ class SessionToolsScreen extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
+        actionsOverflowDirection: VerticalDirection.up,
         title: const Text('Encerrar combate?'),
         content: const Text(
             'A iniciativa e o estado de turno serão encerrados. Fichas, recursos e condições serão mantidos.'),
@@ -657,6 +660,7 @@ class SessionToolsScreen extends StatelessWidget {
     final value = await showDialog<int>(
         context: context,
         builder: (dialogContext) => AlertDialog(
+              actionsOverflowDirection: VerticalDirection.up,
               title: Text('Iniciativa • ${entry['name'] ?? 'Participante'}'),
               content: TextField(
                   controller: controller,
@@ -751,6 +755,7 @@ class SessionToolsScreen extends StatelessWidget {
         context: context,
         builder: (dialogContext) => StatefulBuilder(
             builder: (context, setDialogState) => AlertDialog(
+                  actionsOverflowDirection: VerticalDirection.up,
                   title: const Text('Adicionar participante'),
                   content: Column(mainAxisSize: MainAxisSize.min, children: [
                     DropdownButtonFormField<String>(
@@ -843,6 +848,7 @@ class SessionToolsScreen extends StatelessWidget {
     return showDialog<String>(
       context: context,
       builder: (_) => AlertDialog(
+        actionsOverflowDirection: VerticalDirection.up,
         title: const Text('Adicionar condição'),
         content: TextField(
             textCapitalization: TextCapitalization.sentences,
@@ -1044,6 +1050,7 @@ class SessionToolsScreen extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
+        actionsOverflowDirection: VerticalDirection.up,
         title: const Text('Notas rápidas da sessão'),
         content: TextField(
           textCapitalization: TextCapitalization.sentences,

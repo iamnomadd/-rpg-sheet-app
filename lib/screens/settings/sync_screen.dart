@@ -113,6 +113,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
     final credentials = await showDialog<List<String>>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        actionsOverflowDirection: VerticalDirection.up,
         title: const Text('Recuperar nuvem protegida'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -181,6 +182,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
             final confirm = await showDialog<bool>(
               context: context,
               builder: (dialogContext) => AlertDialog(
+                actionsOverflowDirection: VerticalDirection.up,
                 title: const Text('Substituir o backup da nuvem?'),
                 content: Text('Este aparelho está vazio. Enviar agora vai substituir o backup da nuvem, que tem ${counts.characters} ficha(s) e ${counts.campaigns} campanha(s). Continuar?'),
                 actions: [
@@ -200,6 +202,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
             final confirm = await showDialog<bool>(
               context: context,
               builder: (dialogContext) => AlertDialog(
+                actionsOverflowDirection: VerticalDirection.up,
                 title: const Text('Substituir o backup da nuvem?'),
                 content: Text('Este aparelho foi apagado e depois alterado. Enviar agora vai substituir o backup da nuvem, que tem ${counts.characters} ficha(s) e ${counts.campaigns} campanha(s). Continuar?'),
                 actions: [
@@ -230,6 +233,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
         final confirm = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
+            actionsOverflowDirection: VerticalDirection.up,
             title: const Text('Restaurar da nuvem?'),
             content: const Text('Os dados locais de fichas, sistemas, campanhas, rolagens e preferências serão substituídos pelo backup da nuvem.'),
             actions: [

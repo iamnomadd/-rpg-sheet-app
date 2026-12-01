@@ -37,6 +37,7 @@ class _AccountScreenState extends State<AccountScreen> {
 
   Future<void> _signOut() async {
     final ok=await showDialog<bool>(context:context,builder:(_)=>AlertDialog(
+      actionsOverflowDirection: VerticalDirection.up,
       title:const Text('Sair da conta?'),
       content:const Text('Suas fichas locais continuarão neste dispositivo. A sincronização da conta será desconectada até você entrar novamente.'),
       actions:[

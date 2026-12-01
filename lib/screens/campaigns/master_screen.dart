@@ -69,6 +69,7 @@ class _MasterScreenState extends State<MasterScreen>
     final ok = await showDialog<bool>(
         context: context,
         builder: (_) => AlertDialog(
+              actionsOverflowDirection: VerticalDirection.up,
               title: const Text('Nova campanha'),
               content: Column(mainAxisSize: MainAxisSize.min, children: [
                 TextField(
@@ -483,6 +484,7 @@ class _MasterScreenState extends State<MasterScreen>
     final code = await showDialog<String>(
         context: context,
         builder: (_) => AlertDialog(
+              actionsOverflowDirection: VerticalDirection.up,
               title: const Text('Vincular ficha'),
               content: TextField(
                   controller: ctrl,
@@ -599,6 +601,7 @@ class _MasterScreenState extends State<MasterScreen>
     final ok = await showDialog<bool>(
         context: context,
         builder: (_) => AlertDialog(
+              actionsOverflowDirection: VerticalDirection.up,
               title: Text('Atualizar ${snap['name'] ?? 'ficha'}'),
               content: SingleChildScrollView(
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -731,6 +734,7 @@ class _MasterScreenState extends State<MasterScreen>
         context: context,
         builder: (_) => StatefulBuilder(
             builder: (context, setLocal) => AlertDialog(
+                    actionsOverflowDirection: VerticalDirection.up,
                     title: const Text('Jogadores da campanha'),
                     content: SizedBox(
                         width: double.maxFinite,
@@ -918,6 +922,7 @@ class _MasterScreenState extends State<MasterScreen>
         context: context,
         builder: (d) => StatefulBuilder(
             builder: (context, setD) => AlertDialog(
+                    actionsOverflowDirection: VerticalDirection.up,
                     title: const Text('Criar NPC / Monstro'),
                     content: Column(mainAxisSize: MainAxisSize.min, children: [
                       TextField(
@@ -970,7 +975,7 @@ class _MasterScreenState extends State<MasterScreen>
     final attrs = <String, int>{
       for (final a in system?.attributes ??
           const ['FOR', 'DES', 'CON', 'INT', 'SAB', 'CAR'])
-        a: 10
+        a: system?.initialAttributeValue ?? 10
     };
     final ch = Character(
         id: id,
@@ -1347,6 +1352,7 @@ class _MasterScreenState extends State<MasterScreen>
     final ok = await showDialog<bool>(
         context: context,
         builder: (_) => AlertDialog(
+                actionsOverflowDirection: VerticalDirection.up,
                 title: Text(
                     private ? 'Notas privadas do Mestre' : 'Notas da campanha'),
                 content: TextField(controller: ctrl, minLines: 6, maxLines: 12),

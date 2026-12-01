@@ -11,6 +11,7 @@ Future<bool> confirmDelete(
   final result = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
+      actionsOverflowDirection: VerticalDirection.up,
       title: Text(title),
       content: Text(message),
       actions: [
