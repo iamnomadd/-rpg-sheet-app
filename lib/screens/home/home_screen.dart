@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../services/app_state.dart';
 import '../../services/example_character.dart';
+import '../../services/rpg_file_service.dart';
 import '../../models/character.dart';
 import '../../models/rpg_system.dart';
 import '../character/character_screen.dart';
@@ -11,6 +12,31 @@ import '../../widgets/load_warning_banner.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
+
+  /// "Importar ficha" em andamento (1.3.99): os botões ficam desligados e um
+  /// segundo toque não abre outro seletor.
+  static final importBusy = ValueNotifier<bool>(false);
+
+  /// Importa SÓ uma ficha (.rpg de ficha) e avisa; a ficha entra na lista.
+  Future<void> _importCharacter(BuildContext context) async {
+    if (importBusy.value) return;
+    importBusy.value = true;
+    final messenger = ScaffoldMessenger.of(context);
+    final state = context.read<AppState>();
+    try {
+      final character = await RpgFileService.importCharacterOnly(state);
+      if (character != null) {
+        messenger.showSnackBar(SnackBar(content: Text('Ficha importada: ${character.name}.')));
+      }
+    } on FormatException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (e) {
+      debugPrint('Importar ficha falhou: $e');
+      messenger.showSnackBar(const SnackBar(content: Text(RpgFileService.importCharacterInvalidMessage)));
+    } finally {
+      importBusy.value = false;
+    }
+  }
 
   Future<void> _newCharacter(BuildContext context) async {
     final systems = context.read<AppState>().systems;
@@ -72,6 +98,14 @@ class HomeScreen extends StatelessWidget {
         appBar: AppBar(
           title: const Text('Minhas Fichas'),
           actions: [
+            ValueListenableBuilder<bool>(
+              valueListenable: importBusy,
+              builder: (context, busy, _) => IconButton(
+                tooltip: 'Importar ficha',
+                onPressed: busy ? null : () => _importCharacter(context),
+                icon: const Icon(Icons.file_open_outlined),
+              ),
+            ),
             IconButton(
               tooltip: 'Nova ficha',
               onPressed: () => _newCharacter(context),
@@ -85,14 +119,14 @@ class HomeScreen extends StatelessWidget {
           Expanded(child: !state.loaded
             ? const Center(child: CircularProgressIndicator())
             : state.characters.isEmpty
-                ? _EmptyState(onCreate: () => _newCharacter(context), onCreateExample: () => _newExampleCharacter(context))
+                ? _EmptyState(onCreate: () => _newCharacter(context), onCreateExample: () => _newExampleCharacter(context), onImport: () => _importCharacter(context))
                 : ListView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
                     // Contador + fichas + bloco de criação no fim da lista.
                     itemCount: state.characters.length + 2,
                     itemBuilder: (_, index) {
                       if (index == state.characters.length + 1) {
-                        return _EmptyState.more(onCreate: () => _newCharacter(context), onCreateExample: () => _newExampleCharacter(context));
+                        return _EmptyState.more(onCreate: () => _newCharacter(context), onCreateExample: () => _newExampleCharacter(context), onImport: () => _importCharacter(context));
                       }
                       if (index == 0) {
                         return Padding(
@@ -239,6 +273,7 @@ class _NewCharacterData {
 class _EmptyState extends StatelessWidget {
   final VoidCallback onCreate;
   final VoidCallback onCreateExample;
+  final VoidCallback onImport;
   final double iconSize;
   final String title;
   final String text;
@@ -248,7 +283,7 @@ class _EmptyState extends StatelessWidget {
   final double iconGap;
   final double buttonsGap;
 
-  const _EmptyState({required this.onCreate, required this.onCreateExample})
+  const _EmptyState({required this.onCreate, required this.onCreateExample, required this.onImport})
       : iconSize = 72,
         title = 'Sua aventura começa aqui',
         text = 'Crie sua primeira ficha e organize personagens, atributos, inventário e habilidades.',
@@ -260,7 +295,7 @@ class _EmptyState extends StatelessWidget {
 
   /// Fim da lista quando já há fichas (1.3.75): ~48 px e menos espaço,
   /// com folga embaixo para não encostar na barra de navegação.
-  const _EmptyState.more({required this.onCreate, required this.onCreateExample})
+  const _EmptyState.more({required this.onCreate, required this.onCreateExample, required this.onImport})
       : iconSize = 48,
         title = 'Sua aventura continua',
         text = 'Crie outra ficha ou explore uma ficha de exemplo.',
@@ -292,8 +327,8 @@ class _EmptyState extends StatelessWidget {
               textAlign: TextAlign.center,
             ),
             SizedBox(height: buttonsGap),
-            // 1.3.97: os dois botões com a mesma largura (a do maior),
-            // centralizados.
+            // 1.3.97: os botões com a mesma largura (a do maior), centralizados.
+            // 1.3.99: o terceiro, "Importar ficha".
             IntrinsicWidth(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -308,6 +343,16 @@ class _EmptyState extends StatelessWidget {
                     onPressed: onCreateExample,
                     icon: const Icon(Icons.auto_stories_outlined),
                     label: Text(exampleLabel, textAlign: TextAlign.center),
+                  ),
+                  const SizedBox(height: 10),
+                  ValueListenableBuilder<bool>(
+                    valueListenable: HomeScreen.importBusy,
+                    builder: (context, busy, _) => OutlinedButton.icon(
+                      key: const ValueKey('import-character'),
+                      onPressed: busy ? null : onImport,
+                      icon: const Icon(Icons.file_open_outlined),
+                      label: const Text('Importar ficha', textAlign: TextAlign.center),
+                    ),
                   ),
                 ],
               ),

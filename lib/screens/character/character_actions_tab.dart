@@ -55,7 +55,8 @@ class _ActionsTabState extends State<_ActionsTab> with SingleTickerProviderState
       return _save(before);
     }
     if(cat=='Arma'){
-      final max=(d['ammoMax'] as num?)?.toInt()??0, ammo=(d['ammo'] as num?)?.toInt()??max;
+      // 1.3.99: arma que não usa munição (arma branca) nunca gasta munição.
+      final max=itemUsesAmmo(name,d)?((d['ammoMax'] as num?)?.toInt()??0):0, ammo=(d['ammo'] as num?)?.toInt()??max;
       if(max>0){if(ammo<=0){_actionError('$name está sem munição.');return;}d['ammo']=ammo-1;}
       return _save();
     }
@@ -223,8 +224,9 @@ class _ActionsTabState extends State<_ActionsTab> with SingleTickerProviderState
         child: Row(children: [
           Icon(groupIcon, size: 18),
           const SizedBox(width: 7),
-          Text(_labels[id]!, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
-          const Spacer(),
+          // 1.3.99: o rótulo em Expanded (no lugar do Spacer): igual no tamanho
+          // normal; com texto grande em tela estreita, quebra em vez de estourar.
+          Expanded(child: Text(_labels[id]!, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold))),
           Text('${names.length}', style: Theme.of(context).textTheme.labelMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
         ]),
       ),
@@ -238,13 +240,15 @@ class _ActionsTabState extends State<_ActionsTab> with SingleTickerProviderState
         var actionLabel = 'Usar';
         if (id == 'weapons') {
           actionLabel = 'Atacar';
-          final max = (d['ammoMax'] as num?)?.toInt() ?? 0;
+          // 1.3.99: arma que não usa munição não mostra contagem nem reserva.
+          final usesAmmo = itemUsesAmmo(name, d);
+          final max = usesAmmo ? (d['ammoMax'] as num?)?.toInt() ?? 0 : 0;
           final ammo = (d['ammo'] as num?)?.toInt() ?? max;
           if (max > 0) {
             sub.add('Munição $ammo/$max');
             enabled = ammo > 0;
           }
-          final linked = d['ammoItem']?.toString() ?? '';
+          final linked = usesAmmo ? d['ammoItem']?.toString() ?? '' : '';
           if (linked.isNotEmpty) sub.add('Reserva ${c.inventoryDetails[linked]?['quantity'] ?? 0}');
         }
         if (id == 'consumables') {
@@ -264,7 +268,12 @@ class _ActionsTabState extends State<_ActionsTab> with SingleTickerProviderState
 
         final row = Card(
           margin: EdgeInsets.only(bottom: compact ? 5 : 8),
-          child: Padding(
+          // 1.3.99: tocar no cartão (fora dos botões) mostra a descrição.
+          child: ItemDetailsTapTarget(
+            character: c,
+            name: name,
+            ability: id == 'spells' || id == 'abilities',
+            child: Padding(
             padding: abyssCardInset,
             // 1.3.98: com texto grande em tela estreita, o botão da ação (e o
             // "Recarregar") desce para a linha de baixo, à direita, em vez de
@@ -292,7 +301,8 @@ class _ActionsTabState extends State<_ActionsTab> with SingleTickerProviderState
                 if (sub.isNotEmpty)
                   Text(sub.join(' • '), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
               ]));
-              final hasReload = id == 'weapons' && ((d['ammoMax'] as num?)?.toInt() ?? 0) > 0;
+              // 1.3.99: sem "Recarregar" para arma que não usa munição.
+              final hasReload = id == 'weapons' && itemUsesAmmo(name, d) && ((d['ammoMax'] as num?)?.toInt() ?? 0) > 0;
               final reloadButton = IconButton(
                 visualDensity: VisualDensity.compact,
                 onPressed: () => _reload(name),
@@ -324,6 +334,7 @@ class _ActionsTabState extends State<_ActionsTab> with SingleTickerProviderState
                 ),
               ]);
             }),
+          ),
           ),
         );
         // Consumível zerado: a linha inteira fica a 60%.
