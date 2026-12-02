@@ -226,18 +226,27 @@ class _GeneralTab extends StatelessWidget {
         final resource = d['resource']?.toString() ?? 'Energia';
         final durationType = d['durationType']?.toString() ?? '';
         final turns = d['turns']?.toString() ?? '';
-        return Padding(
+        // 1.3.99: tocar no item fixado mostra a descrição (o mesmo painel das
+        // ações rápidas).
+        return ItemDetailsTapTarget(
+          character: character,
+          name: name,
+          ability: ability,
+          borderRadius: BorderRadius.circular(8),
+          child: Padding(
           padding: EdgeInsets.only(bottom: compact ? 6 : 10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(category, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w700)),
             Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
             if (damage.isNotEmpty) Text('Dano: $damage'),
             if (!ability && category == 'Consumível') Text('Quantidade: ${qty.isEmpty ? '1' : qty}'),
-            if (!ability && category == 'Arma' && ammoMax.isNotEmpty) Text('Munição: ${ammo.isEmpty ? ammoMax : ammo}/$ammoMax'),
+            // 1.3.99: só arma que usa munição (com munição máxima) mostra a contagem.
+            if (!ability && category == 'Arma' && itemUsesAmmo(name, d) && (int.tryParse(ammoMax) ?? 0) > 0) Text('Munição: ${ammo.isEmpty ? ammoMax : ammo}/$ammoMax'),
             if (ability && category == 'Magia' && cost.isNotEmpty) Text('Custo: $cost $resource'),
             if (ability && durationType == 'turns' && turns.isNotEmpty) Text('Duração: $turns turno(s)'),
             if (ability && durationType == 'instant') const Text('Duração: Instantânea'),
           ]),
+        ),
         );
       }).toList(),
     );

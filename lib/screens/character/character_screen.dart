@@ -22,6 +22,7 @@ import '../../services/skill_tree_templates.dart';
 import '../../services/skill_tree_rules.dart';
 import '../../utils/resource_math.dart';
 import '../../utils/action_art.dart';
+import '../../utils/weapon_ammo.dart';
 import 'character_sprites.dart';
 import 'resource_delta.dart';
 import 'character_share_image.dart';
@@ -42,6 +43,7 @@ part 'character_em_cena.dart';
 part 'character_skills_sections_tab.dart';
 part 'character_2d.dart';
 part 'character_actions_tab.dart';
+part 'character_item_details.dart';
 part 'character_items_tab.dart';
 
 

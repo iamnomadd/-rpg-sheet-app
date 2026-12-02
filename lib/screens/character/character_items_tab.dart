@@ -80,6 +80,15 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
     String category = old['category']?.toString() ?? (widget.isAbility ? 'Habilidade' : 'Outro');
     if (!_categories.contains(category)) category = widget.isAbility ? 'Habilidade' : 'Outro';
     String durationType = old['durationType']?.toString() ?? 'instant';
+    // 1.3.99: "Usa munição". Enquanto o jogador não mexe no interruptor, ele
+    // segue o nome (arma de disparo liga; arma branca desliga). Item já salvo
+    // com o mesmo nome: vale o que estava (ou a regra das armas antigas).
+    bool? usesAmmoManual;
+    bool usesAmmoNow() {
+      if (usesAmmoManual != null) return usesAmmoManual!;
+      if (editing && name.text.trim() == oldName) return itemUsesAmmo(oldName, old);
+      return weaponUsesAmmo(name.text);
+    }
     // Erro mostrado no campo de nome (vazio ou repetido).
     String? nameError;
     String norm(String value) => value.trim().toLowerCase();
@@ -109,7 +118,8 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
                   textCapitalization: TextCapitalization.sentences,
                   autofocus: !editing,
                   decoration: InputDecoration(labelText: widget.hint, errorText: nameError, errorMaxLines: 3),
-                  onChanged: (_) { if (nameError != null) setDialogState(() => nameError = null); },
+                  // 1.3.99: o nome também decide o "Usa munição" (até o jogador mexer nele).
+                  onChanged: (_) => setDialogState(() => nameError = null),
                 ),
                 const SizedBox(height: 12),
                 DropdownMenu<String>(
@@ -124,7 +134,15 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
                   const SizedBox(height: 12),
                   TextField(controller: damage, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Dano', hintText: 'Ex.: 1d8, 2d6+3 ou 5')),
                 ],
-                if (isWeapon) ...[
+                if (isWeapon)
+                  SwitchListTile(
+                    key: const ValueKey('item-uses-ammo'),
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Usa munição'),
+                    value: usesAmmoNow(),
+                    onChanged: (v) => setDialogState(() => usesAmmoManual = v),
+                  ),
+                if (isWeapon && usesAmmoNow()) ...[
                   const SizedBox(height: 12),
                   Row(children: [
                     Expanded(child: TextField(controller: ammo, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Munição atual'))),
@@ -217,9 +235,11 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
                     'durationType': isActiveAbility ? durationType : '',
                     'turns': isActiveAbility && durationType == 'turns' ? turns.text.trim() : '',
                     'quantity': (isConsumable || isAmmo) ? (int.tryParse(quantity.text) ?? 1).clamp(0, 999999) : null,
-                    'ammo': isWeapon ? (int.tryParse(ammo.text) ?? 0).clamp(0, 999999) : null,
-                    'ammoMax': isWeapon ? (int.tryParse(ammoMax.text) ?? 0).clamp(0, 999999) : null,
-                    'ammoItem': isWeapon ? ammoItem : '',
+                    // 1.3.99: arma sem munição grava zero e sem estoque.
+                    'ammo': isWeapon ? (usesAmmoNow() ? (int.tryParse(ammo.text) ?? 0).clamp(0, 999999) : 0) : null,
+                    'ammoMax': isWeapon ? (usesAmmoNow() ? (int.tryParse(ammoMax.text) ?? 0).clamp(0, 999999) : 0) : null,
+                    'ammoItem': isWeapon && usesAmmoNow() ? ammoItem : '',
+                    if (isWeapon) 'usesAmmo': usesAmmoNow(),
                     'effectResource': isConsumable ? effectResource : '',
                     'effectValue': isConsumable ? (int.tryParse(effectValue.text) ?? 0) : 0,
                     'cost': isActiveAbility ? (int.tryParse(cost.text) ?? 0).clamp(0, 999999) : null,
@@ -417,8 +437,10 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
             final description = widget.descriptions[item]?.trim() ?? '';
             final meta = <String>[];
             if (damage.isNotEmpty) meta.add('Dano $damage');
-            if (!widget.isAbility && category == 'Arma' && ammoMax > 0) meta.add('Munição $ammo/$ammoMax');
-            if (!widget.isAbility && category == 'Arma' && ammoItem.isNotEmpty) {
+            // 1.3.99: arma que não usa munição não mostra munição nem reserva.
+            final usesAmmo = !widget.isAbility && category == 'Arma' && itemUsesAmmo(item, detail);
+            if (usesAmmo && ammoMax > 0) meta.add('Munição $ammo/$ammoMax');
+            if (usesAmmo && ammoItem.isNotEmpty) {
               meta.add('Reserva ${widget.character.inventoryDetails[ammoItem]?['quantity'] ?? 0}');
             }
             if (widget.isAbility && category != 'Passiva') {

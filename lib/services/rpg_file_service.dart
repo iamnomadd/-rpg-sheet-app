@@ -270,20 +270,7 @@ class RpgFileService {
         return (type: 'system', skipped: 0);
 
       case 'character':
-        final originalSystem = RpgSystem.fromJson(
-          Map<String, dynamic>.from(data['system'] ?? {}),
-        );
-        final importedSystem = originalSystem.copyWith(id: _uuid.v4(), name: _uniqueSystemName(state, originalSystem.name));
-        final originalCharacter = Character.fromJson(
-          Map<String, dynamic>.from(data['character'] ?? {}),
-        );
-        final importedCharacter = _copyCharacter(
-          originalCharacter,
-          newId: _uuid.v4(),
-          newSystemId: importedSystem.id,
-        );
-        await state.addSystem(importedSystem);
-        await state.addImportedCharacter(importedCharacter);
+        await _importCharacterData(state, data);
         return (type: 'character', skipped: 0);
 
       case 'campaign':
@@ -441,6 +428,64 @@ class RpgFileService {
     // URLs data: são autocontidas e continuam válidas depois de exportar/importar.
     // Caminhos locais e blob: pertencem somente ao dispositivo/sessão original.
     return value.startsWith('data:image/') ? value : '';
+  }
+
+  /// Ficha de um arquivo 'character': o sistema entra com id novo e nome
+  /// único, e a ficha com id novo apontando para ele. Lê tudo antes de gravar
+  /// (um arquivo com problema não deixa nada pela metade).
+  static Future<Character> _importCharacterData(AppState state, Map<String, dynamic> data) async {
+    final originalSystem = RpgSystem.fromJson(
+      Map<String, dynamic>.from(data['system'] ?? {}),
+    );
+    final importedSystem = originalSystem.copyWith(id: _uuid.v4(), name: _uniqueSystemName(state, originalSystem.name));
+    final originalCharacter = Character.fromJson(
+      Map<String, dynamic>.from(data['character'] ?? {}),
+    );
+    final importedCharacter = _copyCharacter(
+      originalCharacter,
+      newId: _uuid.v4(),
+      newSystemId: importedSystem.id,
+    );
+    await state.addSystem(importedSystem);
+    await state.addImportedCharacter(importedCharacter);
+    return importedCharacter;
+  }
+
+  /// Mensagens do "Importar ficha" da tela inicial (1.3.99).
+  static const importCharacterInvalidMessage = 'Arquivo inválido. Escolha uma ficha .rpg exportada pelo Grimório.';
+  static const importCharacterWrongTypeMessages = <String, String>{
+    'system': 'Este arquivo é de um sistema. Importe pela tela Sistemas.',
+    'campaign': 'Este arquivo é de uma campanha. Importe em Configurações → Importar/Exportar.',
+    'backup': 'Este arquivo é um backup completo. Restaure em Configurações → Importar/Exportar.',
+  };
+
+  /// "Importar ficha" da tela inicial (1.3.99): aceita SÓ arquivo de ficha
+  /// ('character'). Outros tipos não importam nada e lançam [FormatException]
+  /// com a mensagem para mostrar. Devolve a ficha importada, ou null se o
+  /// seletor foi cancelado.
+  static Future<Character?> importCharacterOnly(AppState state) async {
+    final Map<String, dynamic>? json;
+    try {
+      json = await pickAndRead();
+      if (json != null) _validateEnvelope(json);
+    } catch (_) {
+      throw const FormatException(importCharacterInvalidMessage);
+    }
+    if (json == null) return null;
+    final type = json['type'];
+    if (type != 'character') {
+      throw FormatException(importCharacterWrongTypeMessages[type] ?? importCharacterInvalidMessage);
+    }
+    final Map<String, dynamic> data;
+    try {
+      data = Map<String, dynamic>.from(json['data'] ?? {});
+      // Confere que a ficha e o sistema são legíveis antes de gravar algo.
+      RpgSystem.fromJson(Map<String, dynamic>.from(data['system'] ?? {}));
+      Character.fromJson(Map<String, dynamic>.from(data['character'] ?? {}));
+    } catch (_) {
+      throw const FormatException(importCharacterInvalidMessage);
+    }
+    return _importCharacterData(state, data);
   }
 
   static Future<RpgSystem?> importSystemOnly(AppState state) async {
