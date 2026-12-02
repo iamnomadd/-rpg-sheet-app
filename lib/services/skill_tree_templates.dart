@@ -17,9 +17,17 @@ class SkillTreeTemplates {
       .replaceAll('ú', 'u')
       .replaceAll('ç', 'c');
 
+  /// A palavra [word] aparece inteira em [value] (já normalizado).
+  static bool _hasWord(String value, String word) => RegExp('(^|[^a-z0-9])${RegExp.escape(word)}(\$|[^a-z0-9])').hasMatch(value);
+
   static String? templateKeyForClass(String className) {
     final value = _normalize(className);
     if (value.isEmpty) return null;
+    // 1.3.101: as 8 classes do RPG pirata, por palavra inteira, antes de tudo
+    // ("Líder da tripulação" é Líder; "Liderança" não).
+    for (final key in _classTrees.keys) {
+      if (_hasWord(value, key)) return key;
+    }
     // 1.3.87: Pirata primeiro ("Pirata Atirador" é Pirata, não Pistoleiro).
     if (value.contains('pirata')) return 'pirata';
     const aliases = <String, List<String>>{
@@ -27,8 +35,9 @@ class SkillTreeTemplates {
       'guerreiro': ['guerreiro', 'soldado', 'mercenario'],
       'lutador': ['lutador', 'pugilista', 'monge marcial'],
       'mago': ['mago', 'feiticeiro', 'bruxo', 'arcanista'],
-      'ladino': ['ladino', 'assassino', 'trapaceiro', 'gatuno'],
-      'arqueiro': ['arqueiro', 'cacador', 'ranger'],
+      // 1.3.101: 'trapaceiro' e 'cacador' viraram classes próprias.
+      'ladino': ['ladino', 'assassino', 'gatuno'],
+      'arqueiro': ['arqueiro', 'ranger'],
       'clerigo': ['clerigo', 'sacerdote', 'curandeiro divino'],
       'barbaro': ['barbaro', 'berserker'],
       'investigador': ['investigador', 'detetive', 'perito'],
@@ -77,6 +86,8 @@ class SkillTreeTemplates {
   static ({List<Map<String, dynamic>> nodes, List<Map<String, dynamic>> branches}) generate(String className, {Iterable<String> resources = const []}) {
     final key = templateKeyForClass(className);
     if (key == 'pirata') return _generatePirate(resources);
+    final classTree = key == null ? null : _classTrees[key];
+    if (classTree != null) return _generateClassTree(key!, classTree, resources);
     final template = key == null ? null : _templates[key];
     if (key == null || template == null) return (nodes: <Map<String, dynamic>>[], branches: <Map<String, dynamic>>[]);
     final classIndex = _templates.keys.toList().indexOf(key);
@@ -142,6 +153,170 @@ class SkillTreeTemplates {
     'ladino': 'Ladino', 'arqueiro': 'Arqueiro', 'clerigo': 'Clérigo', 'barbaro': 'Bárbaro',
     'investigador': 'Investigador', 'pistoleiro': 'Pistoleiro', 'ocultista': 'Ocultista', 'medico': 'Médico',
     'pirata': 'Pirata',
+    'guardiao': 'Guardião', 'engenheiro': 'Engenheiro', 'trapaceiro': 'Trapaceiro', 'arauto': 'Arauto',
+    'colosso': 'Colosso', 'brigao': 'Brigão', 'cacador': 'Caçador', 'lider': 'Líder',
+  };
+
+  /// Recurso do custo das 8 classes (1.3.101): o do sistema chamado Êxtase;
+  /// senão, o de [costResource]; sem nenhum, null (custo 0).
+  static String? classCostResource(Iterable<String> resources) {
+    for (final resource in resources) {
+      if (_normalize(resource) == 'extase') return resource;
+    }
+    return costResource(resources);
+  }
+
+  /// Árvore de uma das 8 classes (1.3.101): ramos "Início", "Ataque",
+  /// "Defesa" e "Utilidade". O Início tem a passiva e a habilidade inicial, já
+  /// desbloqueadas ('startUnlocked'); cada tier N põe um nó em cada um dos
+  /// outros 3 ramos, no grupo exclusivo 'tierN' (escolha 1 entre 3). Todos os
+  /// nós criam a habilidade ('addToAbilities'), com um nível só.
+  static ({List<Map<String, dynamic>> nodes, List<Map<String, dynamic>> branches}) _generateClassTree(String key, _ClassTree tree, Iterable<String> resources) {
+    final resource = classCostResource(resources);
+    const branchSpecs = [('inicio', 'Início', 6), ('ataque', 'Ataque', 0), ('defesa', 'Defesa', 5), ('utilidade', 'Utilidade', 3)];
+    final branches = <Map<String, dynamic>>[
+      for (final (slug, name, color) in branchSpecs)
+        {'id': 'template_${key}_ramo_$slug', 'name': name, 'color': skillTreeBranchColors[color].toARGB32()},
+    ];
+    Map<String, dynamic> node(String id, _ClassAbility ability, {required String branch, required int depth, String group = '', bool start = false}) {
+      final passive = ability.category == 'Passiva';
+      final cost = passive || resource == null ? 0 : 1;
+      return <String, dynamic>{
+        'id': 'template_${key}_$id',
+        'name': ability.name,
+        'description': passive ? 'Especialidade de ${tree.attribute}. ${ability.description}' : ability.description,
+        'parentId': '',
+        'level': depth,
+        'unlocked': start,
+        if (start) 'rank': 1,
+        if (start) 'startUnlocked': true,
+        'template': key,
+        'classTree': true,
+        'branchId': 'template_${key}_ramo_$branch',
+        if (group.isNotEmpty) 'exclusiveGroup': group,
+        'addToAbilities': true,
+        'ability': <String, dynamic>{
+          'category': ability.category,
+          'damage': passive ? '' : ability.damage,
+          'cost': cost,
+          'resource': cost > 0 ? resource : '',
+          'durationType': passive ? '' : ability.duration,
+          'turns': ability.duration == 'turns' ? ability.turns : '',
+        },
+      };
+    }
+
+    final nodes = <Map<String, dynamic>>[
+      node('passiva', tree.passive, branch: 'inicio', depth: 1, start: true),
+      node('inicial', tree.start, branch: 'inicio', depth: 1, start: true),
+      for (var t = 0; t < tree.tiers.length; t++) ...[
+        node('t${t + 2}_ataque', tree.tiers[t].attack, branch: 'ataque', depth: t + 2, group: 'tier${t + 2}'),
+        node('t${t + 2}_defesa', tree.tiers[t].defense, branch: 'defesa', depth: t + 2, group: 'tier${t + 2}'),
+        node('t${t + 2}_utilidade', tree.tiers[t].utility, branch: 'utilidade', depth: t + 2, group: 'tier${t + 2}'),
+      ],
+    ];
+    return (nodes: nodes, branches: branches);
+  }
+
+  /// As 8 classes do RPG pirata (1.3.101). Para um tier novo, basta
+  /// acrescentar um [_ClassTier] na lista (vira o grupo 'tierN').
+  static const _classTrees = <String, _ClassTree>{
+    'guardiao': _ClassTree(
+      'Têmpera',
+      _ClassAbility.passive('Escudo do irmão', '1x por rodada, recebe no lugar um golpe dado num aliado ao lado e rola o bloqueio.'),
+      _ClassAbility('Investida', 'Com sucesso, derruba ou empurra o alvo; com crítico, também atordoa. Depois, defende com −1 dado.'),
+      [
+        _ClassTier(
+          _ClassAbility('Contra-golpe', 'Ao bloquear com sucesso, contra-ataca na hora; com parcial, +2 no próximo ataque contra ele.'),
+          _ClassAbility('Muralha', 'Até seu próximo turno, você não se move e aliados ao seu lado recebem −2 de dano.', duration: 'turns', turns: '1'),
+          _ClassAbility('Escolta', 'Você e um aliado se movem juntos; ninguém pode atirar nele durante o movimento.'),
+        ),
+      ],
+    ),
+    'engenheiro': _ClassTree(
+      'Engenho',
+      _ClassAbility.passive('Terceiro olho', '1x por cena, o mestre revela um ponto fraco, rota ou perigo. Quem usar isso ganha +2.'),
+      _ClassAbility('Gambiarra', 'Devolve 1 de Pacto a você ou a um aliado.'),
+      [
+        _ClassTier(
+          _ClassAbility('Granada improvisada', 'Escolha fumaça (−1 dado nos ataques pela área), estilhaço (5 de dano; 3 no parcial) ou incendiária (queima 2 por turno).', damage: '5'),
+          _ClassAbility('Barricada', 'Cobertura até o fim da luta (2 rodadas no parcial). Tiros contra quem está atrás: −1 dado.', duration: ''),
+          _ClassAbility('Reparo de campanha', 'Conserta arma ou armadura; repara navio ou mecanismo (+3 no casco); ou sabota a arma de um inimigo (travada até ele gastar uma ação; no parcial, −1 dado no próximo uso).'),
+        ),
+      ],
+    ),
+    'trapaceiro': _ClassTree(
+      'Malícia',
+      _ClassAbility.passive('Na sombra', '+1 dado contra quem não sabe onde você está. Depois de atacar, precisa se esconder de novo.'),
+      _ClassAbility('Artimanha', 'Invente um truque. Com sucesso, o alvo fica cego ou atordoado; com parcial, −1 dado na ação dele.'),
+      [
+        _ClassTier(
+          _ClassAbility('Punhalada nas costas', 'Atacando escondido, com sucesso o dano dobra.'),
+          _ClassAbility('Sumiço', 'Some na hora, sem teste, até atacar.', duration: ''),
+          _ClassAbility('Lábia', 'Convence alguém de uma mentira absurda. Com parcial, ele desconfia, mas hesita.'),
+        ),
+      ],
+    ),
+    'arauto': _ClassTree(
+      'Sorte',
+      _ClassAbility.passive('Estrela-guia', 'Na rolagem de sorte, rola 2d20 e fica com o maior.'),
+      _ClassAbility('Virar a maré', 'Rola de novo uma rolagem sua ou de um aliado. Se der falha, o mestre ganha uma complicação.'),
+      [
+        _ClassTier(
+          _ClassAbility('Golpe do destino', 'Na sua rolagem, falha vira parcial e parcial vira sucesso. Vale em combate e em testes, sem rolar.'),
+          _ClassAbility('Mau presságio', 'Na rolagem de um inimigo, crítico vira sucesso, sucesso vira parcial e parcial vira falha. Vale em combate e em testes, sem rolar.'),
+          _ClassAbility('Bons ventos', 'Você ou um aliado soma o bônus de sorte a uma rolagem, mesmo em combate. Vale em combate e em testes, sem rolar.'),
+        ),
+      ],
+    ),
+    'colosso': _ClassTree(
+      'Têmpera + Engenho',
+      _ClassAbility.passive('Filho da tormenta', 'Ignora penalidades de clima, não pode ser derrubado nem empurrado e recebe −1 de dano do ambiente.'),
+      _ClassAbility('Trovoada', 'Com sucesso, os inimigos colados no alvo são jogados para trás e atordoados; com parcial, só o alvo é jogado.'),
+      [
+        _ClassTier(
+          _ClassAbility('Avalanche', 'Avança em linha; com sucesso, quem estiver no caminho cai e leva o dano da arma.'),
+          _ClassAbility('Olho do furacão', 'Até o fim da próxima rodada, recebe −2 de dano e os inimigos colados só podem atacar você.', duration: 'turns', turns: '2'),
+          _ClassAbility('Força bruta', '1x por cena, consegue um feito de força sem rolar (erguer um canhão, arrombar uma porta de ferro).'),
+        ),
+      ],
+    ),
+    'brigao': _ClassTree(
+      'Têmpera + Malícia',
+      _ClassAbility.passive('Revide', 'Quando alguém te fere corpo a corpo, você ganha +2 no próximo ataque contra ele.'),
+      _ClassAbility('Agarrão', 'Com sucesso, prende o alvo; com parcial, segura só até o fim do turno. Use o preso como escudo, arremesse-o ou jogue-o ao mar.'),
+      [
+        _ClassTier(
+          _ClassAbility('Cabeçada', 'Com sucesso, o alvo fica atordoado; com parcial, desequilibrado. Você perde 2 PV.'),
+          _ClassAbility('Casca grossa', 'Até o fim da próxima rodada, golpes corpo a corpo causam −2 de dano, e tiros também ativam o Revide.', duration: 'turns', turns: '2'),
+          _ClassAbility('Intimidar', 'Com sucesso, um inimigo comum foge ou se rende; com parcial, ele tem −1 dado contra você.'),
+        ),
+      ],
+    ),
+    'cacador': _ClassTree(
+      'Engenho + Malícia',
+      _ClassAbility.passive('Ler a presa', 'Quando um inimigo repete um golpe que você já viu nesta luta, o alvo dele ganha +2 para se defender.'),
+      _ClassAbility('Arapuca', 'Arme uma armadilha (com sucesso, prende ou derruba; com parcial, o inimigo perde o movimento) ou lace um alvo (com sucesso, preso; com parcial, lento).'),
+      [
+        _ClassTier(
+          _ClassAbility('Marcar a presa', 'Até o fim da luta, o alvo não consegue se esconder de você e seus ataques contra ele causam +3 de dano.', duration: ''),
+          _ClassAbility('Instinto', '1x por rodada, um golpe que você já leu cai uma faixa (sucesso vira parcial, parcial vira erro).'),
+          _ClassAbility('Rastrear', 'Segue o rastro de qualquer pessoa ou criatura; com sucesso, descobre também uma fraqueza dela.'),
+        ),
+      ],
+    ),
+    'lider': _ClassTree(
+      'versátil',
+      _ClassAbility.passive('Pau para toda obra', '1x por cena, rola qualquer teste com o seu melhor atributo.'),
+      _ClassAbility('Fôlego', 'Por esta rodada, um aliado ignora as penalidades de dado e ganha +2 no próximo ataque.', duration: 'turns', turns: '1'),
+      [
+        _ClassTier(
+          _ClassAbility('Ordem', 'Em vez de agir, você passa sua ação a um aliado, que age agora.'),
+          _ClassAbility('Recuar em ordem', 'Todos os aliados se movem agora, sem gastar ação, e ganham +1 dado na próxima defesa.'),
+          _ClassAbility('Moral alta', 'A tripulação ganha +1 dado para se manter firme até o fim do dia, ou você ou um aliado ganha +1 em todas as rolagens até o fim da cena.', duration: ''),
+        ),
+      ],
+    ),
   };
 
   /// Recurso de vida (mesma regra do [costResource]).
@@ -402,4 +577,39 @@ class _Seed {
 
   const _Seed(this.branch, this.name, this.category, this.description, this.talento, this.facanha, this.lenda,
       {this.parent, this.cost = 0, this.damage = '', this.exclusive = false});
+}
+
+/// Uma das 8 classes do RPG pirata (1.3.101): atributo da especialidade,
+/// passiva, habilidade inicial e os tiers (o primeiro é o tier 2).
+class _ClassTree {
+  final String attribute;
+  final _ClassAbility passive;
+  final _ClassAbility start;
+  final List<_ClassTier> tiers;
+  const _ClassTree(this.attribute, this.passive, this.start, this.tiers);
+}
+
+/// Um tier: o nó de cada ramo (escolha 1 entre 3).
+class _ClassTier {
+  final _ClassAbility attack;
+  final _ClassAbility defense;
+  final _ClassAbility utility;
+  const _ClassTier(this.attack, this.defense, this.utility);
+}
+
+/// Dados da habilidade de um nó. [duration]: 'instant', 'turns' (com
+/// [turns]) ou '' (sem duração).
+class _ClassAbility {
+  final String name;
+  final String description;
+  final String category;
+  final String duration;
+  final String turns;
+  final String damage;
+  const _ClassAbility(this.name, this.description, {this.duration = 'instant', this.turns = '', this.damage = ''}) : category = 'Habilidade';
+  const _ClassAbility.passive(this.name, this.description)
+      : category = 'Passiva',
+        duration = '',
+        turns = '',
+        damage = '';
 }

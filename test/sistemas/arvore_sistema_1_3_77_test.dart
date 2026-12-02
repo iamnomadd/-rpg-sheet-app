@@ -136,8 +136,9 @@ void main() {
       'tree-ranks': ('Aprimoramento', 'Cada habilidade sobe até 3 pontos: Talento → Façanha → Lenda.'),
       'tree-exclusive': ('Escolhas exclusivas', "Permite 'escolha uma das duas'."),
       'tree-attribute-requirement': ('Requisito de atributo', 'Exige um atributo mínimo para desbloquear.'),
-      'tree-ability-link': ('Adicionar às Habilidades', 'Ao desbloquear, a habilidade aparece em Habilidades e Ações.'),
     };
+    // 1.3.101: "Adicionar às Habilidades" saiu do editor (a ligação vale sempre).
+    expect(find.byKey(const ValueKey('tree-ability-link')), findsNothing);
     expect(find.byKey(const ValueKey('tree-tiers')), findsNothing);
     for (final entry in expected.entries) {
       final tile = find.byKey(ValueKey(entry.key));
@@ -219,7 +220,8 @@ void main() {
       Future<void> editorShows(Set<String> keys) async {
         await openNewEditor(tester);
         // Ramos fica no editor principal; "Mais opções" só com as outras.
-        if (keys.difference({'branches'}).isEmpty) {
+        // 1.3.101: a ligação com habilidades fica sempre à mostra, fora dele.
+        if (keys.difference({'branches', 'ability'}).isEmpty) {
           expect(find.text('Mais opções'), findsNothing);
         } else {
           await tester.tap(find.text('Mais opções'));
@@ -231,7 +233,7 @@ void main() {
         expect(find.byKey(const ValueKey('node-rank-text-3')), keys.contains('ranks') ? findsOneWidget : findsNothing);
         expect(find.text('Escolha exclusiva com…'), keys.contains('exclusive') ? findsOneWidget : findsNothing);
         expect(find.byKey(const ValueKey('node-req-attribute')), keys.contains('requirement') ? findsOneWidget : findsNothing);
-        expect(find.byKey(const ValueKey('node-add-ability')), keys.contains('ability') ? findsOneWidget : findsNothing);
+        expect(find.byKey(const ValueKey('node-add-ability')), findsOneWidget, reason: '1.3.101: sempre à mostra');
         expect(find.byKey(const ValueKey('node-branch')), keys.contains('branches') ? findsOneWidget : findsNothing);
         await tester.tap(find.text('Cancelar'));
         await settle(tester);
@@ -310,22 +312,24 @@ void main() {
       expect(nodeRank(c.skillTree.single), 0);
     });
 
-    testWidgets('Adicionar às Habilidades desligado: desbloquear não cria habilidade e bloquear não pergunta', (tester) async {
+    // 1.3.101: a ligação vale sempre, mesmo com treeAbilityLink desligado:
+    // desbloquear cria a habilidade e bloquear pergunta se remove.
+    testWidgets('Adicionar às Habilidades desligado no sistema: desbloquear cria a habilidade e bloquear pergunta', (tester) async {
       final c = await pump(tester, _system(), tree: [
         {'id': 'b', 'name': 'Nó b', 'parentId': '', 'level': 1, 'unlocked': false, 'addToAbilities': true, 'ability': {'category': 'Magia'}},
       ]);
       await tester.tap(find.byTooltip('Desbloquear'));
       await settle(tester);
       expect(nodeRank(c.skillTree.single), 1);
-      expect(c.abilities, isEmpty);
-      // Habilidade já criada antes continua; bloquear não pergunta nem remove.
-      c.abilities.add('Nó b');
-      c.abilityDetails['Nó b'] = {'category': 'Magia', 'fromTree': 'b'};
+      expect(c.abilities, ['Nó b']);
+      expect(c.abilityDetails['Nó b']!['fromTree'], 'b');
       await tester.tap(find.byTooltip('Bloquear'));
       await settle(tester);
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Remover a habilidade?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Remover'));
+      await settle(tester);
       expect(nodeRank(c.skillTree.single), 0);
-      expect(c.abilities, ['Nó b']);
+      expect(c.abilities, isEmpty);
     });
   });
 
@@ -387,11 +391,8 @@ void main() {
       expect(c.abilityDetails['Seta arcana']!['damage'], '3d6');
       expect(c.abilityDetails['Seta arcana']!['fromTree'], 'a');
 
+      // 1.3.101: os campos da habilidade ficam sempre à mostra (fora de "Mais opções").
       await openEditor();
-      await tester.tap(find.text('Mais opções'));
-      for (var i = 0; i < 8; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
       await tester.enterText(find.widgetWithText(TextField, 'Custo'), '4');
       await save();
       expect(c.abilityDetails['Seta arcana']!['cost'], 4, reason: 'custo mudado no editor do nó');

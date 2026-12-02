@@ -180,9 +180,11 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byKey(const ValueKey('tree-tiers')), findsNothing);
       expect(find.text('Tipos'), findsNothing);
-      for (final key in ['tree-branches', 'tree-ranks', 'tree-exclusive', 'tree-attribute-requirement', 'tree-ability-link']) {
+      for (final key in ['tree-branches', 'tree-ranks', 'tree-exclusive', 'tree-attribute-requirement']) {
         expect(find.byKey(ValueKey(key)), findsOneWidget, reason: key);
       }
+      // 1.3.101: "Adicionar às Habilidades" saiu do editor (vale sempre).
+      expect(find.byKey(const ValueKey('tree-ability-link')), findsNothing);
       expect(tester.widget<SwitchListTile>(find.byKey(const ValueKey('tree-ranks'))).value, isTrue);
       await tester.ensureVisible(find.text('Salvar sistema'));
       await tester.tap(find.text('Salvar sistema'));

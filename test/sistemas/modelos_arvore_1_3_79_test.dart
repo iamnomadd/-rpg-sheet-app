@@ -146,11 +146,11 @@ void main() {
       await settle(tester);
       expect(find.text('Move-se sem fazer barulho.'), findsOneWidget);
       expect(find.textContaining('Agora:'), findsNothing);
-      // Desbloquear não cria habilidade (Adicionar às Habilidades desligado).
+      // 1.3.101: a ligação vale sempre: desbloquear cria a habilidade.
       await tester.tap(find.text('Desbloquear'));
       await settle(tester);
       expect(nodeRank(c.skillTree.first), 1);
-      expect(c.abilities, isEmpty);
+      expect(c.abilities, ['Passo Silencioso']);
       await tester.tap(find.byTooltip('Nova habilidade'));
       await settle(tester);
       expect(find.text('Mais opções'), findsNothing);

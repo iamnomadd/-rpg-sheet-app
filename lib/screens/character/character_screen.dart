@@ -66,8 +66,9 @@ bool characterTabApplies(String id, Character c, RpgSystem system) => switch (id
           system.treeBranches ||
           system.treeRanks ||
           system.treeExclusive ||
-          system.treeAttributeRequirement ||
-          system.treeAbilityLink,
+          // 1.3.101: a ligação com habilidades vale sempre; treeAbilityLink
+          // não conta mais.
+          system.treeAttributeRequirement,
       _ => true,
     };
 
@@ -101,7 +102,12 @@ class _CharacterScreenState extends State<CharacterScreen> {
     _tabController = PageController(initialPage: tab);
     _outerScroll.addListener(_onOuterScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<AppState>().publishExistingShareCodes();
+      if (!mounted) return;
+      final state = context.read<AppState>();
+      state.publishExistingShareCodes();
+      // 1.3.101: correção dos nós já desbloqueados sem habilidade ligada.
+      final c = _findCharacter(state);
+      if (c != null && syncUnlockedTreeAbilities(c)) state.updateCharacter(c);
     });
   }
 
@@ -218,6 +224,8 @@ class _CharacterScreenState extends State<CharacterScreen> {
         c.skillTree = generated.nodes;
         final existing = {for (final b in c.skillTreeBranches) b['id']?.toString() ?? ''};
         c.skillTreeBranches.addAll(generated.branches.where((b) => !existing.contains(b['id'])));
+        // 1.3.101: o Início das 8 classes já nasce desbloqueado, com a habilidade.
+        syncUnlockedTreeAbilities(c);
       }
 
       if (classChanged) {

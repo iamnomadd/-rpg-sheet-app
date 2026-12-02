@@ -666,7 +666,8 @@ class _SystemEditorScreenState extends State<SystemEditorScreen> {
                   ('tree-ranks', 'Aprimoramento', 'Cada habilidade sobe até 3 pontos: Talento → Façanha → Lenda.', treeRanks, (v) => treeRanks = v),
                   ('tree-exclusive', 'Escolhas exclusivas', "Permite 'escolha uma das duas'.", treeExclusive, (v) => treeExclusive = v),
                   ('tree-attribute-requirement', 'Requisito de atributo', 'Exige um atributo mínimo para desbloquear.', treeAttributeRequirement, (v) => treeAttributeRequirement = v),
-                  ('tree-ability-link', 'Adicionar às Habilidades', 'Ao desbloquear, a habilidade aparece em Habilidades e Ações.', treeAbilityLink, (v) => treeAbilityLink = v),
+                  // 1.3.101: "Adicionar às Habilidades" saiu (a ligação vale sempre);
+                  // o valor salvo em treeAbilityLink fica como está.
                 ])
                   SwitchListTile(
                     key: ValueKey(key),

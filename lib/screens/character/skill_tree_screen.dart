@@ -31,7 +31,18 @@ class SkillTreeScreen extends StatefulWidget {
 int skillTreeTextGrowthComputations = 0;
 
 class _SkillTreeScreenState extends State<SkillTreeScreen> {
-  /// Legenda dos tipos aberta.
+  @override
+  void initState() {
+    super.initState();
+    // 1.3.101: ao abrir a árvore, os nós já desbloqueados sem habilidade
+    // ligada ganham a habilidade (uma vez; a manual com o mesmo nome fica).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final state = context.read<AppState>();
+      final character = _character(state);
+      if (character != null && syncUnlockedTreeAbilities(character)) state.updateCharacter(character);
+    });
+  }
 
   Character? _character(AppState state) {
     for (final character in state.characters) {
@@ -279,61 +290,63 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
                           ),
                         ]),
                       ],
-                      if (features.abilityLink) ...[
-                      const SizedBox(height: 4),
-                      SwitchListTile(
-                        key: const ValueKey('node-add-ability'),
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('Adicionar às Habilidades ao desbloquear'),
-                        value: addToAbilities,
-                        onChanged: (value) => setDialogState(() => addToAbilities = value),
-                      ),
-                      if (addToAbilities) ...[
-                        DropdownButtonFormField<String>(
-                          key: const ValueKey('node-ability-category'),
-                          initialValue: category,
-                          decoration: const InputDecoration(labelText: 'Categoria'),
-                          items: [for (final c in const ['Habilidade', 'Magia', 'Técnica', 'Passiva', 'Outro']) DropdownMenuItem(value: c, child: Text(c))],
-                          onChanged: (value) => setDialogState(() => category = value ?? category),
-                        ),
-                        if (category != 'Passiva') ...[
-                          const SizedBox(height: 12),
-                          TextField(controller: damage, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Dano', hintText: 'Ex.: 1d8, 2d6+3 ou 5')),
-                          const SizedBox(height: 12),
-                          Row(children: [
-                            Expanded(child: TextField(controller: cost, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Custo'))),
-                            const SizedBox(width: 8),
-                            if (resources.isNotEmpty)
-                              Expanded(
-                                child: DropdownButtonFormField<String>(
-                                  initialValue: resource,
-                                  isExpanded: true,
-                                  decoration: const InputDecoration(labelText: 'Recurso'),
-                                  items: [for (final r in resources) DropdownMenuItem(value: r, child: Text(r, overflow: TextOverflow.ellipsis))],
-                                  onChanged: (value) => setDialogState(() => resource = value ?? resource),
-                                ),
-                              ),
-                          ]),
-                          const SizedBox(height: 12),
-                          DropdownButtonFormField<String>(
-                            initialValue: durationType,
-                            decoration: const InputDecoration(labelText: 'Duração'),
-                            items: const [
-                              DropdownMenuItem(value: 'instant', child: Text('Direto / instantâneo')),
-                              DropdownMenuItem(value: 'turns', child: Text('Por turnos')),
-                            ],
-                            onChanged: (value) => setDialogState(() => durationType = value ?? durationType),
-                          ),
-                          if (durationType == 'turns') ...[
-                            const SizedBox(height: 12),
-                            TextField(controller: turns, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Quantidade de turnos')),
-                          ],
-                        ],
-                      ],
-                      ],
                     ],
                   ),
                 ),
+                ],
+                // 1.3.101: a ligação com a aba Habilidades vale sempre; o
+                // interruptor e os campos da habilidade ficam sempre à mostra.
+                const SizedBox(height: 4),
+                SwitchListTile(
+                  key: const ValueKey('node-add-ability'),
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Adicionar às Habilidades ao desbloquear'),
+                  value: addToAbilities,
+                  onChanged: (value) => setDialogState(() => addToAbilities = value),
+                ),
+                if (addToAbilities) ...[
+                  DropdownButtonFormField<String>(
+                    key: const ValueKey('node-ability-category'),
+                    initialValue: category,
+                    decoration: const InputDecoration(labelText: 'Categoria'),
+                    items: [for (final c in const ['Habilidade', 'Magia', 'Técnica', 'Passiva', 'Outro']) DropdownMenuItem(value: c, child: Text(c))],
+                    onChanged: (value) => setDialogState(() => category = value ?? category),
+                  ),
+                  if (category != 'Passiva') ...[
+                    const SizedBox(height: 12),
+                    TextField(controller: damage, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Dano', hintText: 'Ex.: 1d8, 2d6+3 ou 5')),
+                    const SizedBox(height: 12),
+                    Row(children: [
+                      Expanded(child: TextField(controller: cost, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Custo'))),
+                      const SizedBox(width: 8),
+                      if (resources.isNotEmpty)
+                        Expanded(
+                          child: DropdownButtonFormField<String>(
+                            initialValue: resource,
+                            isExpanded: true,
+                            decoration: const InputDecoration(labelText: 'Recurso'),
+                            items: [for (final r in resources) DropdownMenuItem(value: r, child: Text(r, overflow: TextOverflow.ellipsis))],
+                            onChanged: (value) => setDialogState(() => resource = value ?? resource),
+                          ),
+                        ),
+                    ]),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      initialValue: durationType,
+                      decoration: const InputDecoration(labelText: 'Duração'),
+                      items: const [
+                        DropdownMenuItem(value: 'instant', child: Text('Direto / instantâneo')),
+                        DropdownMenuItem(value: 'turns', child: Text('Por turnos')),
+                        // 1.3.101: nós das classes do RPG pirata sem duração.
+                        DropdownMenuItem(value: '', child: Text('Sem duração')),
+                      ],
+                      onChanged: (value) => setDialogState(() => durationType = value ?? durationType),
+                    ),
+                    if (durationType == 'turns') ...[
+                      const SizedBox(height: 12),
+                      TextField(controller: turns, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Quantidade de turnos')),
+                    ],
+                  ],
                 ],
               ],
             ),
@@ -510,6 +523,8 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
     // 1.3.79: o modelo também cria os seus ramos (os que a ficha já tem ficam).
     final existing = {for (final b in character.skillTreeBranches) b['id']?.toString() ?? ''};
     character.skillTreeBranches.addAll(generated.branches.where((b) => !existing.contains(b['id'])));
+    // 1.3.101: o Início das 8 classes já nasce desbloqueado, com a habilidade.
+    syncUnlockedTreeAbilities(character);
     await context.read<AppState>().updateCharacter(character);
     if (mounted) setState(() {});
   }
@@ -549,7 +564,10 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
     // Sem Aprimoramento, reduzir é bloquear (vai a 0); o nível salvo some só aí.
     final next = nodeLoweredRank(node, system);
     var removeAbility = false;
-    if (next == 0 && features.abilityLink) {
+    // 1.3.101: nas 8 classes, voltar a 0 tira a habilidade (sem perguntar).
+    if (next == 0 && nodeIsClassTree(node)) {
+      removeAbility = linkedAbilityName(character, node) != null;
+    } else if (next == 0 && features.abilityLink) {
       final linked = linkedAbilityName(character, node);
       if (linked != null) {
         final answer = await showDialog<bool>(
@@ -640,7 +658,7 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
     final bonusLine = nodeStatBonusLine(character, node);
     final unlocked = rank > 0;
     final available = _isAvailable(character, node);
-    final closer = features.exclusive ? nodeClosedBy(character, node) : null;
+    final closer = nodeUsesExclusive(node, features) ? nodeClosedBy(character, node) : null;
     final requirement = nodeRequirement(system, character, node);
     final block = nodeRaiseBlock(system, character, node);
     final children = nodeChildren(character, node).map(nodeName).toList();
@@ -655,6 +673,8 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
     final rankText = ranks ? nodeRankText(node, rank) : '';
     final nextText = ranks && rank < maxRank ? nodeRankText(node, rank + 1) : '';
     final canRaise = rank < maxRank;
+    // 1.3.101: o ramo "Início" das 8 classes não pode ser bloqueado.
+    final locked = !canRaise && nodeIsStartUnlocked(node);
     final primaryLabel = canRaise ? (rank == 0 ? 'Desbloquear' : 'Aprimorar para ${skillTreeTierLabel(rank + 1)}') : (maxRank == 1 ? 'Bloquear' : 'Reduzir');
     final error = Theme.of(context).colorScheme.error;
     await showModalBottomSheet<void>(
@@ -722,8 +742,13 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
               Row(
                 children: [
                   Expanded(
-                    child: FilledButton.icon(
-                      onPressed: canRaise
+                    child: Tooltip(
+                      message: locked ? skillTreeStartNodeHint : '',
+                      child: FilledButton.icon(
+                      key: const ValueKey('node-primary-action'),
+                      onPressed: locked
+                          ? null
+                          : canRaise
                           ? (block == null
                               ? () {
                                   Navigator.pop(sheetContext);
@@ -736,6 +761,7 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
                             },
                       icon: Icon(canRaise ? (rank == 0 ? Icons.lock_open_outlined : Icons.arrow_upward) : (maxRank == 1 ? Icons.lock_outline : Icons.arrow_downward)),
                       label: Text(primaryLabel),
+                    ),
                     ),
                   ),
                   if (canRaise && rank > 0) ...[
@@ -782,7 +808,7 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
 
   _NodeState _stateOf(Character character, Map<String, dynamic> node, [SkillTreeFeatures? features]) {
     if (nodeRank(node) > 0) return _NodeState.unlocked;
-    if ((features ?? _features(character)).exclusive && nodeClosedBy(character, node) != null) return _NodeState.closed;
+    if (nodeUsesExclusive(node, features ?? _features(character)) && nodeClosedBy(character, node) != null) return _NodeState.closed;
     return _isAvailable(character, node) ? _NodeState.available : _NodeState.locked;
   }
 
@@ -892,7 +918,8 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
                 availableColor: accent ?? scheme.secondary,
                 lockedColor: scheme.outlineVariant,
                 orColor: scheme.onSurfaceVariant,
-                showExclusive: features.exclusive,
+                // 1.3.101: nas 8 classes a escolha vale mesmo com a opção desligada.
+                showExclusive: features.exclusive || nodes.any(nodeIsClassTree),
               ),
             ),
           ),
@@ -1523,8 +1550,9 @@ class _SkillNodeCard extends StatelessWidget {
             ),
             IconButton(
               visualDensity: VisualDensity.compact,
-              tooltip: unlocked ? ((ranks || nodeHasStatBonus(node)) && nodeMaxRank(node) > 1 ? 'Aprimorar ou reduzir' : 'Bloquear') : available ? 'Desbloquear' : closed ? 'Fechada pela escolha' : 'Requer pré-requisito',
-              onPressed: unlocked || available ? onToggle : (closed ? onTap : null),
+              // 1.3.101: o ramo "Início" das 8 classes não pode ser bloqueado.
+              tooltip: unlocked && nodeIsStartUnlocked(node) ? skillTreeStartNodeHint : unlocked ? (ranks && nodeMaxRank(node) > 1 ? 'Aprimorar ou reduzir' : 'Bloquear') : available ? 'Desbloquear' : closed ? 'Fechada pela escolha' : 'Requer pré-requisito',
+              onPressed: unlocked && nodeIsStartUnlocked(node) ? null : unlocked || available ? onToggle : (closed ? onTap : null),
               icon: Icon(unlocked ? Icons.lock_open_rounded : Icons.lock_outline, size: 18),
             ),
           ],

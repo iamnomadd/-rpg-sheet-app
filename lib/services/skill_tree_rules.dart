@@ -39,6 +39,10 @@ class SkillTreeFeatures {
   final bool ranks;
   final bool exclusive;
   final bool requirement;
+
+  /// 1.3.101: a ligação com a aba Habilidades vale SEMPRE (a árvore é onde o
+  /// jogador escolhe; a aba mostra o que foi escolhido). O campo
+  /// treeAbilityLink do sistema continua salvo, mas não é mais usado.
   final bool abilityLink;
 
   const SkillTreeFeatures({
@@ -46,7 +50,7 @@ class SkillTreeFeatures {
     this.ranks = false,
     this.exclusive = false,
     this.requirement = false,
-    this.abilityLink = false,
+    this.abilityLink = true,
   });
 
   static const none = SkillTreeFeatures();
@@ -60,11 +64,12 @@ class SkillTreeFeatures {
           ranks: system.treeRanks || system.treeTiers,
           exclusive: system.treeExclusive,
           requirement: system.treeAttributeRequirement,
-          abilityLink: system.treeAbilityLink,
         );
 
   /// Alguma função de "Mais opções" ligada (Ramos fica no editor principal).
-  bool get anyMoreOptions => ranks || exclusive || requirement || abilityLink;
+  /// 1.3.101: a ligação com habilidades não conta (ela fica sempre à mostra,
+  /// fora de "Mais opções").
+  bool get anyMoreOptions => ranks || exclusive || requirement;
 
   /// Visual de Talento/Façanha/Lenda: vem do Aprimoramento (1.3.78).
   bool get tiers => ranks;
@@ -186,20 +191,31 @@ List<Map<String, dynamic>> nodeGroupMates(Character c, Map<String, dynamic> node
 
 String requirementText(({String attribute, int need, int have}) r) => 'Precisa de ${r.attribute} ${r.need} (você tem ${r.have})';
 
+/// Nó das árvores das 8 classes do RPG pirata (1.3.101).
+bool nodeIsClassTree(Map<String, dynamic> node) => node['classTree'] == true;
+
+/// Nó do ramo "Início" (já nasce desbloqueado; é da especialidade).
+bool nodeIsStartUnlocked(Map<String, dynamic> node) => node['startUnlocked'] == true;
+
+/// A escolha exclusiva vale para o nó: nas 8 classes sempre (como o statBonus
+/// do Pirata); nos outros nós, só com a opção ligada no sistema (1.3.101).
+bool nodeUsesExclusive(Map<String, dynamic> node, SkillTreeFeatures features) => features.exclusive || nodeIsClassTree(node);
+
 /// Nível máximo que o nó alcança com as funções do sistema: 3 com o
-/// Aprimoramento ligado (ou nó com [nodeHasStatBonus], 1.3.87); senão 1.
+/// Aprimoramento ligado (ou nó com [nodeHasStatBonus], 1.3.87); senão 1. Nós
+/// das 8 classes têm um nível só (1.3.101).
 int nodeMaxRankFor(Map<String, dynamic> node, SkillTreeFeatures features) =>
-    features.ranks || nodeHasStatBonus(node) ? nodeMaxRank(node) : 1;
+    !nodeIsClassTree(node) && (features.ranks || nodeHasStatBonus(node)) ? nodeMaxRank(node) : 1;
 
 /// O nó tem os níveis de Talento/Façanha/Lenda ativos (sistema ou statBonus).
-bool nodeUsesRanks(Map<String, dynamic> node, SkillTreeFeatures features) => features.ranks || nodeHasStatBonus(node);
+bool nodeUsesRanks(Map<String, dynamic> node, SkillTreeFeatures features) => !nodeIsClassTree(node) && (features.ranks || nodeHasStatBonus(node));
 
 /// Mensagem do porquê não dá para desbloquear/aprimorar, ou null se dá.
 String? nodeRaiseBlock(RpgSystem? system, Character c, Map<String, dynamic> node) {
   final features = SkillTreeFeatures.of(system);
   // Sem Aprimoramento, desbloqueada já é o máximo (menos nós com statBonus).
   if (nodeRank(node) >= nodeMaxRankFor(node, features)) return 'Já está no nível máximo.';
-  final closer = features.exclusive ? nodeClosedBy(c, node) : null;
+  final closer = nodeUsesExclusive(node, features) ? nodeClosedBy(c, node) : null;
   if (closer != null) return 'Fechado pela escolha: ${nodeName(closer)}';
   if (!nodeParentReady(c, node)) return 'Desbloqueie primeiro a habilidade anterior deste ramo.';
   final requirement = nodeRequirement(system, c, node);
@@ -213,6 +229,8 @@ String? nodeRaiseBlock(RpgSystem? system, Character c, Map<String, dynamic> node
 String? nodeLowerBlock(Character c, Map<String, dynamic> node, {RpgSystem? system}) {
   final rank = nodeRank(node);
   if (rank <= 0) return 'Esta habilidade já está bloqueada.';
+  // 1.3.101: o ramo "Início" das 8 classes não pode ser bloqueado.
+  if (nodeIsStartUnlocked(node)) return skillTreeStartNodeHint;
   final toZero = rank == 1 || !nodeUsesRanks(node, SkillTreeFeatures.of(system));
   if (toZero && nodeHasUnlockedChild(c, node)) return 'Bloqueie primeiro as habilidades que dependem desta.';
   return null;
@@ -224,10 +242,29 @@ int nodeLoweredRank(Map<String, dynamic> node, RpgSystem? system) =>
 
 // ------------------------------------------------ troca de classe (1.3.90)
 
+/// Dica do botão de diminuir nos nós do ramo "Início" (1.3.101).
+const skillTreeStartNodeHint = 'Faz parte da especialidade';
+
 /// "Árvore sem uso": tem nós, TODOS vieram de um modelo (campo 'template') e
-/// nenhum tem nível > 0. Árvore vazia não conta.
+/// nenhum tem nível > 0. Árvore vazia não conta. 1.3.101: os nós do Início
+/// ('startUnlocked') não contam como progresso.
 bool skillTreeIsUntouchedTemplate(Character c) =>
-    c.skillTree.isNotEmpty && c.skillTree.every((node) => node.containsKey('template') && nodeRank(node) == 0);
+    c.skillTree.isNotEmpty && c.skillTree.every((node) => node.containsKey('template') && (nodeRank(node) == 0 || nodeIsStartUnlocked(node)));
+
+/// Cria a habilidade de cada nó desbloqueado com 'addToAbilities' que ainda
+/// não tem habilidade ligada (1.3.101): logo depois de gerar uma árvore (o
+/// Início já nasce desbloqueado) e, uma vez, ao abrir a ficha (correção dos
+/// desbloqueados antes da ligação sempre ligada). Uma habilidade com o mesmo
+/// nome criada à mão não é alterada. Devolve true se algo mudou.
+bool syncUnlockedTreeAbilities(Character c) {
+  var changed = false;
+  for (final node in c.skillTree) {
+    if (nodeRank(node) <= 0 || node['addToAbilities'] != true) continue;
+    if (linkedAbilityName(c, node) != null) continue;
+    if (syncNodeAbility(c, node)) changed = true;
+  }
+  return changed;
+}
 
 /// Remove a árvore (nós e ramos), desfazendo antes o que os nós aplicaram na
 /// ficha: o bônus de recurso (Pirata) e as habilidades vindas da árvore
@@ -441,15 +478,18 @@ List<({Map<String, dynamic>? branch, List<Map<String, dynamic>> nodes})> skillTr
 // ------------------------------------------------------------ habilidades
 
 /// Campos da habilidade criada pelo nó (mesmo formato do editor de habilidades).
+/// 1.3.101: 'durationType' gravado vazio ('') = sem duração; ausente continua
+/// 'instant' (nós antigos).
 Map<String, dynamic> nodeAbilitySettings(Map<String, dynamic> node) {
   final raw = node['ability'];
   final map = raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
+  final noDuration = map.containsKey('durationType') && _str(map['durationType']).isEmpty;
   return {
     'category': _str(map['category']).isEmpty ? 'Habilidade' : _str(map['category']),
     'damage': _str(map['damage']),
     'cost': (map['cost'] as num?)?.toInt() ?? 0,
     'resource': _str(map['resource']),
-    'durationType': _str(map['durationType']).isEmpty ? 'instant' : _str(map['durationType']),
+    'durationType': noDuration ? '' : (_str(map['durationType']).isEmpty ? 'instant' : _str(map['durationType'])),
     'turns': _str(map['turns']),
   };
 }
