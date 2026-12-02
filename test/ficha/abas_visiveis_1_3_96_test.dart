@@ -84,10 +84,12 @@ void main() {
       RpgSystem(id: 's', name: 'S', treeRanks: true),
       RpgSystem(id: 's', name: 'S', treeExclusive: true),
       RpgSystem(id: 's', name: 'S', treeAttributeRequirement: true),
-      RpgSystem(id: 's', name: 'S', treeAbilityLink: true),
     ]) {
       expect(characterTabApplies('skillTree', Character(id: 'a', name: 'A'), on), isTrue);
     }
+    // 1.3.101: a ligação com habilidades vale sempre; treeAbilityLink não
+    // mostra mais a aba sozinho.
+    expect(characterTabApplies('skillTree', Character(id: 'a', name: 'A'), RpgSystem(id: 's', name: 'S', treeAbilityLink: true)), isFalse);
     for (final id in ['general', 'attributesResources', 'abilities', 'inventory', 'sections']) {
       expect(characterTabApplies(id, Character(id: 'a', name: 'A'), system), isTrue, reason: id);
     }
