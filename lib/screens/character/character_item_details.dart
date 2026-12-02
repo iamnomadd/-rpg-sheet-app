@@ -12,6 +12,17 @@ String itemDetailsCategory(Map<String, dynamic> details, {required bool ability}
   return ability ? 'Habilidade' : 'Outro';
 }
 
+/// Duração de uma habilidade/magia (1.3.100): "N turnos" ("1 turno"),
+/// "Instantânea", ou null sem duração. Usada pelo painel de descrição e pelo
+/// cartão de ação rápida.
+String? abilityDurationText(Map<String, dynamic> details) {
+  final durationType = details['durationType']?.toString() ?? '';
+  final turns = details['turns']?.toString().trim() ?? '';
+  if (durationType == 'turns' && turns.isNotEmpty) return '$turns ${turns == '1' ? 'turno' : 'turnos'}';
+  if (durationType == 'instant') return 'Instantânea';
+  return null;
+}
+
 /// Linha de dados do painel, só com o que existir: "Dano X", "Custo N
 /// recurso", "Duração: N turnos" / "Instantânea", "Munição a/b" e "Reserva N"
 /// (só arma que usa munição) e "Qtd. N".
@@ -25,13 +36,8 @@ List<String> itemDetailsLines(Character character, String name, Map<String, dyna
     final resource = details['resource']?.toString().isNotEmpty == true ? details['resource'].toString() : 'Energia';
     if (cost > 0) lines.add('Custo $cost $resource');
     if (category != 'Passiva') {
-      final durationType = details['durationType']?.toString() ?? '';
-      final turns = details['turns']?.toString().trim() ?? '';
-      if (durationType == 'turns' && turns.isNotEmpty) {
-        lines.add('Duração: $turns ${turns == '1' ? 'turno' : 'turnos'}');
-      } else if (durationType == 'instant') {
-        lines.add('Instantânea');
-      }
+      final duration = abilityDurationText(details);
+      if (duration != null) lines.add(duration == 'Instantânea' ? duration : 'Duração: $duration');
     }
   } else {
     if (category == 'Arma' && itemUsesAmmo(name, details)) {

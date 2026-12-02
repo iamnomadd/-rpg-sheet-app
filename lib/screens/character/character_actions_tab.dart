@@ -264,6 +264,9 @@ class _ActionsTabState extends State<_ActionsTab> with SingleTickerProviderState
             sub.add('$cost $resource');
             enabled = (c.resourceValues[resource] ?? 0) >= cost;
           }
+          // 1.3.100: depois do custo, a duração ("3 turnos", "Instantânea").
+          final duration = abilityDurationText(d);
+          if (duration != null) sub.add(duration);
         }
 
         final row = Card(
