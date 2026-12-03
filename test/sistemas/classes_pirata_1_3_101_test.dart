@@ -113,12 +113,15 @@ void main() {
 
   group('estrutura das árvores', () {
     for (final entry in _allNames.entries) {
-      test('${entry.key}: 4 ramos e 5 nós (Início desbloqueado + tier 2 no grupo tier2)', () {
+      // 1.3.102: a árvore ganhou o tier 3 (8 nós); aqui, os 5 primeiros
+      // (Início + tier 2) continuam iguais.
+      test('${entry.key}: 4 ramos; Início desbloqueado + tier 2 no grupo tier2', () {
         final g = SkillTreeTemplates.generate(entry.key, resources: _pirateResources);
         expect(g.branches.map((b) => b['name']), ['Início', 'Ataque', 'Defesa', 'Utilidade']);
         expect(g.branches.map((b) => b['id']), [for (final s in ['inicio', 'ataque', 'defesa', 'utilidade']) 'template_${entry.key}_ramo_$s']);
-        expect(g.nodes.map((n) => n['name']), entry.value);
-        expect(g.nodes.map((n) => n['id']), [for (final s in ['passiva', 'inicial', 't2_ataque', 't2_defesa', 't2_utilidade']) 'template_${entry.key}_$s']);
+        expect(g.nodes, hasLength(8));
+        expect(g.nodes.take(5).map((n) => n['name']), entry.value);
+        expect(g.nodes.take(5).map((n) => n['id']), [for (final s in ['passiva', 'inicial', 't2_ataque', 't2_defesa', 't2_utilidade']) 'template_${entry.key}_$s']);
         for (final n in g.nodes) {
           expect(n['template'], entry.key);
           expect(n['classTree'], isTrue);
@@ -127,7 +130,7 @@ void main() {
           expect(n.containsKey('rankTexts'), isFalse, reason: 'um nível só');
         }
         final start = g.nodes.take(2).toList();
-        final tier2 = g.nodes.skip(2).toList();
+        final tier2 = g.nodes.skip(2).take(3).toList();
         for (final n in start) {
           expect(nodeRank(n), 1);
           expect(n['startUnlocked'], isTrue);
@@ -147,12 +150,14 @@ void main() {
     }
 
     test('Guardião inteiro: nomes, descrições e dados exatos', () {
-      final g = SkillTreeTemplates.generate('Guardião', resources: _pirateResources).nodes;
+      // 1.3.102: Início + tier 2 (o tier 3 tem teste próprio).
+      final g = SkillTreeTemplates.generate('Guardião', resources: _pirateResources).nodes.take(5).toList();
       expect([for (final n in g) n['description']], [
         'Especialidade de Têmpera. 1x por rodada, recebe no lugar um golpe dado num aliado ao lado e rola o bloqueio.',
         'Com sucesso, derruba ou empurra o alvo; com crítico, também atordoa. Depois, defende com −1 dado.',
         'Ao bloquear com sucesso, contra-ataca na hora; com parcial, +2 no próximo ataque contra ele.',
-        'Até seu próximo turno, você não se move e aliados ao seu lado recebem −2 de dano.',
+        // 1.3.102: texto novo da Muralha.
+        'Até seu próximo turno, você não se move e os aliados ao seu lado recebem −2 de dano.',
         'Você e um aliado se movem juntos; ninguém pode atirar nele durante o movimento.',
       ]);
       expect([for (final n in g) n['ability']], [
@@ -165,7 +170,8 @@ void main() {
     });
 
     test('Arauto inteiro: o tier 2 termina com "Vale em combate e em testes, sem rolar."', () {
-      final g = SkillTreeTemplates.generate('Arauto', resources: _pirateResources).nodes;
+      // 1.3.102: Início + tier 2 (o tier 3 do Arauto não leva a frase).
+      final g = SkillTreeTemplates.generate('Arauto', resources: _pirateResources).nodes.take(5).toList();
       expect([for (final n in g) n['description']], [
         'Especialidade de Sorte. Na rolagem de sorte, rola 2d20 e fica com o maior.',
         'Rola de novo uma rolagem sua ou de um aliado. Se der falha, o mestre ganha uma complicação.',
@@ -179,10 +185,12 @@ void main() {
     });
 
     test('passivas começam com "Especialidade de <atributo>."', () {
-      for (final (cls, attribute) in [('Guardião', 'Têmpera'), ('Engenheiro', 'Engenho'), ('Trapaceiro', 'Malícia'), ('Arauto', 'Sorte'), ('Colosso', 'Têmpera + Engenho'), ('Brigão', 'Têmpera + Malícia'), ('Caçador', 'Engenho + Malícia'), ('Líder', 'versátil')]) {
+      for (final (cls, attribute) in [('Guardião', 'Têmpera'), ('Engenheiro', 'Engenho'), ('Trapaceiro', 'Malícia'), ('Arauto', 'Sorte'), ('Colosso', 'Têmpera + Engenho'), ('Brigão', 'Têmpera + Malícia'), ('Caçador', 'Engenho + Malícia')]) {
         final passive = SkillTreeTemplates.generate(cls, resources: _pirateResources).nodes.first;
         expect(passive['description'], startsWith('Especialidade de $attribute. '), reason: cls);
       }
+      // 1.3.102: o Líder é "Especialidade versátil.".
+      expect(SkillTreeTemplates.generate('Líder', resources: _pirateResources).nodes.first['description'], startsWith('Especialidade versátil. '));
     });
 
     test('custo no recurso principal sem Êxtase; custo 0 sem recursos', () {
@@ -232,7 +240,8 @@ void main() {
     });
 
     testWidgets('treeExclusive DESLIGADO: Muralha fecha os outros dois e cria a habilidade; voltar a 0 remove e reabre', (tester) async {
-      final c = _withClassTree('Guardião');
+      // 1.3.102: o tier 2 libera no nível 2.
+      final c = _withClassTree('Guardião')..level = 2;
       await _pump(tester, c, const SkillTreeScreen(characterId: 'p1'));
       await _primary(tester, 'Muralha');
       expect(nodeRank(_node(c, 'Muralha')), 1);
@@ -318,7 +327,8 @@ void main() {
     expect(find.descendant(of: card, matching: find.text('1 Êxtase • 1 turno')), findsOneWidget);
     await tester.tap(find.descendant(of: quick, matching: find.text('Muralha')));
     await _settle(tester);
-    expect(tester.widget<Text>(find.byKey(const ValueKey('item-details-description'))).data, 'Até seu próximo turno, você não se move e aliados ao seu lado recebem −2 de dano.');
+    // 1.3.102: texto novo da Muralha.
+    expect(tester.widget<Text>(find.byKey(const ValueKey('item-details-description'))).data, 'Até seu próximo turno, você não se move e os aliados ao seu lado recebem −2 de dano.');
     await _finish(tester);
   });
 

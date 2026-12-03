@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -529,6 +530,22 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
     if (mounted) setState(() {});
   }
 
+  /// Tiers do modelo que faltam na árvore das 8 classes (1.3.102).
+  ({List<Map<String, dynamic>> nodes, List<Map<String, dynamic>> branches}) _missingTiers(Character character) =>
+      SkillTreeTemplates.missingClassTiers(character.skillTree, character.skillTreeBranches, resources: _system(character)?.resources ?? character.resourceValues.keys);
+
+  /// "Atualizar árvore": só ACRESCENTA os nós dos tiers que faltam (e os
+  /// ramos); os existentes, o nível e as habilidades não mudam.
+  Future<void> _updateTree(Character character) async {
+    final missing = _missingTiers(character);
+    if (missing.nodes.isEmpty) return;
+    character.skillTree.addAll(missing.nodes);
+    character.skillTreeBranches.addAll(missing.branches);
+    await context.read<AppState>().updateCharacter(character);
+    _message('Árvore atualizada: ${missing.nodes.length} habilidade(s) nova(s).');
+    if (mounted) setState(() {});
+  }
+
   /// Desbloquear (0 → 1) ou aprimorar (+1).
   Future<void> _raise(Character character, Map<String, dynamic> node) async {
     final block = nodeRaiseBlock(_system(character), character, node);
@@ -647,6 +664,11 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
   }
 
   Future<void> _showNode(Character character, Map<String, dynamic> node) async {
+    // 1.3.102: tier acima do nível do personagem: o detalhe não abre.
+    if (nodeLockedByLevel(character, node)) {
+      _message('${nodeLevelLockText(node)}.');
+      return;
+    }
     final description = node['description']?.toString().trim() ?? '';
     final system = _system(character);
     final features = SkillTreeFeatures.of(system);
@@ -939,6 +961,8 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
                 tiers: nodeUsesRanks(node, features),
                 ranks: nodeUsesRanks(node, features),
                 bonusLine: nodeStatBonusLine(character, node),
+                // 1.3.102: tier acima do nível do personagem (borrado).
+                lockedLevel: nodeLockedByLevel(character, node) ? nodeClassTier(node) : null,
                 onTap: () => _showNode(character, node),
                 onToggle: () => _toggle(character, node),
               ),
@@ -1118,6 +1142,20 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
             ],
           ),
         ),
+        // 1.3.102: árvore das 8 classes sem um tier que existe no modelo.
+        if (_missingTiers(character).nodes.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                key: const ValueKey('skill-tree-update'),
+                onPressed: () => _updateTree(character),
+                icon: const Icon(Icons.update),
+                label: const Text('Atualizar árvore'),
+              ),
+            ),
+          ),
         const Divider(height: 1),
         Expanded(
           child: character.skillTree.isEmpty
@@ -1392,6 +1430,10 @@ class _SkillNodeCard extends StatelessWidget {
   /// Linha do bônus de recurso (Pirata, 1.3.87); só no cartão normal.
   final String? bonusLine;
 
+  /// 1.3.102: tier acima do nível do personagem (8 classes): o cartão fica
+  /// borrado, com "Libera no nível N" por cima; null = liberado.
+  final int? lockedLevel;
+
   const _SkillNodeCard({
     required this.node,
     required this.state,
@@ -1403,10 +1445,58 @@ class _SkillNodeCard extends StatelessWidget {
     this.tiers = true,
     this.ranks = true,
     this.bonusLine,
+    this.lockedLevel,
   });
 
   @override
   Widget build(BuildContext context) {
+    final card = _card(context);
+    final level = lockedLevel;
+    if (level == null) return card;
+    // Borrado (nome e textos ilegíveis), sem toque no que está embaixo; por
+    // cima, nítido, o cadeado e "Libera no nível N". Tocar só avisa.
+    final color = AbyssPalette.of(context).goldLight;
+    return Semantics(
+      container: true,
+      button: true,
+      excludeSemantics: true,
+      label: 'Habilidade bloqueada. Libera no nível $level',
+      onTap: onTap,
+      child: GestureDetector(
+        key: ValueKey('skill-node-level-lock-${nodeId(node)}'),
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Stack(children: [
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ImageFiltered(
+                key: ValueKey('skill-node-blur-${nodeId(node)}'),
+                imageFilter: ui.ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+                child: card,
+              ),
+            ),
+          ),
+          Positioned.fill(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.lock_outline, size: compact ? 14 : 18, color: color),
+                    const SizedBox(width: 4),
+                    Text('Libera no nível $level', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: color, fontWeight: FontWeight.w700)),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _card(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final unlocked = state == _NodeState.unlocked;
     final available = state == _NodeState.available;
@@ -1551,8 +1641,9 @@ class _SkillNodeCard extends StatelessWidget {
             IconButton(
               visualDensity: VisualDensity.compact,
               // 1.3.101: o ramo "Início" das 8 classes não pode ser bloqueado.
-              tooltip: unlocked && nodeIsStartUnlocked(node) ? skillTreeStartNodeHint : unlocked ? (ranks && nodeMaxRank(node) > 1 ? 'Aprimorar ou reduzir' : 'Bloquear') : available ? 'Desbloquear' : closed ? 'Fechada pela escolha' : 'Requer pré-requisito',
-              onPressed: unlocked && nodeIsStartUnlocked(node) ? null : unlocked || available ? onToggle : (closed ? onTap : null),
+              tooltip: lockedLevel != null ? 'Libera no nível $lockedLevel' : unlocked && nodeIsStartUnlocked(node) ? skillTreeStartNodeHint : unlocked ? (ranks && nodeMaxRank(node) > 1 ? 'Aprimorar ou reduzir' : 'Bloquear') : available ? 'Desbloquear' : closed ? 'Fechada pela escolha' : 'Requer pré-requisito',
+              // 1.3.102: bloqueado pelo nível: aumentar desabilitado.
+              onPressed: lockedLevel != null || (unlocked && nodeIsStartUnlocked(node)) ? null : unlocked || available ? onToggle : (closed ? onTap : null),
               icon: Icon(unlocked ? Icons.lock_open_rounded : Icons.lock_outline, size: 18),
             ),
           ],
