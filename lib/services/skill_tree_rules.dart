@@ -197,6 +197,25 @@ bool nodeIsClassTree(Map<String, dynamic> node) => node['classTree'] == true;
 /// Nó do ramo "Início" (já nasce desbloqueado; é da especialidade).
 bool nodeIsStartUnlocked(Map<String, dynamic> node) => node['startUnlocked'] == true;
 
+/// Tier do nó das 8 classes (1.3.102): 1 no ramo "Início" e N no grupo
+/// 'tierN'. Nós de outras árvores: null.
+int? nodeClassTier(Map<String, dynamic> node) {
+  if (!nodeIsClassTree(node)) return null;
+  final match = RegExp(r'^tier(\d+)$').firstMatch(nodeGroup(node));
+  return match == null ? 1 : int.parse(match.group(1)!);
+}
+
+/// O nó das 8 classes ainda não está liberado pelo nível do personagem
+/// (1.3.102): nível do nó 0 e nível do personagem abaixo do tier. Um nó já
+/// desbloqueado nunca fica preso (descer de nível não tira nada).
+bool nodeLockedByLevel(Character c, Map<String, dynamic> node) {
+  final tier = nodeClassTier(node);
+  return tier != null && nodeRank(node) == 0 && c.level < tier;
+}
+
+/// "Libera no nível N" (sem ponto, para o cartão).
+String nodeLevelLockText(Map<String, dynamic> node) => 'Libera no nível ${nodeClassTier(node) ?? 1}';
+
 /// A escolha exclusiva vale para o nó: nas 8 classes sempre (como o statBonus
 /// do Pirata); nos outros nós, só com a opção ligada no sistema (1.3.101).
 bool nodeUsesExclusive(Map<String, dynamic> node, SkillTreeFeatures features) => features.exclusive || nodeIsClassTree(node);
@@ -213,6 +232,8 @@ bool nodeUsesRanks(Map<String, dynamic> node, SkillTreeFeatures features) => !no
 /// Mensagem do porquê não dá para desbloquear/aprimorar, ou null se dá.
 String? nodeRaiseBlock(RpgSystem? system, Character c, Map<String, dynamic> node) {
   final features = SkillTreeFeatures.of(system);
+  // 1.3.102: tier acima do nível do personagem (8 classes).
+  if (nodeLockedByLevel(c, node)) return '${nodeLevelLockText(node)}.';
   // Sem Aprimoramento, desbloqueada já é o máximo (menos nós com statBonus).
   if (nodeRank(node) >= nodeMaxRankFor(node, features)) return 'Já está no nível máximo.';
   final closer = nodeUsesExclusive(node, features) ? nodeClosedBy(c, node) : null;
