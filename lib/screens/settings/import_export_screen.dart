@@ -8,6 +8,7 @@ import '../../models/character.dart';
 import '../../models/rpg_system.dart';
 import '../../services/app_state.dart';
 import '../../services/rpg_file_service.dart';
+import '../../app/wide_layout.dart';
 
 class ImportExportScreen extends StatefulWidget {
   const ImportExportScreen({super.key});
@@ -178,7 +179,7 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
     final state = context.watch<AppState>();
     return Scaffold(
       appBar: AppBar(title: const Text('Importar e exportar')),
-      body: ListView(
+      body: CenteredContent(child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           if (busy) const LinearProgressIndicator(),
@@ -272,7 +273,7 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
               ),
             ),
         ],
-      ),
+      )),
     );
   }
 }

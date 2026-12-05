@@ -66,7 +66,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
               onPressed: () => _editInfo(context, c)),
         ],
       ),
-      body: ListView(
+      body: CenteredContent(child: ListView(
           padding: const EdgeInsets.all(16),
           children: spacedCards([
             Card(
@@ -181,7 +181,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
                 trailing: const Icon(Icons.tune),
                 onTap: () => _visibility(context, c),
               )),
-          ])),
+          ]))),
     );
   }
 

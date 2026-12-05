@@ -17,6 +17,7 @@ import 'initiative_tools.dart';
 import '../../widgets/attribute_dice.dart';
 import '../../widgets/card_spacing.dart';
 import '../../widgets/dispose_on_removed.dart';
+import '../../app/wide_layout.dart';
 
 class NpcSheetScreen extends StatefulWidget {
   final String campaignId;
@@ -118,7 +119,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
           ],
         ),
       ),
-      body: TabBarView(
+      body: CenteredContent(child: TabBarView(
         controller: _tabs,
         children: [
           _summary(campaign, npc, sheet),
@@ -134,7 +135,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
               descriptions: sheet.inventoryDescriptions),
           _notes(campaign, npc, sheet),
         ],
-      ),
+      )),
     );
   }
 

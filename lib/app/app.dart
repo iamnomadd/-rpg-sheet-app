@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../widgets/tap_page_target.dart';
 import '../widgets/save_failed_banner.dart';
 import 'abyss_theme.dart';
+import 'wide_layout.dart';
 import '../services/app_state.dart';
 import '../services/cloud_service.dart';
 import '../services/password_recovery.dart';
@@ -233,7 +234,9 @@ class _MainTabsShellState extends State<MainTabsShell> {
           child: Container(
             height: 78,
             decoration: AbyssNavBarDecoration(palette: AbyssPalette.of(context)),
-            child: ValueListenableBuilder<int>(
+            // 1.3.103: em tela larga, os itens ficam centralizados (largura
+            // máxima do conteúdo), sem esticar.
+            child: CenteredContent(child: ValueListenableBuilder<int>(
               valueListenable: index,
               builder: (context, current, _) {
                 final safeIndex = current >= pages.length ? pages.length - 1 : current;
@@ -258,7 +261,7 @@ class _MainTabsShellState extends State<MainTabsShell> {
                   }),
                 );
               },
-            ),
+            )),
           ),
         ),
       ),

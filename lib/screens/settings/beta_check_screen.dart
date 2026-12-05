@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/app_state.dart';
+import '../../app/wide_layout.dart';
 
 class BetaCheckScreen extends StatefulWidget {
   const BetaCheckScreen({super.key});
@@ -36,7 +37,7 @@ class _BetaCheckScreenState extends State<BetaCheckScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Verificação de integridade')),
-      body: ListView(
+      body: CenteredContent(child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Card(
@@ -130,7 +131,7 @@ class _BetaCheckScreenState extends State<BetaCheckScreen> {
             textAlign: TextAlign.center,
           ),
         ],
-      ),
+      )),
     );
   }
 }

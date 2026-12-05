@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/character.dart';
 import '../../models/rpg_system.dart';
@@ -16,6 +17,7 @@ import '../../app/abyss_resource_art.dart';
 import '../../app/abyss_tab_art.dart';
 import '../../app/abyss_skill_art.dart';
 import '../../app/abyss_theme.dart';
+import '../../app/wide_layout.dart';
 import '../../app/theme.dart';
 import '../../app/condition_presets.dart';
 import '../../services/skill_tree_templates.dart';
@@ -72,6 +74,19 @@ bool characterTabApplies(String id, Character c, RpgSystem system) => switch (id
       _ => true,
     };
 
+/// Preferências do modo dividido da ficha (1.3.103): só deste aparelho, fora
+/// da ficha (não sincronizam nem vão no .rpg).
+const kSheetSplitModeKey = 'sheet_split_mode';
+const kSheetSplitRatioKey = 'sheet_split_ratio';
+const kSheetSplitLeftTabKey = 'sheet_split_left_tab';
+const double kSheetSplitDefaultRatio = 0.42;
+const double kSheetSplitMinRatio = 0.30;
+const double kSheetSplitMaxRatio = 0.60;
+
+/// Proporção da coluna esquerda dentro dos limites (inválida volta ao padrão).
+double clampSheetSplitRatio(double ratio) =>
+    ratio.isFinite ? ratio.clamp(kSheetSplitMinRatio, kSheetSplitMaxRatio).toDouble() : kSheetSplitDefaultRatio;
+
 class _CharacterScreenState extends State<CharacterScreen> {
   int tab = 0;
   /// Id da aba atual (1.3.96): com abas escondidas/voltando, o índice muda
@@ -95,12 +110,22 @@ class _CharacterScreenState extends State<CharacterScreen> {
   final _outerScroll = ScrollController();
   final _headerKey = GlobalKey(debugLabel: 'sheet-header');
   final _showTitle = ValueNotifier<bool>(false);
+  /// Modo dividido (1.3.103, telas a partir de [kWideBreakpoint]): rolagem do
+  /// painel esquerdo e preferências do aparelho.
+  final _leftScroll = ScrollController();
+  bool _splitMode = true;
+  double _splitRatio = kSheetSplitDefaultRatio;
+  String? _splitLeftTab;
+  /// O último build mostrou as duas colunas.
+  bool _splitActive = false;
 
   @override
   void initState() {
     super.initState();
     _tabController = PageController(initialPage: tab);
     _outerScroll.addListener(_onOuterScroll);
+    _leftScroll.addListener(_onLeftScroll);
+    _loadSplitPrefs();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final state = context.read<AppState>();
@@ -116,6 +141,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
     _tabController.dispose();
     _tabBarController.dispose();
     _outerScroll.dispose();
+    _leftScroll.dispose();
     _showTitle.dispose();
     _resourceDeltas.dispose();
     super.dispose();
@@ -149,10 +175,78 @@ class _CharacterScreenState extends State<CharacterScreen> {
 
   /// O nome na AppBar só quando o cabeçalho saiu da tela (1.3.97).
   void _onOuterScroll() {
-    if (!_outerScroll.hasClients) return;
+    if (_splitActive || !_outerScroll.hasClients) return;
+    _updateShowTitle(_outerScroll.offset);
+  }
+
+  /// No modo dividido, o cabeçalho fica no painel esquerdo (1.3.103).
+  void _onLeftScroll() {
+    if (!_splitActive || !_leftScroll.hasClients) return;
+    _updateShowTitle(_leftScroll.offset);
+  }
+
+  void _updateShowTitle(double offset) {
     final height = _headerKey.currentContext?.size?.height;
-    final hidden = height != null && height > 0 && _outerScroll.offset >= height - 1;
+    final hidden = height != null && height > 0 && offset >= height - 1;
     if (hidden != _showTitle.value) _showTitle.value = hidden;
+  }
+
+  Future<void> _loadSplitPrefs() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
+      final mode = prefs.getBool(kSheetSplitModeKey) ?? true;
+      final ratio = clampSheetSplitRatio(prefs.getDouble(kSheetSplitRatioKey) ?? kSheetSplitDefaultRatio);
+      final left = prefs.getString(kSheetSplitLeftTabKey);
+      if (mode == _splitMode && ratio == _splitRatio && left == _splitLeftTab) return;
+      setState(() {
+        // Lido logo ao abrir: com outro modo, a ficha abre na primeira aba
+        // como sempre (e não na que o primeiro quadro marcou).
+        if (mode != _splitMode) {
+          _tabId = null;
+          tab = 0;
+        }
+        _splitMode = mode;
+        _splitRatio = ratio;
+        _splitLeftTab = left;
+      });
+    } catch (e) {
+      debugPrint('Ler preferências do modo dividido falhou: $e');
+    }
+  }
+
+  Future<void> _saveSplitPref(Future<bool> Function(SharedPreferences prefs) write) async {
+    try {
+      await write(await SharedPreferences.getInstance());
+    } catch (e) {
+      debugPrint('Salvar preferência do modo dividido falhou: $e');
+    }
+  }
+
+  void _toggleSplitMode() {
+    setState(() => _splitMode = !_splitMode);
+    _saveSplitPref((p) => p.setBool(kSheetSplitModeKey, _splitMode));
+  }
+
+  void _setSplitLeftTab(String id) {
+    if (id == _splitLeftTab) return;
+    setState(() => _splitLeftTab = id);
+    _saveSplitPref((p) => p.setString(kSheetSplitLeftTabKey, id));
+  }
+
+  void _setSplitRatio(double ratio, {bool save = false}) {
+    final value = clampSheetSplitRatio(ratio);
+    if (value != _splitRatio) setState(() => _splitRatio = value);
+    if (save) _saveSplitPref((p) => p.setDouble(kSheetSplitRatioKey, _splitRatio));
+  }
+
+  /// Aba do painel esquerdo: a salva, se visível; senão Em Cena; senão a
+  /// primeira visível.
+  String _splitLeftFor(List<String> visible) {
+    final saved = _splitLeftTab;
+    if (saved != null && visible.contains(saved)) return saved;
+    if (visible.contains('general')) return 'general';
+    return visible.first;
   }
 
   Future<void> _editBasic() async {
@@ -527,6 +621,28 @@ class _CharacterScreenState extends State<CharacterScreen> {
     }
     for (final section in system.sections) { c.sectionNotes.putIfAbsent(section, () => ''); }
 
+    // 1.3.103: pela largura disponível. Até kContentMaxWidth nada muda; acima
+    // disso o conteúdo fica centralizado; a partir de kWideBreakpoint a ficha
+    // pode dividir a tela em duas colunas.
+    return LayoutBuilder(builder: (context, constraints) {
+    final width = constraints.maxWidth;
+    final wide = isWideWidth(width);
+    // 1.3.96: só as abas que se aplicam (a ordem salva não muda).
+    final visible = _normalizedTabOrder(c).where((id) => characterTabApplies(id, c, system)).toList();
+    final split = wide && _splitMode && visible.length >= 2;
+    if (split != _splitActive) {
+      // A rolagem que esconde o cabeçalho mudou de lugar: o título volta a
+      // seguir o cabeçalho depois do quadro.
+      _splitActive = split;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _showTitle.value = false;
+        if (split) { _onLeftScroll(); } else { _onOuterScroll(); }
+      });
+    }
+    final leftId = split ? _splitLeftFor(visible) : null;
+    final centered = split || width > kContentMaxWidth;
+
     // Canal do número flutuante dos recursos (só mudanças feitas nesta tela).
     return ResourceDeltaScope(events: _resourceDeltas, child: Scaffold(
       bottomNavigationBar: PlayerTurnBanner(character: c),
@@ -540,6 +656,14 @@ class _CharacterScreenState extends State<CharacterScreen> {
           ),
         ),
         actions: [
+          if (wide)
+            IconButton(
+              key: const ValueKey('sheet-split-toggle'),
+              tooltip: split ? 'Tela única' : 'Dividir tela',
+              isSelected: split,
+              icon: const Icon(Icons.vertical_split_outlined),
+              onPressed: _toggleSplitMode,
+            ),
           IconButton(
             tooltip: 'Solicitações de Mestre',
             icon: const Icon(Icons.how_to_reg_outlined),
@@ -609,8 +733,8 @@ class _CharacterScreenState extends State<CharacterScreen> {
       ),
       body: Builder(
         builder: (context) {
-          // 1.3.96: só as abas que se aplicam (a ordem salva não muda).
-          final order = _normalizedTabOrder(c).where((id) => characterTabApplies(id, c, system)).toList();
+          // No modo dividido, a barra mostra as abas visíveis menos a do painel.
+          final order = leftId == null ? visible : visible.where((id) => id != leftId).toList();
           _applyVisibleOrder(order);
           if (tab >= order.length) _selectTab(0);
           // A aba atual mudou (deslizar, tocar ou abrir): a barra acompanha
@@ -624,55 +748,51 @@ class _CharacterScreenState extends State<CharacterScreen> {
           }
           // 72 com texto 1.0; com texto maior, cresce o mesmo que o rótulo.
           final tabsHeight = 72 + textGrowth(context, 'Ág', Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w800));
-          _emCenaAnchors.pinnedHeight = tabsHeight;
-          return NestedScrollView(
-            controller: _outerScroll,
-            headerSliverBuilder: (context, innerBoxIsScrolled) => [
-              SliverToBoxAdapter(child: _Header(key: _headerKey, character: c, system: system, onEditLevel: _editLevel)),
-              SliverPersistentHeader(
-                pinned: true,
-                delegate: _CharacterTabsHeader(
-                  height: tabsHeight,
-                  child: Material(
-                    color: AbyssPalette.of(context).bar,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        border: Border(bottom: BorderSide(
-                          color: Theme.of(context).colorScheme.outlineVariant.withOpacity(.32),
-                        )),
-                      ),
-                      child: SizedBox(
-                        height: tabsHeight,
-                        child: SingleChildScrollView(
-                          controller: _tabBarController,
-                          scrollDirection: Axis.horizontal,
-                          child: Row(children: order.asMap().entries.map((entry) {
-                            final index = entry.key, id = entry.value, selected = tab == index;
-                            return InkWell(
-                              key: _tabKeys.putIfAbsent(id, () => GlobalKey(debugLabel: 'tab-$id')),
-                              onTap: () => _goToTab(index, reduceMotion),
-                              child: AbyssTabCell(
-                                selected: selected,
-                                reduceMotion: reduceMotion,
-                                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-                                icon: (color, selected) => themedCharacterTabIcon(state.themeId, id, size: 22, color: color, selected: selected),
-                                label: _tabLabel(id),
-                                labelStyle: Theme.of(context).textTheme.labelMedium,
-                              ),
-                            );
-                          }).toList()),
-                        ),
-                      ),
-                    ),
+          // Em Cena no painel esquerdo não tem barra fixa por cima.
+          _emCenaAnchors.pinnedHeight = leftId == 'general' ? 0 : tabsHeight;
+          final tabsHeader = SliverPersistentHeader(
+            pinned: true,
+            delegate: _CharacterTabsHeader(
+              height: tabsHeight,
+              child: Material(
+                color: AbyssPalette.of(context).bar,
+                child: Container(
+                  decoration: BoxDecoration(
+                    border: Border(bottom: BorderSide(
+                      color: Theme.of(context).colorScheme.outlineVariant.withOpacity(.32),
+                    )),
+                  ),
+                  child: SizedBox(
+                    height: tabsHeight,
+                    child: _centerIf(centered, SingleChildScrollView(
+                      controller: _tabBarController,
+                      scrollDirection: Axis.horizontal,
+                      child: Row(children: order.asMap().entries.map((entry) {
+                        final index = entry.key, id = entry.value, selected = tab == index;
+                        return InkWell(
+                          key: _tabKeys.putIfAbsent(id, () => GlobalKey(debugLabel: 'tab-$id')),
+                          onTap: () => _goToTab(index, reduceMotion),
+                          child: AbyssTabCell(
+                            selected: selected,
+                            reduceMotion: reduceMotion,
+                            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                            icon: (color, selected) => themedCharacterTabIcon(state.themeId, id, size: 22, color: color, selected: selected),
+                            label: _tabLabel(id),
+                            labelStyle: Theme.of(context).textTheme.labelMedium,
+                          ),
+                        );
+                      }).toList()),
+                    )),
                   ),
                 ),
               ),
-            ],
-            // O arrasto do usuário manda: se ele pegar as páginas no meio da
-            // animação de um toque, a marcação volta a seguir a página.
-            body: NotificationListener<ScrollStartNotification>(
-              onNotification: (notification) => _tapTarget.handleScrollStart(notification, _syncTabWithPage),
-              child: PageView(
+            ),
+          );
+          // O arrasto do usuário manda: se ele pegar as páginas no meio da
+          // animação de um toque, a marcação volta a seguir a página.
+          final pages = NotificationListener<ScrollStartNotification>(
+            onNotification: (notification) => _tapTarget.handleScrollStart(notification, _syncTabWithPage),
+            child: PageView(
               // Recriado quando as abas visíveis mudam (controlador novo).
               key: ValueKey(order.join(',')),
               controller: _tabController,
@@ -680,13 +800,160 @@ class _CharacterScreenState extends State<CharacterScreen> {
               // Durante a animação de um toque, as páginas do meio não mudam a
               // aba marcada (ela já está no destino).
               onPageChanged: (index) { if (mounted && _tapTarget.acceptsPageChange) setState(() => _selectTab(index)); },
-              children: order.map((id) => RepaintBoundary(child: _tabPage(id, c, system))).toList(),
+              children: order.map((id) => RepaintBoundary(child: _centerIf(centered, _tabPage(id, c, system), id: id))).toList(),
             ),
-            ),
+          );
+          final header = _Header(key: _headerKey, character: c, system: system, onEditLevel: _editLevel);
+          if (leftId == null) {
+            return NestedScrollView(
+              controller: _outerScroll,
+              headerSliverBuilder: (context, innerBoxIsScrolled) => [
+                SliverToBoxAdapter(child: _centerIf(centered, header)),
+                tabsHeader,
+              ],
+              body: pages,
+            );
+          }
+          // Modo dividido: painel esquerdo (cabeçalho + seletor + aba
+          // escolhida, tudo rola junto), divisória e a coluna direita com a
+          // barra de abas e as páginas.
+          const dividerWidth = _SplitDivider.width;
+          final available = width - dividerWidth;
+          final leftWidth = (available * _splitRatio).floorToDouble();
+          return Row(
+            key: const ValueKey('sheet-split'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                key: const ValueKey('sheet-split-left'),
+                width: leftWidth,
+                child: NestedScrollView(
+                  controller: _leftScroll,
+                  headerSliverBuilder: (context, innerBoxIsScrolled) => [
+                    SliverToBoxAdapter(child: CenteredContent(child: header)),
+                    SliverToBoxAdapter(child: CenteredContent(child: _splitSelector(context, visible, leftId, state.themeId))),
+                  ],
+                  body: _centerIf(true, KeyedSubtree(key: ValueKey('sheet-split-left-$leftId'), child: _tabPage(leftId, c, system)), id: leftId),
+                ),
+              ),
+              _SplitDivider(
+                key: const ValueKey('sheet-split-divider'),
+                onDrag: (dx) => _setSplitRatio(_splitRatio + dx / available),
+                onDragEnd: () => _setSplitRatio(_splitRatio, save: true),
+                onReset: () => _setSplitRatio(kSheetSplitDefaultRatio, save: true),
+              ),
+              Expanded(
+                child: KeyedSubtree(
+                  key: const ValueKey('sheet-split-right'),
+                  child: NestedScrollView(
+                    headerSliverBuilder: (context, innerBoxIsScrolled) => [tabsHeader],
+                    body: pages,
+                  ),
+                ),
+              ),
+            ],
           );
         },
       ),
     ));
+    });
+  }
+
+  /// Centraliza (largura máxima do conteúdo; a Árvore pode ir mais longe)
+  /// só quando [enabled]. Sem isso, o widget fica exatamente como antes.
+  Widget _centerIf(bool enabled, Widget child, {String? id}) =>
+      enabled ? CenteredContent(maxWidth: id == 'skillTree' ? kTreeMaxWidth : kContentMaxWidth, child: child) : child;
+
+  /// Seletor da aba do painel esquerdo (modo dividido).
+  Widget _splitSelector(BuildContext context, List<String> visible, String leftId, String themeId) {
+    final color = Theme.of(context).colorScheme.primary;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: MenuAnchor(
+          menuChildren: [
+            for (final id in visible)
+              MenuItemButton(
+                key: ValueKey('split-left-option-$id'),
+                leadingIcon: themedCharacterTabIcon(themeId, id, size: 20, color: color, selected: id == leftId),
+                trailingIcon: id == leftId ? Icon(Icons.check, size: 18, color: color) : null,
+                onPressed: () => _setSplitLeftTab(id),
+                child: Text(_tabLabel(id)),
+              ),
+          ],
+          builder: (context, controller, _) => Tooltip(
+            message: 'Aba do painel',
+            child: OutlinedButton(
+              key: const ValueKey('split-left-selector'),
+              onPressed: () => controller.isOpen ? controller.close() : controller.open(),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  themedCharacterTabIcon(themeId, leftId, size: 20, color: color, selected: true),
+                  const SizedBox(width: 8),
+                  Flexible(child: Text(_tabLabel(leftId), overflow: TextOverflow.ellipsis)),
+                  const Icon(Icons.arrow_drop_down),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Divisória arrastável entre as colunas do modo dividido (1.3.103): área de
+/// toque de [width] px, cursor de redimensionar, toque duplo volta ao padrão.
+class _SplitDivider extends StatefulWidget {
+  static const double width = 12;
+  final ValueChanged<double> onDrag;
+  final VoidCallback onDragEnd;
+  final VoidCallback onReset;
+
+  const _SplitDivider({super.key, required this.onDrag, required this.onDragEnd, required this.onReset});
+
+  @override
+  State<_SplitDivider> createState() => _SplitDividerState();
+}
+
+class _SplitDividerState extends State<_SplitDivider> {
+  bool _hover = false;
+  bool _dragging = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final line = AbyssPalette.of(context).goldLine;
+    final active = _hover || _dragging;
+    return MouseRegion(
+      cursor: SystemMouseCursors.resizeColumn,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: Semantics(
+        label: 'Divisória das colunas',
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onHorizontalDragStart: (_) => setState(() => _dragging = true),
+          onHorizontalDragUpdate: (details) => widget.onDrag(details.delta.dx),
+          onHorizontalDragEnd: (_) {
+            setState(() => _dragging = false);
+            widget.onDragEnd();
+          },
+          onHorizontalDragCancel: () => setState(() => _dragging = false),
+          onDoubleTap: widget.onReset,
+          child: SizedBox(
+            width: _SplitDivider.width,
+            child: Center(
+              child: Container(
+                width: active ? 2 : 1,
+                color: line.withValues(alpha: active ? .85 : .28),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 

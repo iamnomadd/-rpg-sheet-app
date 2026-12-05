@@ -8,6 +8,7 @@ import '../../services/app_state.dart';
 import '../../services/rpg_file_service.dart';
 import 'system_editor_screen.dart';
 import '../../widgets/card_spacing.dart';
+import '../../app/wide_layout.dart';
 
 class SystemsScreen extends StatefulWidget {
   const SystemsScreen({super.key});
@@ -208,7 +209,7 @@ class _SystemsScreenState extends State<SystemsScreen> {
             ),
           ],
         ),
-        body: ListView(
+        body: CenteredContent(child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
             if (_busy) ...[
@@ -341,7 +342,7 @@ class _SystemsScreenState extends State<SystemsScreen> {
               ),
             ),
           ],
-        ),
+        )),
       ),
     );
   }

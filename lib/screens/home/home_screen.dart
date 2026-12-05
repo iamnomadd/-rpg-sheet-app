@@ -9,6 +9,7 @@ import '../../models/rpg_system.dart';
 import '../character/character_screen.dart';
 import '../../widgets/card_spacing.dart';
 import '../../widgets/load_warning_banner.dart';
+import '../../app/wide_layout.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -114,7 +115,7 @@ class HomeScreen extends StatelessWidget {
           ],
         ),
         // 1.3.95: aviso de dados salvos que não puderam ser lidos.
-        body: Column(children: [
+        body: CenteredContent(child: Column(children: [
           if (state.loaded && state.loadWarning != null && !state.loadWarningDismissed) LoadWarningBanner(warning: state.loadWarning!),
           Expanded(child: !state.loaded
             ? const Center(child: CircularProgressIndicator())
@@ -143,7 +144,7 @@ class HomeScreen extends StatelessWidget {
                       return _CharacterCard(character: character);
                     },
                   )),
-        ]),
+        ])),
       ),
     );
   }

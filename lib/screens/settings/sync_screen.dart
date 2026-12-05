@@ -8,6 +8,7 @@ import '../../services/cloud_service.dart';
 import '../../services/rpg_file_service.dart';
 import '../../utils/error_message.dart';
 import 'import_export_screen.dart';
+import '../../app/wide_layout.dart';
 
 class SyncScreen extends StatefulWidget {
   const SyncScreen({super.key});
@@ -293,7 +294,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Dados e sincronização')),
-      body: ListView(
+      body: CenteredContent(child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           if (state.cloudUnreadableItems.isNotEmpty) ...[
@@ -441,7 +442,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
           const SizedBox(height: 6),
           const Text('A nuvem anônima funciona sem cadastro. O vínculo de e-mail é opcional e serve para recuperação em outros aparelhos.'),
         ],
-      ),
+      )),
     );
   }
 }
