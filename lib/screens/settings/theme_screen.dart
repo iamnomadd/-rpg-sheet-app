@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../app/theme.dart';
 import '../../services/app_state.dart';
+import '../../app/wide_layout.dart';
 
 class ThemeScreen extends StatelessWidget {
   const ThemeScreen({super.key});
@@ -12,7 +13,7 @@ class ThemeScreen extends StatelessWidget {
     final selected = context.watch<AppState>().themeId;
     return Scaffold(
       appBar: AppBar(title: const Text('Aparência')),
-      body: ListView.separated(
+      body: CenteredContent(child: ListView.separated(
         padding: const EdgeInsets.all(16),
         itemCount: appThemes.length,
         separatorBuilder: (_, __) => const SizedBox(height: 10),
@@ -35,7 +36,7 @@ class ThemeScreen extends StatelessWidget {
             ),
           );
         },
-      ),
+      )),
     );
   }
 }

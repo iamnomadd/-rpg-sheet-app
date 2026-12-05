@@ -8,6 +8,7 @@ import '../../app/abyss_resource_art.dart';
 import '../../app/abyss_skill_art.dart';
 import '../../app/abyss_tab_art.dart';
 import '../../app/abyss_theme.dart';
+import '../../app/wide_layout.dart';
 import '../../app/condition_presets.dart';
 import '../../models/campaign.dart';
 import '../../models/character.dart';

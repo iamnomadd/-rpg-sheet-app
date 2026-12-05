@@ -21,7 +21,7 @@ class SessionToolsScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text('Sessão • ${campaign.name}')),
-      body: ListView(
+      body: CenteredContent(child: ListView(
         padding: const EdgeInsets.all(16),
         children: spacedCards([
           Card(
@@ -272,7 +272,7 @@ class SessionToolsScreen extends StatelessWidget {
             ),
           ),
         ]),
-      ),
+      )),
     );
   }
 

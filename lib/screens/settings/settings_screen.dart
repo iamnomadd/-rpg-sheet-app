@@ -12,6 +12,7 @@ import 'share_with_friend.dart';
 import 'account_screen.dart';
 import '../../services/cloud_service.dart';
 import '../../core/app_version.dart';
+import '../../app/wide_layout.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -22,7 +23,7 @@ class SettingsScreen extends StatelessWidget {
     return SafeArea(
       child: Scaffold(
         appBar: AppBar(title: const Text('Configurações')),
-        body: ListView(
+        body: CenteredContent(child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
             const AbyssTabTitle('Conta', compact: true),
@@ -135,7 +136,7 @@ class SettingsScreen extends StatelessWidget {
             ),
             const SizedBox(height: 20),
           ],
-        ),
+        )),
       ),
     );
   }

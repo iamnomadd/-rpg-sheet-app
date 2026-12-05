@@ -12,6 +12,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import 'wide_layout.dart';
+
 /// Paleta do tema Abissal.
 abstract final class AbyssColors {
   static const backgroundTop = Color(0xFF05080D);
@@ -734,6 +736,9 @@ ThemeData buildAbyssTheme([AbyssPalette p = AbyssPalette.abyss]) {
       backgroundColor: p.raised,
       surfaceTintColor: Colors.transparent,
       shape: cardFrame,
+      // 1.3.103: em tela larga o diálogo não passa de 560 (no celular ele já
+      // é mais estreito; nada muda).
+      constraints: const BoxConstraints(minWidth: 280, maxWidth: kDialogMaxWidth),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: p.raised,

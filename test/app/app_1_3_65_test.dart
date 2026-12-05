@@ -78,14 +78,16 @@ void main() {
       expect(left, ['app-icon-source.png']);
     });
 
+    // 1.3.103: as 4 entradas ganharam ?v=2 e entrou o ícone de 48 px.
     test('manifest com as mesmas 4 entradas de ícone', () {
       final manifest = jsonDecode(File('web/manifest.json').readAsStringSync()) as Map<String, dynamic>;
       final icons = (manifest['icons'] as List).cast<Map<String, dynamic>>();
       expect(icons.map((i) => '${i['src']}|${i['sizes']}|${i['type']}|${i['purpose']}').toList(), [
-        'icons/Icon-192.png|192x192|image/png|any',
-        'icons/Icon-512.png|512x512|image/png|any',
-        'icons/Icon-maskable-192.png|192x192|image/png|maskable',
-        'icons/Icon-maskable-512.png|512x512|image/png|maskable',
+        'icons/favicon-48.png?v=2|48x48|image/png|any',
+        'icons/Icon-192.png?v=2|192x192|image/png|any',
+        'icons/Icon-512.png?v=2|512x512|image/png|any',
+        'icons/Icon-maskable-192.png?v=2|192x192|image/png|maskable',
+        'icons/Icon-maskable-512.png?v=2|512x512|image/png|maskable',
       ]);
     });
   });

@@ -125,7 +125,7 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
             ),
           ],
         ),
-        body: state.campaigns.isEmpty
+        body: CenteredContent(child: state.campaigns.isEmpty
             ? _emptyState(context)
             : Column(
                 children: [
@@ -179,7 +179,7 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
                           ),
                   ),
                 ],
-              ),
+              )),
       ),
     );
   }

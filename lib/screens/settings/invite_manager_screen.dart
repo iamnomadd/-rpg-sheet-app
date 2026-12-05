@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../services/cloud_service.dart';
 import '../../utils/error_message.dart';
+import '../../app/wide_layout.dart';
 
 class InviteManagerScreen extends StatefulWidget {
   const InviteManagerScreen({super.key});
@@ -76,7 +77,7 @@ class _InviteManagerScreenState extends State<InviteManagerScreen> {
   Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:const Text('Gerenciar convites'),actions:[IconButton(onPressed:_load,icon:const Icon(Icons.refresh))]),
     floatingActionButton:_loading||_error!=null?null:FloatingActionButton.extended(onPressed:_create,icon:const Icon(Icons.add),label:const Text('Novo convite')),
-    body:_loading?const Center(child:CircularProgressIndicator()):_error!=null?Center(child:Padding(padding:const EdgeInsets.all(24),child:Text(_error!,textAlign:TextAlign.center))):
+    body:CenteredContent(child: _loading?const Center(child:CircularProgressIndicator()):_error!=null?Center(child:Padding(padding:const EdgeInsets.all(24),child:Text(_error!,textAlign:TextAlign.center))):
       _items.isEmpty?const Center(child:Text('Nenhum convite criado.')):
       ListView.separated(padding:const EdgeInsets.fromLTRB(16,16,16,96),itemCount:_items.length,separatorBuilder:(_,__)=>const SizedBox(height:8),itemBuilder:(ctx,i){
         final x=_items[i]; final revoked=x['revoked_at']!=null; final used=(x['uses']??0) as int; final max=(x['max_uses']??1) as int;
@@ -89,6 +90,6 @@ class _InviteManagerScreenState extends State<InviteManagerScreen> {
           onTap:()=>Clipboard.setData(ClipboardData(text:x['code']?.toString()??'')).then((_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Código copiado.')));}),
           trailing:active?IconButton(tooltip:'Revogar',onPressed:()=>_revoke(x),icon:const Icon(Icons.block)):null,
         ));
-      }),
+      })),
   );
 }

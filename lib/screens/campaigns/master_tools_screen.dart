@@ -15,7 +15,7 @@ class MasterToolsScreen extends StatelessWidget {
     final c = matches.first;
     return Scaffold(
       appBar: AppBar(title: Text('Painel do Mestre • ${c.name}')),
-      body: ListView(
+      body: CenteredContent(child: ListView(
           padding: const EdgeInsets.all(16),
           children: spacedCards([
             Card(
@@ -158,7 +158,7 @@ class MasterToolsScreen extends StatelessWidget {
                                         const Icon(Icons.delete_sweep_outlined),
                                     label: const Text('Limpar registro'))),
                         ]))),
-          ])),
+          ]))),
     );
   }
 

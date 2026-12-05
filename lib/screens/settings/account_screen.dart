@@ -5,6 +5,7 @@ import '../../app/abyss_theme.dart';
 import '../../services/app_state.dart';
 import '../../services/cloud_service.dart';
 import 'sync_screen.dart';
+import '../../app/wide_layout.dart';
 
 class AccountScreen extends StatefulWidget {
   const AccountScreen({super.key});
@@ -58,7 +59,7 @@ class _AccountScreenState extends State<AccountScreen> {
   @override Widget build(BuildContext context){
     return Scaffold(
       appBar:AppBar(title:const Text('Conta')),
-      body:_loading
+      body:CenteredContent(child: _loading
         ? const Center(child:CircularProgressIndicator())
         : RefreshIndicator(
           onRefresh:_load,
@@ -127,7 +128,7 @@ class _AccountScreenState extends State<AccountScreen> {
               )),
             ],
           ]),
-        ),
+        )),
     );
   }
 }

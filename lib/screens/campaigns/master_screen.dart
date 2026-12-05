@@ -173,7 +173,7 @@ class _MasterScreenState extends State<MasterScreen>
             onPressed: () => _createCampaign(context),
             icon: const Icon(Icons.add))
       ]),
-      body: Column(children: [
+      body: CenteredContent(child: Column(children: [
         Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
             child: InkWell(
@@ -227,7 +227,7 @@ class _MasterScreenState extends State<MasterScreen>
           _session(context, c),
           _notes(context, c)
         ])),
-      ]),
+      ])),
     );
   }
 

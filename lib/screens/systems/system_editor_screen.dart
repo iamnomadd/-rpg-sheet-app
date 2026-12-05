@@ -10,6 +10,7 @@ import '../../services/app_state.dart';
 import '../../widgets/attribute_dice.dart';
 import '../../widgets/card_spacing.dart';
 import '../../widgets/dispose_on_removed.dart';
+import '../../app/wide_layout.dart';
 
 class SystemEditorScreen extends StatefulWidget {
   final RpgSystem system;
@@ -454,7 +455,7 @@ class _SystemEditorScreenState extends State<SystemEditorScreen> {
           ),
         ],
       ),
-      body: ListView(
+      body: CenteredContent(child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Card(
@@ -686,7 +687,7 @@ class _SystemEditorScreenState extends State<SystemEditorScreen> {
             label: const Text('Salvar sistema'),
           ),
         ],
-      ),
+      )),
     ),
     );
   }
