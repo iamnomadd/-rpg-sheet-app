@@ -86,6 +86,7 @@ App Flutter de fichas de RPG de mesa (Web/PWA e Android). Repositório: iamnomad
 - Antes de editar, confirme o estado atual da main (versão e arquivos envolvidos). Se algo não bater com o pedido, pare e avise.
 - Rode `flutter pub get`, `flutter analyze` e `flutter test` quando o ambiente tiver o Flutter e informe o resultado real. Se não tiver, diga isso claramente em vez de afirmar que passou.
 - No PR, liste exatamente os arquivos alterados e o resultado da validação. Nunca invente hash, status de deploy ou resultado de teste.
+- Tamanho de arquivo: funcionalidade nova nasce em arquivo próprio sempre que fizer sentido (use part/part of como em character_screen.dart quando precisar de classes privadas). Nenhum arquivo em lib/ deve passar de ~600 linhas; se uma mudança fizer um arquivo passar disso, avise no PR e sugira a divisão, sem fazer a divisão sem pedido.
 
 ### Versão (toda mudança que chega ao app)
 Suba a versão para a PRÓXIMA acima da atual da main (nunca igual nem abaixo), nos 4 arquivos, sempre no mesmo formato X.Y.Z+N:
