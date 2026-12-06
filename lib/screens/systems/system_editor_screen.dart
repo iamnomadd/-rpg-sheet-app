@@ -12,6 +12,9 @@ import '../../widgets/card_spacing.dart';
 import '../../widgets/dispose_on_removed.dart';
 import '../../app/wide_layout.dart';
 
+part 'system_editor_lists.dart';
+part 'system_editor_presets.dart';
+
 class SystemEditorScreen extends StatefulWidget {
   final RpgSystem system;
 
@@ -21,42 +24,7 @@ class SystemEditorScreen extends StatefulWidget {
   State<SystemEditorScreen> createState() => _SystemEditorScreenState();
 }
 
-class _SystemEditorScreenState extends State<SystemEditorScreen> {
-  late final TextEditingController name;
-  late final TextEditingController description;
-  late List<String> attributes;
-  late List<String> skills;
-  late List<String> resources;
-  late List<String> sections;
-  late List<int> dice;
-  late Map<String, String> skillAttributes;
-  late bool treeAttributeRequirement;
-  late bool treeBranches;
-  late bool treeRanks;
-  late bool treeExclusive;
-  late bool treeAbilityLink;
-
-  // 1.3.90: modo dos atributos (valor ou dados, pega o maior).
-  late String attributeMode;
-  late int attributeDie;
-  late final TextEditingController attributeMaxPoints;
-  late final TextEditingController attributeFailMax;
-  late final TextEditingController attributePartialMax;
-  late final TextEditingController attributePointsTotal;
-
-  final Map<String, String> _attributeRenames = {};
-  final Map<String, String> _skillRenames = {};
-  final Map<String, String> _resourceRenames = {};
-  final Map<String, String> _sectionRenames = {};
-
-  /// "Foto" do sistema como o _save grava; comparada ao sair (alterações não
-  /// salvas). Depois de salvar, passa a ser o estado salvo.
-  late String _savedSnapshot;
-
-  /// Erro no campo "Nome do sistema".
-  String? _nameError;
-  final _nameFieldKey = GlobalKey();
-
+class _SystemEditorScreenState extends _SystemEditorStateBase with _SystemEditorLists, _SystemEditorPresets {
   @override
   void initState() {
     super.initState();
@@ -143,267 +111,6 @@ class _SystemEditorScreenState extends State<SystemEditorScreen> {
     attributePartialMax.dispose();
     attributePointsTotal.dispose();
     super.dispose();
-  }
-
-  bool _alreadyExists(List<String> list, String value, {int? ignoreIndex}) {
-    final normalized = value.trim().toLowerCase();
-    for (var i = 0; i < list.length; i++) {
-      if (i == ignoreIndex) continue;
-      if (list[i].trim().toLowerCase() == normalized) return true;
-    }
-    return false;
-  }
-
-  /// Pede um nome. Valida antes de fechar (vazio → "Dê um nome."; outros
-  /// erros vêm de [validate]); o erro aparece no campo e some ao digitar.
-  Future<String?> _askText({
-    required String title,
-    required String label,
-    String initial = '',
-    String action = 'Salvar',
-    String? Function(String value)? validate,
-  }) async {
-    final controller = TextEditingController(text: initial);
-    String? error;
-    final value = await showDialog<String>(
-      context: context,
-      // O campo é liberado só quando o diálogo sai da árvore (depois da
-      // animação de saída).
-      builder: (dialogContext) => DisposeOnRemoved(
-        onRemoved: controller.dispose,
-        child: StatefulBuilder(
-          builder: (_, setDialogState) {
-            void submit() {
-              final text = controller.text.trim();
-              final problem = text.isEmpty ? 'Dê um nome.' : validate?.call(text);
-              if (problem != null) {
-                setDialogState(() => error = problem);
-                return;
-              }
-              Navigator.pop(dialogContext, text);
-            }
-
-            return AlertDialog(
-              actionsOverflowDirection: VerticalDirection.up,
-              title: Text(title),
-              content: TextField(
-                controller: controller,
-                autofocus: true,
-                decoration: InputDecoration(labelText: label, errorText: error, errorMaxLines: 3),
-                textCapitalization: TextCapitalization.sentences,
-                onChanged: (_) {
-                  if (error != null) setDialogState(() => error = null);
-                },
-                onSubmitted: (_) => submit(),
-              ),
-              actions: [
-                OutlinedButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text('Cancelar'),
-                ),
-                FilledButton(
-                  onPressed: submit,
-                  child: Text(action),
-                ),
-              ],
-            );
-          },
-        ),
-      ),
-    );
-    return value;
-  }
-
-  Future<void> _addTo(List<String> list, String title, String hint) async {
-    final value = await _askText(
-      title: title,
-      label: hint,
-      action: 'Adicionar',
-      validate: (v) => _alreadyExists(list, v) ? '"$v" já existe nesta categoria.' : null,
-    );
-    if (value == null || value.isEmpty) return;
-
-    setState(() => list.add(value));
-  }
-
-  Future<void> _editItem(
-    List<String> list,
-    int index,
-    String title,
-    String hint,
-    Map<String, String> renameMap,
-  ) async {
-    final oldValue = list[index];
-    final value = await _askText(
-      title: title,
-      label: hint,
-      initial: oldValue,
-      validate: (v) => _alreadyExists(list, v, ignoreIndex: index) ? '"$v" já existe nesta categoria.' : null,
-    );
-    if (value == null || value.isEmpty || value == oldValue) return;
-
-    String originalValue = oldValue;
-    for (final entry in renameMap.entries) {
-      if (entry.value == oldValue) {
-        originalValue = entry.key;
-        break;
-      }
-    }
-    renameMap.removeWhere((key, current) => current == oldValue && key != originalValue);
-    renameMap[originalValue] = value;
-
-    setState(() {
-      list[index] = value;
-      if (identical(list, skills)) skillAttributes = renameSkillInLinks(skillAttributes, oldValue, value);
-      if (identical(list, attributes)) skillAttributes = renameAttributeInLinks(skillAttributes, oldValue, value);
-    });
-  }
-
-  Future<void> _confirmDelete(List<String> list, int index, String type) async {
-    final item = list[index];
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        actionsOverflowDirection: VerticalDirection.up,
-        title: Text('Excluir $type?'),
-        content: Text('"$item" será removido da estrutura do sistema. Dados já preenchidos em fichas antigas serão preservados internamente.'),
-        actions: [
-          OutlinedButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Excluir')),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-    setState(() {
-      list.removeAt(index);
-      if (identical(list, skills)) skillAttributes = removeSkillFromLinks(skillAttributes, item);
-      if (identical(list, attributes)) skillAttributes = removeAttributeFromLinks(skillAttributes, item);
-    });
-  }
-
-  String? _skillAttributeSubtitle(String skill) {
-    if (attributes.isEmpty) return null;
-    final attribute = skillAttributes[skill];
-    return attribute != null && attributes.contains(attribute) ? 'Atributo: $attribute' : 'Sem atributo';
-  }
-
-  Future<void> _pickSkillAttribute(int index) async {
-    if (attributes.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Adicione atributos ao sistema para vincular perícias.')),
-      );
-      return;
-    }
-    final skill = skills[index];
-    final current = skillAttributes[skill];
-    // '' representa "Sem atributo"; null significa que a janela foi fechada.
-    final choice = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => SimpleDialog(
-        title: Text('Atributo base de $skill'),
-        children: [
-          for (final option in ['', ...attributes])
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(dialogContext, option),
-              child: Row(children: [
-                Icon(
-                  (option.isEmpty ? current == null || !attributes.contains(current) : current == option)
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_unchecked,
-                  size: 20,
-                ),
-                const SizedBox(width: 12),
-                Expanded(child: Text(option.isEmpty ? 'Sem atributo' : option)),
-              ]),
-            ),
-        ],
-      ),
-    );
-    if (choice == null || !mounted) return;
-    setState(() {
-      if (choice.isEmpty) {
-        skillAttributes = removeSkillFromLinks(skillAttributes, skill);
-      } else {
-        skillAttributes = {...skillAttributes, skill: choice};
-      }
-    });
-  }
-
-  void _reorder(List<String> list, int oldIndex, int newIndex) {
-    setState(() {
-      if (newIndex > oldIndex) newIndex -= 1;
-      final item = list.removeAt(oldIndex);
-      list.insert(newIndex, item);
-    });
-  }
-
-  Future<void> _applyStarterStructure(String type) async {
-    final preset = switch (type) {
-      'narrative' => <String, List<String>>{
-          'attributes': ['Corpo', 'Mente', 'Presença'],
-          'skills': ['Ação', 'Conhecimento', 'Influência', 'Percepção'],
-          'resources': ['Vida', 'Energia'],
-          'sections': ['História', 'Relações', 'Anotações'],
-        },
-      'd20' => <String, List<String>>{
-          'attributes': ['Força', 'Destreza', 'Constituição', 'Inteligência', 'Sabedoria', 'Carisma'],
-          'skills': ['Atletismo', 'Furtividade', 'Investigação', 'Percepção', 'Persuasão', 'Sobrevivência'],
-          'resources': ['Vida', 'Energia'],
-          'sections': ['Defesa', 'Proficiências', 'Traços', 'Anotações'],
-        },
-      _ => <String, List<String>>{
-          'attributes': ['FOR', 'DES', 'CON', 'INT', 'SAB', 'CAR'],
-          'skills': [],
-          'resources': ['Vida', 'Energia'],
-          'sections': ['História', 'Traços', 'Anotações'],
-        },
-    };
-    final replace = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        actionsOverflowDirection: VerticalDirection.up,
-        title: const Text('Aplicar estrutura inicial?'),
-        content: const Text('Isso substitui atributos, perícias, recursos e seções que estão no editor. Nada é salvo até você tocar em Salvar sistema.'),
-        actions: [
-          OutlinedButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Aplicar')),
-        ],
-      ),
-    );
-    if (replace != true) return;
-    setState(() {
-      attributes = [...preset['attributes']!];
-      skills = [...preset['skills']!];
-      resources = [...preset['resources']!];
-      sections = [...preset['sections']!];
-      skillAttributes = pruneSkillAttributes(skills: skills, attributes: attributes, links: skillAttributes);
-      _attributeRenames.clear();
-      _skillRenames.clear();
-      _resourceRenames.clear();
-      _sectionRenames.clear();
-    });
-  }
-
-  Future<void> _showStructurePresets() async {
-    final selected = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Estruturas iniciais', style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 6),
-            const Text('Comece com uma base e personalize cada parte depois.'),
-            const SizedBox(height: 12),
-            ListTile(leading: const Icon(Icons.public), title: const Text('Padrão flexível'), subtitle: const Text('6 atributos • Vida e Energia • estrutura genérica'), onTap: () => Navigator.pop(sheetContext, 'standard')),
-            ListTile(leading: const Icon(Icons.casino_outlined), title: const Text('Base d20'), subtitle: const Text('6 atributos clássicos • perícias essenciais • defesa e traços'), onTap: () => Navigator.pop(sheetContext, 'd20')),
-            ListTile(leading: const Icon(Icons.menu_book_outlined), title: const Text('Narrativo'), subtitle: const Text('3 atributos • poucas perícias • foco em história e relações'), onTap: () => Navigator.pop(sheetContext, 'narrative')),
-          ]),
-        ),
-      ),
-    );
-    if (selected != null && mounted) await _applyStarterStructure(selected);
   }
 
   Future<void> _save() async {
@@ -693,45 +400,44 @@ class _SystemEditorScreenState extends State<SystemEditorScreen> {
   }
 }
 
-class _BuilderHint extends StatelessWidget {
-  const _BuilderHint();
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: const Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.touch_app_outlined, size: 20),
-          SizedBox(width: 10),
-          Expanded(
-            child: Text('Use o lápis para renomear. Arraste pelo indicador para reorganizar a ordem exibida na ficha.'),
-          ),
-        ],
-      ),
-    );
-  }
-}
+/// Campos do [_SystemEditorScreenState] (1.3.110: separados para os mixins
+/// dos arquivos `part` usarem; nomes, tipos e valores iniciais iguais).
+abstract class _SystemEditorStateBase extends State<SystemEditorScreen> {
+  late final TextEditingController name;
+  late final TextEditingController description;
+  late List<String> attributes;
+  late List<String> skills;
+  late List<String> resources;
+  late List<String> sections;
+  late List<int> dice;
+  late Map<String, String> skillAttributes;
+  late bool treeAttributeRequirement;
+  late bool treeBranches;
+  late bool treeRanks;
+  late bool treeExclusive;
+  late bool treeAbilityLink;
 
-class _CountChip extends StatelessWidget {
-  final String label;
-  final int value;
+  // 1.3.90: modo dos atributos (valor ou dados, pega o maior).
+  late String attributeMode;
+  late int attributeDie;
+  late final TextEditingController attributeMaxPoints;
+  late final TextEditingController attributeFailMax;
+  late final TextEditingController attributePartialMax;
+  late final TextEditingController attributePointsTotal;
 
-  const _CountChip({required this.label, required this.value});
+  final Map<String, String> _attributeRenames = {};
+  final Map<String, String> _skillRenames = {};
+  final Map<String, String> _resourceRenames = {};
+  final Map<String, String> _sectionRenames = {};
 
-  @override
-  Widget build(BuildContext context) {
-    return Chip(
-      avatar: CircleAvatar(child: Text('$value')),
-      label: Text(label),
-      visualDensity: VisualDensity.compact,
-    );
-  }
+  /// "Foto" do sistema como o _save grava; comparada ao sair (alterações não
+  /// salvas). Depois de salvar, passa a ser o estado salvo.
+  late String _savedSnapshot;
+
+  /// Erro no campo "Nome do sistema".
+  String? _nameError;
+  final _nameFieldKey = GlobalKey();
 }
 
 class _EditorSection extends StatelessWidget {
