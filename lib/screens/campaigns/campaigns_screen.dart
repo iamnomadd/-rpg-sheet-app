@@ -22,6 +22,10 @@ import '../../widgets/confirm_delete_dialog.dart';
 import '../../widgets/card_spacing.dart';
 
 part 'master_screen.dart';
+part 'master_summary.dart';
+part 'master_players.dart';
+part 'master_npcs.dart';
+part 'master_session.dart';
 part 'campaigns_list_screen.dart';
 part 'campaign_detail_screen.dart';
 part 'master_tools_screen.dart';
