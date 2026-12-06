@@ -22,6 +22,18 @@ import 'theme.dart';
 import '../widgets/flush_on_background.dart';
 import '../widgets/update_available_listener.dart';
 
+/// Parâmetros que só aparecem num retorno de autenticação (confirmação de
+/// e-mail, login por link, erro do link), na query ou no fragment.
+const authCallbackParameterNames = {'access_token', 'refresh_token', 'code', 'token_hash', 'type', 'error', 'error_description'};
+
+/// O endereço é um retorno de autenticação de verdade (1.3.109). Sem nenhum
+/// desses parâmetros (por exemplo, o endereço normal do app no navegador),
+/// não é.
+bool isAuthCallbackUri(Uri uri) {
+  final params = CloudService.authLinkParameters(uri);
+  return params.keys.any(authCallbackParameterNames.contains);
+}
+
 class RpgSheetApp extends StatefulWidget {
   const RpgSheetApp({super.key});
 
@@ -59,6 +71,10 @@ class _RpgSheetAppState extends State<RpgSheetApp> {
       await PasswordRecovery.handleLink(uri);
       return;
     }
+    // 1.3.109: só um retorno de autenticação de verdade (com parâmetros de
+    // callback) renova a sessão, troca de aba e mostra o aviso. O endereço
+    // comum da página (web) abre o app normalmente, em Fichas.
+    if (!isAuthCallbackUri(uri)) return;
     try {
       final result = await CloudService.handleAuthCallback(uri);
       if (!mounted || result == null) return;
