@@ -30,6 +30,8 @@ part 'campaigns_list_screen.dart';
 part 'campaign_detail_screen.dart';
 part 'master_tools_screen.dart';
 part 'session_tools_screen.dart';
+part 'session_initiative.dart';
+part 'session_conditions.dart';
 
 /// Tamanho da arte nos estados vazios do Mestre (1.3.88).
 const _emptyStateArtSize = 56.0;
