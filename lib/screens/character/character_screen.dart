@@ -10,6 +10,7 @@ import '../../models/character.dart';
 import '../../models/rpg_system.dart';
 import '../../services/app_state.dart';
 import '../../services/cloud_service.dart';
+import '../../services/error_reporter.dart';
 import 'skill_tree_screen.dart';
 import 'player_turn_banner.dart';
 import '../../services/rpg_file_service.dart';
@@ -39,6 +40,7 @@ import '../../widgets/tap_page_target.dart';
 import '../../widgets/card_spacing.dart';
 import '../../widgets/dispose_on_removed.dart';
 import '../../widgets/text_growth.dart';
+import '../../widgets/page_ticker_mode.dart';
 
 part 'character_status_tab.dart';
 part 'character_em_cena.dart';
@@ -96,6 +98,7 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
     _tabController = PageController(initialPage: tab);
     _outerScroll.addListener(_onOuterScroll);
     _leftScroll.addListener(_onLeftScroll);
+    _screenBeforeSheet = ErrorReporter.currentScreen;
     _loadSplitPrefs();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -115,6 +118,8 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
     _leftScroll.dispose();
     _showTitle.dispose();
     _resourceDeltas.dispose();
+    // Ao fechar a ficha, a tela volta a ser a aba principal de antes.
+    ErrorReporter.currentScreen = _screenBeforeSheet;
     super.dispose();
   }
 
@@ -187,6 +192,7 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
   /// Toque numa aba: marca o destino na hora e anima até ele. Com "reduzir
   /// movimento", pula direto (como antes).
   Future<void> _goToTab(int index, bool reduceMotion) async {
+    _userPickedTab = true;
     final previousTab = tab;
     setState(() => _selectTab(index));
     if (reduceMotion) {
@@ -295,6 +301,8 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
     final wide = isWideWidth(width);
     // 1.3.96: só as abas que se aplicam (a ordem salva não muda).
     final visible = _normalizedTabOrder(c).where((id) => characterTabApplies(id, c, system)).toList();
+    _lastVisible = visible;
+    _lastWide = wide;
     final split = wide && _splitMode && visible.length >= 2;
     if (split != _splitActive) {
       // A rolagem que esconde o cabeçalho mudou de lugar: o título volta a
@@ -403,6 +411,8 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
           final order = leftId == null ? visible : visible.where((id) => id != leftId).toList();
           _applyVisibleOrder(order);
           if (tab >= order.length) _selectTab(0);
+          // 2.0.0: tela atual para o monitoramento de erros (só o id da aba).
+          ErrorReporter.currentScreen = 'ficha/${order[tab]}';
           // A aba atual mudou (deslizar, tocar ou abrir): a barra acompanha
           // depois do frame.
           if (_followedTab != tab) {
@@ -465,8 +475,12 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
               allowImplicitScrolling: true,
               // Durante a animação de um toque, as páginas do meio não mudam a
               // aba marcada (ela já está no destino).
-              onPageChanged: (index) { if (mounted && _tapTarget.acceptsPageChange) setState(() => _selectTab(index)); },
-              children: order.map((id) => RepaintBoundary(child: _centerIf(centered, _tabPage(id, c, system), id: id))).toList(),
+              onPageChanged: (index) { if (mounted && _tapTarget.acceptsPageChange) { _userPickedTab = true; setState(() => _selectTab(index)); } },
+              // 2.0.0: páginas fora da tela com as animações pausadas.
+              children: [
+                for (var i = 0; i < order.length; i++)
+                  PageTickerMode(controller: _tabController, index: i, child: RepaintBoundary(child: _centerIf(centered, _tabPage(order[i], c, system), id: order[i]))),
+              ],
             ),
           );
           final header = _Header(key: _headerKey, character: c, system: system, onEditLevel: _editLevel);
@@ -560,6 +574,14 @@ abstract class _CharacterScreenStateBase extends State<CharacterScreen> {
   String? _splitLeftTab;
   /// O último build mostrou as duas colunas.
   bool _splitActive = false;
+  /// Abas visíveis (todas, antes do painel esquerdo) e se a tela era larga no
+  /// último build (2.0.0: para saber se as preferências mudam as abas da direita).
+  List<String> _lastVisible = const [];
+  bool _lastWide = false;
+  /// A pessoa já trocou de aba (toque ou deslizar) desde que a ficha abriu.
+  bool _userPickedTab = false;
+  /// Tela do monitoramento de erros antes de a ficha abrir.
+  String? _screenBeforeSheet;
 
   /// Âncoras do Em Cena (cards e cabeçalhos dos grupos), para as pílulas do
   /// card Sessão rolarem até o lugar certo.

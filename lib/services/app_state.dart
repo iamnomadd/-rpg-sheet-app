@@ -14,6 +14,7 @@ import '../utils/error_message.dart';
 import 'backup_merge.dart';
 import 'character_publish_queue.dart';
 import 'cloud_service.dart';
+import 'error_reporter.dart';
 import 'safe_items.dart';
 
 part 'app_state_load.dart';
@@ -29,6 +30,21 @@ const storageQuotaBytes = 5 * 1024 * 1024;
 const customSpriteStorageLimitBytes = 4.5 * 1024 * 1024;
 
 /// Mensagem do aviso de salvamento que falhou.
+/// 2.0.0: resumo dos itens ilegíveis ao abrir, para o monitoramento de erros.
+/// Só quantidade e tipo (characters/systems/campaigns), nunca conteúdo.
+String loadWarningReport(LoadWarning warning) {
+  final parts = <String>[
+    for (final list in const ['characters', 'systems', 'campaigns'])
+      if (warning.unreadableLists.contains(list))
+        '$list: lista ilegível'
+      else if ((warning.skipped[list] ?? 0) > 0)
+        '$list: ${warning.skipped[list]} ilegíve${warning.skipped[list] == 1 ? 'l' : 'is'}',
+    if (warning.errors.isNotEmpty) 'erros inesperados: ${warning.errors.length}',
+    if (warning.saveBlocked.isNotEmpty) 'gravação bloqueada: ${(warning.saveBlocked.toList()..sort()).join(', ')}',
+  ];
+  return 'Itens ilegíveis no carregamento (${parts.join('; ')})';
+}
+
 const saveFailedMessage = 'Não foi possível salvar neste aparelho: o espaço está cheio. Remova personagens 2D personalizados ou exporte um backup em Dados e sincronização.';
 
 class AppState extends _AppStateBase with _AppStateLoad, _AppStateSave, _AppStateSync, _AppStateBackup, _AppStatePrefs {
@@ -138,6 +154,8 @@ class AppState extends _AppStateBase with _AppStateLoad, _AppStateSave, _AppStat
     if (!warning.isEmpty) {
       loadWarning = warning;
       debugPrint('Dados salvos com problema: ${warning.detailLines.join(' | ')}');
+      // 2.0.0: só quantidade e tipo (sem conteúdo).
+      ErrorReporter.report('manual', loadWarningReport(warning), null);
     }
 
     loaded = true;
@@ -204,7 +222,11 @@ class AppState extends _AppStateBase with _AppStateLoad, _AppStateSave, _AppStat
     }
     if (prefs != null) storageUsage = _storageUsageOf(prefs);
     final failed = failure != null;
-    if (failed) debugPrint('Salvar falhou: $failure');
+    if (failed) {
+      debugPrint('Salvar falhou: $failure');
+      // 2.0.0: mensagem genérica (só o tipo do erro, sem conteúdo).
+      ErrorReporter.report('manual', 'Falha ao salvar neste aparelho (${failure is String ? 'gravação recusada' : failure.runtimeType})', null);
+    }
     if (failed != lastSaveFailed || failed) {
       lastSaveFailed = failed;
       lastSaveError = failed ? failure.toString() : null;

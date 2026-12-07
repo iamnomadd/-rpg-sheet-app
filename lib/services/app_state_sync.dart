@@ -76,8 +76,10 @@ mixin _AppStateSync on _AppStateBase {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('last_sync_utc', lastSyncUtc!.toIso8601String());
       if (lastLocalChangeUtc != null) await prefs.setString('last_local_change_utc', lastLocalChangeUtc!.toIso8601String());
-    } catch (_) {
+    } catch (e) {
       syncStatus = 'Falha na sincronização';
+      // 2.0.0: mensagem genérica (tipo do erro e código HTTP, sem conteúdo).
+      ErrorReporter.report('manual', 'Falha na sincronização (${e.runtimeType}${e is CloudRequestException && e.statusCode != null ? ' ${e.statusCode}' : ''})', null);
       if (!silent) rethrow;
     } finally {
       _syncing = false;
