@@ -187,6 +187,7 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
   /// Toque numa aba: marca o destino na hora e anima até ele. Com "reduzir
   /// movimento", pula direto (como antes).
   Future<void> _goToTab(int index, bool reduceMotion) async {
+    _userPickedTab = true;
     final previousTab = tab;
     setState(() => _selectTab(index));
     if (reduceMotion) {
@@ -295,6 +296,8 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
     final wide = isWideWidth(width);
     // 1.3.96: só as abas que se aplicam (a ordem salva não muda).
     final visible = _normalizedTabOrder(c).where((id) => characterTabApplies(id, c, system)).toList();
+    _lastVisible = visible;
+    _lastWide = wide;
     final split = wide && _splitMode && visible.length >= 2;
     if (split != _splitActive) {
       // A rolagem que esconde o cabeçalho mudou de lugar: o título volta a
@@ -465,7 +468,7 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
               allowImplicitScrolling: true,
               // Durante a animação de um toque, as páginas do meio não mudam a
               // aba marcada (ela já está no destino).
-              onPageChanged: (index) { if (mounted && _tapTarget.acceptsPageChange) setState(() => _selectTab(index)); },
+              onPageChanged: (index) { if (mounted && _tapTarget.acceptsPageChange) { _userPickedTab = true; setState(() => _selectTab(index)); } },
               children: order.map((id) => RepaintBoundary(child: _centerIf(centered, _tabPage(id, c, system), id: id))).toList(),
             ),
           );
@@ -560,6 +563,12 @@ abstract class _CharacterScreenStateBase extends State<CharacterScreen> {
   String? _splitLeftTab;
   /// O último build mostrou as duas colunas.
   bool _splitActive = false;
+  /// Abas visíveis (todas, antes do painel esquerdo) e se a tela era larga no
+  /// último build (2.0.0: para saber se as preferências mudam as abas da direita).
+  List<String> _lastVisible = const [];
+  bool _lastWide = false;
+  /// A pessoa já trocou de aba (toque ou deslizar) desde que a ficha abriu.
+  bool _userPickedTab = false;
 
   /// Âncoras do Em Cena (cards e cabeçalhos dos grupos), para as pílulas do
   /// card Sessão rolarem até o lugar certo.

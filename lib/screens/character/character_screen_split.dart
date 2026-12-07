@@ -11,10 +11,15 @@ mixin _CharacterScreenSplit on _CharacterScreenStateBase {
       final ratio = clampSheetSplitRatio(prefs.getDouble(kSheetSplitRatioKey) ?? kSheetSplitDefaultRatio);
       final left = prefs.getString(kSheetSplitLeftTabKey);
       if (mode == _splitMode && ratio == _splitRatio && left == _splitLeftTab) return;
+      // 2.0.0: só volta para a primeira aba se as abas da direita mudam e a
+      // pessoa ainda não trocou de aba (um toque logo ao abrir é mantido).
+      final rightTabsChange = _lastVisible.isEmpty
+          ? mode != _splitMode
+          : !listEquals(_rightTabsFor(mode, left), _rightTabsFor(_splitMode, _splitLeftTab));
       setState(() {
         // Lido logo ao abrir: com outro modo, a ficha abre na primeira aba
         // como sempre (e não na que o primeiro quadro marcou).
-        if (mode != _splitMode) {
+        if (rightTabsChange && !_userPickedTab) {
           _tabId = null;
           tab = 0;
         }
@@ -52,10 +57,20 @@ mixin _CharacterScreenSplit on _CharacterScreenStateBase {
     if (save) _saveSplitPref((p) => p.setDouble(kSheetSplitRatioKey, _splitRatio));
   }
 
+  /// Abas da barra (direita) do último build com o [mode] e a aba esquerda
+  /// salva [left] dados (2.0.0). Mesma regra do build.
+  List<String> _rightTabsFor(bool mode, String? left) {
+    final visible = _lastVisible;
+    if (!(_lastWide && mode && visible.length >= 2)) return visible;
+    final leftId = _leftTabFor(visible, left);
+    return visible.where((id) => id != leftId).toList();
+  }
+
   /// Aba do painel esquerdo: a salva, se visível; senão Em Cena; senão a
   /// primeira visível.
-  String _splitLeftFor(List<String> visible) {
-    final saved = _splitLeftTab;
+  String _splitLeftFor(List<String> visible) => _leftTabFor(visible, _splitLeftTab);
+
+  String _leftTabFor(List<String> visible, String? saved) {
     if (saved != null && visible.contains(saved)) return saved;
     if (visible.contains('general')) return 'general';
     return visible.first;
