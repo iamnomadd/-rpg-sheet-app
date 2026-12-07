@@ -1,0 +1,27 @@
+# Changelog
+
+## 2.0.0 — Versão estável
+
+Primeira versão estável do Grimório.
+
+### Destaques
+
+- **Fichas com temas**: Vampírico, Cyberpunk, Pirata e outros, cada um com visual próprio, e um personagem 2D que reage à vida do personagem.
+- **Sistemas próprios**: atributos por valor ou por dados (d12 por padrão, com faixas de falha, parcial e sucesso), perícias, recursos e seções.
+- **Árvore de habilidades**: as 8 classes prontas, com os tiers liberados conforme o nível.
+- **Inventário, ações e habilidades com duração.**
+- **Campanhas e Modo Mestre**, com ferramentas de sessão.
+- **Sincronização na nuvem**, com backup e proteção contra perda de dados.
+- **Importar e compartilhar fichas.**
+- **Do celular ao monitor**: tela dividida no computador, e o Grimório pode ser instalado como app.
+
+### Novidades e correções desta versão
+
+- **Monitoramento de erros**: quando algo falha, o app envia um relatório curto (versão, tela e mensagem técnica), sem fichas, nomes, anotações nem e-mail. Pode ser desligado em Configurações > Conta > Dados e sincronização, em "Enviar relatórios de erro".
+- **Rolagem nas margens**: em telas largas, rolar o mouse nas laterais vazias agora rola a página.
+- **Aba ao abrir a ficha**: a aba escolhida logo ao abrir não é mais desfeita.
+- **O app abre sempre em Fichas.**
+- **Ícone do Grimório em todos os aparelhos.**
+- **Código reorganizado**: refatoração das versões 1.3.104 a 1.3.110, sem mudança de comportamento.
+
+Histórico anterior: veja o histórico de PRs no GitHub.

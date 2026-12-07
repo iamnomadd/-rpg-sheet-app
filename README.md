@@ -1,5 +1,20 @@
 # RPG Sheet (Web/PWA)
 
+## Grimório 2.0
+
+O Grimório é um app para criar e usar fichas de RPG de mesa no celular, no tablet ou no computador. Você monta o seu próprio sistema de regras ou usa um pronto, acompanha o personagem durante a sessão e, se for o mestre, conduz a campanha pelo mesmo app. Tudo fica salvo no aparelho e pode ser guardado na nuvem.
+
+O que ele faz:
+
+- **Fichas com temas**: Vampírico, Cyberpunk, Pirata e outros, cada um com visual próprio, e um personagem 2D que reage à vida do personagem.
+- **Sistemas próprios**: atributos por valor ou por dados (d12 por padrão, com faixas de falha, parcial e sucesso), perícias, recursos e seções.
+- **Árvore de habilidades**: as 8 classes prontas, com os tiers liberados conforme o nível.
+- **Inventário, ações e habilidades com duração**, para acompanhar efeitos durante o combate.
+- **Campanhas e Modo Mestre**: jogadores, NPCs e ferramentas de sessão, como iniciativa e controle de vida.
+- **Nuvem**: sincronização com backup e proteção contra perda de dados.
+- **Importar e compartilhar fichas** com outras pessoas.
+- **Do celular ao monitor**: em telas largas, a ficha se divide em duas colunas. Também dá para instalar o Grimório como app.
+
 App Flutter de fichas de RPG de mesa.
 
 A versão atual não fica fixada neste texto. A fonte é `lib/core/app_version.dart` (`appVersion` e `appBuildNumber`), que deve bater com os outros arquivos listados em [Versionamento](#versionamento).

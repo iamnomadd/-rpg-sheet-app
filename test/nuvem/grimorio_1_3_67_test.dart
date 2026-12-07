@@ -134,7 +134,7 @@ void main() {
       final html = File('web/index.html').readAsStringSync();
       expect(html, contains('<title>Grimório</title>'));
       expect(html, contains('<meta name="apple-mobile-web-app-title" content="Grimório">'));
-      expect(html, contains('<meta name="description" content="Grimório — fichas, campanhas e sessões de RPG.">'));
+      expect(html, contains('<meta name="description" content="Grimório — fichas de RPG simples, com sistemas próprios, árvore de habilidades, campanhas e Modo Mestre.">'));
       expect(html, contains('<div class="rpg-splash-title">Grimório</div>'));
       expect(html, isNot(contains('RPG Sheet')));
     });
