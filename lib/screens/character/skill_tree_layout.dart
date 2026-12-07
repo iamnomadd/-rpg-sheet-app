@@ -107,6 +107,25 @@ int skillTreeLayoutComputations = 0;
 final List<(List<Object?>, SkillTreeLayout)> _layoutCache = [];
 const _layoutCacheMax = 16;
 
+/// 2.0.3: quando as fontes terminam de carregar, as medidas guardadas (feitas
+/// com a fonte provisória) são descartadas.
+bool _watchingSystemFonts = false;
+
+void _watchSystemFonts() {
+  if (_watchingSystemFonts) return;
+  _watchingSystemFonts = true;
+  PaintingBinding.instance.systemFonts.addListener(_clearSkillTreeMeasureCaches);
+}
+
+void _clearSkillTreeMeasureCaches() {
+  _layoutCache.clear();
+  _SkillTreeScreenState._cardGrowthCache.clear();
+}
+
+/// Itens nos caches de medição da árvore (layouts + cartões), para testes.
+@visibleForTesting
+int get skillTreeMeasureCacheSize => _layoutCache.length + _SkillTreeScreenState._cardGrowthCache.length;
+
 SkillTreeLayout _layoutFor(
   List<Map<String, dynamic>> nodes,
   double viewportWidth, {
@@ -114,6 +133,7 @@ SkillTreeLayout _layoutFor(
   Map<String, double> extraHeightById = const {},
   double minHeight = 250,
 }) {
+  _watchSystemFonts();
   final key = <Object?>[
     viewportWidth,
     extraNodeHeight,

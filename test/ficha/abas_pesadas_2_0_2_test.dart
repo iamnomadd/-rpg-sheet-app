@@ -3,8 +3,8 @@
 //    montada de novo), desbloquear um nó ou mudar o nível não o recalcula;
 //    mudar a largura ou o texto de um nó recalcula;
 // 2) Inventário: a lista monta os cartões sob demanda (só os visíveis);
-// 3) toque numa aba distante: pula para a vizinha do destino e anima só a
-//    última página (as do meio não aparecem), na ficha e na tela inicial.
+// 3) toque numa aba distante (2.0.3: sem o salto da 2.0.2): anima passando
+//    pelas páginas do meio e termina na aba certa, na ficha e na tela inicial.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -149,7 +149,7 @@ void main() {
   });
 
   group('toque numa aba distante', () {
-    testWidgets('ficha: a 3 de distância, as páginas do meio não aparecem e termina na aba certa', (tester) async {
+    testWidgets('ficha: a 3 de distância, anima passando pelas páginas do meio e termina na aba certa', (tester) async {
       await _pump(tester, reduce: false);
       final labels = _tabLabels(tester);
       final target = labels[3];
@@ -166,9 +166,10 @@ void main() {
       controller.removeListener(listen);
       await _settle(tester);
       expect(pages, isNotEmpty);
-      expect(pages.first, 2, reason: 'pula direto para a vizinha do destino');
-      expect(pages.every((p) => p >= 2), isTrue, reason: 'as páginas 1 (e entre 1 e 2) não aparecem: $pages');
-      expect(pages.where((p) => p > 2 && p < 3), isNotEmpty, reason: 'a última página anima');
+      expect(pages.first, lessThan(1), reason: 'sem salto: começa perto da origem');
+      for (final (from, to) in [(0.0, 1.0), (1.0, 2.0), (2.0, 3.0)]) {
+        expect(pages.where((p) => p > from && p < to), isNotEmpty, reason: 'passa entre as páginas $from e $to: $pages');
+      }
       expect(controller.page, 3);
       expect(_selected(tester), target);
       await _finish(tester);
@@ -201,7 +202,7 @@ void main() {
       await _finish(tester);
     });
 
-    testWidgets('tela inicial: a 2 de distância, pula para a vizinha e anima só a última', (tester) async {
+    testWidgets('tela inicial: a 2 de distância, anima passando pela página do meio e termina na aba certa', (tester) async {
       final controller = PageController();
       final index = ValueNotifier<int>(0);
       addTearDown(controller.dispose);
@@ -217,8 +218,9 @@ void main() {
         await tester.pump(const Duration(milliseconds: 16));
       }
       controller.removeListener(listen);
-      expect(pages.first, 1);
-      expect(pages.every((p) => p >= 1), isTrue, reason: '$pages');
+      expect(pages.first, lessThan(1), reason: 'sem salto: $pages');
+      expect(pages.where((p) => p > 0 && p < 1), isNotEmpty, reason: '$pages');
+      expect(pages.where((p) => p > 1 && p < 2), isNotEmpty, reason: '$pages');
       expect(controller.page, 2);
       expect(index.value, 2);
       await _finish(tester);
