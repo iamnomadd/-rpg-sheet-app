@@ -41,6 +41,9 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
   @override
   void initState() {
     super.initState();
+    // 2.0.3: fontes carregadas: as medidas desta árvore são refeitas.
+    _watchSystemFonts();
+    PaintingBinding.instance.systemFonts.addListener(_onSystemFontsChanged);
     // 1.3.101: ao abrir a árvore, os nós já desbloqueados sem habilidade
     // ligada ganham a habilidade (uma vez; a manual com o mesmo nome fica).
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -49,6 +52,17 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
       final character = _character(state);
       if (character != null && syncUnlockedTreeAbilities(character)) state.updateCharacter(character);
     });
+  }
+
+  @override
+  void dispose() {
+    PaintingBinding.instance.systemFonts.removeListener(_onSystemFontsChanged);
+    super.dispose();
+  }
+
+  void _onSystemFontsChanged() {
+    _growthCache.clear();
+    if (mounted) setState(() {});
   }
 
   Character? _character(AppState state) {

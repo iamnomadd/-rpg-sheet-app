@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.3
+
+- Animação completa ao tocar em abas distantes.
+
 ## 2.0.2
 
 - Árvore e Inventário abrem mais leves.
