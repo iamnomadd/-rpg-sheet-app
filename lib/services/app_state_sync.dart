@@ -79,7 +79,8 @@ mixin _AppStateSync on _AppStateBase {
     } catch (e) {
       syncStatus = 'Falha na sincronização';
       // 2.0.0: mensagem genérica (tipo do erro e código HTTP, sem conteúdo).
-      ErrorReporter.report('manual', 'Falha na sincronização (${e.runtimeType}${e is CloudRequestException && e.statusCode != null ? ' ${e.statusCode}' : ''})', null);
+      // 2.0.1: falta de internet não é reportada.
+      if (!CloudService.isConnectionError(e)) ErrorReporter.report('manual', 'Falha na sincronização (${e.runtimeType}${e is CloudRequestException && e.statusCode != null ? ' ${e.statusCode}' : ''})', null);
       if (!silent) rethrow;
     } finally {
       _syncing = false;

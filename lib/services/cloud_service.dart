@@ -68,6 +68,19 @@ class CloudService {
   static const _accessValidatedUserKey = 'cloud_access_validated_user';
   static String get authCallbackUrl => kIsWeb ? Uri.base.origin : 'rpgsheet://auth-callback';
 
+  /// Mensagens de falta de conexão (sem internet ou a nuvem sem responder);
+  /// iguais às dos `throw` de [_rawRequest].
+  static const String timeoutMessage = 'A nuvem demorou para responder. Verifique a conexão e tente novamente.';
+  static const String offlineMessage = 'Não foi possível acessar a nuvem. Verifique a conexão e tente novamente.';
+
+  /// 2.0.1: a falha foi por falta de conexão (sem internet, tempo esgotado
+  /// ou socket), e não um erro da nuvem.
+  static bool isConnectionError(Object error) =>
+      error is TimeoutException ||
+      error is http.ClientException ||
+      error.runtimeType.toString() == 'SocketException' ||
+      (error is AppMessageException && (error.message == timeoutMessage || error.message == offlineMessage));
+
   static bool get configured => supabaseUrl.trim().isNotEmpty && supabaseAnonKey.trim().isNotEmpty;
 
   static Future<CloudSession?> loadSession() async {

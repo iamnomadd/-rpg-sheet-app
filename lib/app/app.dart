@@ -22,6 +22,7 @@ import '../screens/settings/settings_screen.dart';
 import 'theme.dart';
 import '../widgets/flush_on_background.dart';
 import '../widgets/update_available_listener.dart';
+import '../widgets/keep_alive_page.dart';
 import '../widgets/page_ticker_mode.dart';
 
 /// Parâmetros que só aparecem num retorno de autenticação (confirmação de
@@ -244,7 +245,8 @@ class _MainTabsShellState extends State<MainTabsShell> {
           },
           // 2.0.0: páginas fora da tela com as animações pausadas.
           children: [
-            for (var i = 0; i < pages.length; i++) PageTickerMode(controller: controller, index: i, child: RepaintBoundary(child: pages[i])),
+            // 2.0.1: páginas vivas depois de construídas.
+            for (var i = 0; i < pages.length; i++) PageTickerMode(controller: controller, index: i, child: KeepAlivePage(child: RepaintBoundary(child: pages[i]))),
           ],
         ),
       ),
