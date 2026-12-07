@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.2
+
+- Árvore e Inventário abrem mais leves.
+- Salto entre abas distantes sem travada.
+
 ## 2.0.1
 
 - Troca de abas mais suave.
