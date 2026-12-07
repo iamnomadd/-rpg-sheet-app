@@ -165,6 +165,10 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
   // larguras de cartão diferentes); a mais antiga sai primeiro.
   final List<(List<Object?>, double)> _growthCache = [];
 
+  /// 2.0.2: crescimento de texto por cartão (chave: tudo o que a medição usa).
+  static final Map<Object, double> _cardGrowthCache = {};
+  static const _cardGrowthCacheMax = 2000;
+
   _NodeState _stateOf(Character character, Map<String, dynamic> node, [SkillTreeFeatures? features]) {
     if (nodeRank(node) > 0) return _NodeState.unlocked;
     if (nodeUsesExclusive(node, features ?? _features(character)) && nodeClosedBy(character, node) != null) return _NodeState.closed;
@@ -187,72 +191,105 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
     for (final (cachedKey, value) in _growthCache) {
       if (listEquals(cachedKey, key)) return value;
     }
-    skillTreeTextGrowthComputations++;
+    // 2.0.2: cada cartão é medido uma vez por texto/largura/escala/estilo
+    // ([_cardGrowthCache], que sobrevive à página montada de novo); só os
+    // cartões cujo texto mudou (ex.: o desbloqueado) são medidos de novo.
+    final scaler = MediaQuery.textScalerOf(context);
+    var measured = false;
     var extra = 0.0;
     for (final node in character.skillTree) {
-      final name = node['name']?.toString() ?? 'Habilidade';
       final state = _stateOf(character, node, features);
-      // 1.3.88: o visual por tipo vale por nó (Aprimoramento ou statBonus).
       final usesRanks = nodeUsesRanks(node, features);
-      // Façanha/Lenda: a moldura dupla (margem 3 + borda 1 dos dois lados)
-      // deixa o texto 8 px mais estreito (1.3.88).
-      final frameInset = usesRanks && nodeTier(node) != 'talento' ? 8.0 : 0.0;
-      double growth;
-      if (layout.compact) {
-        final width = math.max(1.0, layout.nodeWidth - 10 - frameInset);
-        final small = skillNodeCompactLabel(node, ranks: usesRanks);
-        final bonus = nodeStatBonusShort(node);
-        const nameStyle = TextStyle(fontWeight: FontWeight.w700, fontSize: 11, height: 1.15);
-        final smallStyle = labelSmall?.copyWith(fontSize: 10);
-        growth = textGrowth(context, name, nameStyle, maxWidth: width, maxLines: 3) +
-            (small == null ? 0 : textGrowth(context, small, smallStyle, maxWidth: width)) +
-            (bonus == null ? 0 : textGrowth(context, bonus, smallStyle, maxWidth: width));
-        if (bonus != null) {
-          // A linha do bônus é a mais: o cartão cresce o que faltar para caber.
-          final scaler = MediaQuery.textScalerOf(context);
-          final tier = usesRanks ? nodeTier(node) : 'talento';
-          final badge = tier == 'talento' ? 0.0 : measuredTextHeight(context, skillTreeTierLabel(nodeRank(node)), smallStyle, scaler: scaler, maxWidth: math.max(1.0, width - 14)) + 4 + 2;
-          final needed = 11 + badge + 18 + 3 +
-              measuredTextHeight(context, name, nameStyle, scaler: scaler, maxWidth: width, maxLines: 3) +
-              (small == null ? 0 : 2 + measuredTextHeight(context, small, smallStyle, scaler: scaler, maxWidth: width)) +
-              2 + measuredTextHeight(context, bonus, smallStyle, scaler: scaler, maxWidth: width) +
-              (tier == 'talento' ? 0 : 6);
-          final available = skillTreeCompactCardHeight + (tier == 'lenda' ? skillTreeLendaExtra : tier == 'facanha' ? skillTreeFacanhaExtra : 0);
-          growth = math.max(growth, (needed - available).ceilToDouble());
-        }
-      } else {
-        // Coluna do texto: cartão − padding (16) − ícone (24) − espaço (8) − cadeado (40).
-        final width = math.max(1.0, layout.nodeWidth - 88 - frameInset);
-        final label = skillNodeCardLabel(node, state, ranks: usesRanks, bonusLine: nodeStatBonusLine(character, node));
-        growth = textGrowth(context, name, const TextStyle(fontWeight: FontWeight.w700), maxWidth: width, maxLines: 2) +
-            textGrowth(context, label, labelSmall, maxWidth: width);
-        // Cartão normal estreito: o texto pode quebrar em mais linhas mesmo
-        // com texto 1.0; a altura cresce o que faltar para caber.
-        final scaler = MediaQuery.textScalerOf(context);
-        final needed = measuredTextHeight(context, name, const TextStyle(fontWeight: FontWeight.w700), scaler: scaler, maxWidth: width, maxLines: 2) +
-            2 +
-            measuredTextHeight(context, label, labelSmall, scaler: scaler, maxWidth: width);
-        growth = math.max(growth, (needed - _normalCardTextHeight).ceilToDouble());
-        // 1.3.88: Façanha/Lenda — o selo e a moldura também ocupam a coluna;
-        // a altura a mais do tipo é o espaço que sobra para eles (nunca
-        // diminui o crescimento de antes, só aumenta quando falta espaço).
-        if (frameInset > 0) {
-          final tier = nodeTier(node);
-          // O selo tem padding 6 + borda 1 dos lados: pode quebrar em coluna estreita.
-          final badge = measuredTextHeight(context, skillTreeTierLabel(nodeRank(node)), labelSmall?.copyWith(fontSize: 10), scaler: scaler, maxWidth: math.max(1.0, width - 14)) + 4 + 3;
-          final available = _normalCardTextHeight + (tier == 'lenda' ? skillTreeLendaExtra : skillTreeFacanhaExtra) - frameInset;
-          growth = math.max(growth, (needed + badge - available).ceilToDouble());
-        }
-      }
-      // Selo do tipo (Façanha/Lenda): cresce com o texto também.
-      if (usesRanks && nodeTier(node) != 'talento') {
-        growth += textGrowth(context, skillTreeTierLabel(nodeRank(node)), labelSmall?.copyWith(fontSize: 10), maxWidth: math.max(1.0, layout.nodeWidth - 10));
+      final cardKey = (
+        layout.compact,
+        layout.nodeWidth,
+        scaler,
+        labelSmall,
+        DefaultTextStyle.of(context).style,
+        node['name']?.toString() ?? 'Habilidade',
+        usesRanks,
+        nodeTier(node),
+        layout.compact
+            ? '${skillNodeCompactLabel(node, ranks: usesRanks)}\u0000${nodeStatBonusShort(node)}'
+            : skillNodeCardLabel(node, state, ranks: usesRanks, bonusLine: nodeStatBonusLine(character, node)),
+        skillTreeTierLabel(nodeRank(node)),
+      );
+      var growth = _cardGrowthCache[cardKey];
+      if (growth == null) {
+        measured = true;
+        growth = _cardGrowth(context, character, node, state, layout, features);
+        if (_cardGrowthCache.length >= _cardGrowthCacheMax) _cardGrowthCache.remove(_cardGrowthCache.keys.first);
+        _cardGrowthCache[cardKey] = growth;
       }
       extra = math.max(extra, growth);
     }
+    if (measured) skillTreeTextGrowthComputations++;
     _growthCache.add((key, extra));
     if (_growthCache.length > 4) _growthCache.removeAt(0);
     return extra;
+  }
+
+  /// Crescimento de texto de um cartão (medição; ver [_nodeTextGrowth]).
+  double _cardGrowth(BuildContext context, Character character, Map<String, dynamic> node, _NodeState state, SkillTreeLayout layout, SkillTreeFeatures features) {
+    final labelSmall = Theme.of(context).textTheme.labelSmall;
+    final name = node['name']?.toString() ?? 'Habilidade';
+    // 1.3.88: o visual por tipo vale por nó (Aprimoramento ou statBonus).
+    final usesRanks = nodeUsesRanks(node, features);
+    // Façanha/Lenda: a moldura dupla (margem 3 + borda 1 dos dois lados)
+    // deixa o texto 8 px mais estreito (1.3.88).
+    final frameInset = usesRanks && nodeTier(node) != 'talento' ? 8.0 : 0.0;
+    double growth;
+    if (layout.compact) {
+      final width = math.max(1.0, layout.nodeWidth - 10 - frameInset);
+      final small = skillNodeCompactLabel(node, ranks: usesRanks);
+      final bonus = nodeStatBonusShort(node);
+      const nameStyle = TextStyle(fontWeight: FontWeight.w700, fontSize: 11, height: 1.15);
+      final smallStyle = labelSmall?.copyWith(fontSize: 10);
+      growth = textGrowth(context, name, nameStyle, maxWidth: width, maxLines: 3) +
+          (small == null ? 0 : textGrowth(context, small, smallStyle, maxWidth: width)) +
+          (bonus == null ? 0 : textGrowth(context, bonus, smallStyle, maxWidth: width));
+      if (bonus != null) {
+        // A linha do bônus é a mais: o cartão cresce o que faltar para caber.
+        final scaler = MediaQuery.textScalerOf(context);
+        final tier = usesRanks ? nodeTier(node) : 'talento';
+        final badge = tier == 'talento' ? 0.0 : measuredTextHeight(context, skillTreeTierLabel(nodeRank(node)), smallStyle, scaler: scaler, maxWidth: math.max(1.0, width - 14)) + 4 + 2;
+        final needed = 11 + badge + 18 + 3 +
+            measuredTextHeight(context, name, nameStyle, scaler: scaler, maxWidth: width, maxLines: 3) +
+            (small == null ? 0 : 2 + measuredTextHeight(context, small, smallStyle, scaler: scaler, maxWidth: width)) +
+            2 + measuredTextHeight(context, bonus, smallStyle, scaler: scaler, maxWidth: width) +
+            (tier == 'talento' ? 0 : 6);
+        final available = skillTreeCompactCardHeight + (tier == 'lenda' ? skillTreeLendaExtra : tier == 'facanha' ? skillTreeFacanhaExtra : 0);
+        growth = math.max(growth, (needed - available).ceilToDouble());
+      }
+    } else {
+      // Coluna do texto: cartão − padding (16) − ícone (24) − espaço (8) − cadeado (40).
+      final width = math.max(1.0, layout.nodeWidth - 88 - frameInset);
+      final label = skillNodeCardLabel(node, state, ranks: usesRanks, bonusLine: nodeStatBonusLine(character, node));
+      growth = textGrowth(context, name, const TextStyle(fontWeight: FontWeight.w700), maxWidth: width, maxLines: 2) +
+          textGrowth(context, label, labelSmall, maxWidth: width);
+      // Cartão normal estreito: o texto pode quebrar em mais linhas mesmo
+      // com texto 1.0; a altura cresce o que faltar para caber.
+      final scaler = MediaQuery.textScalerOf(context);
+      final needed = measuredTextHeight(context, name, const TextStyle(fontWeight: FontWeight.w700), scaler: scaler, maxWidth: width, maxLines: 2) +
+          2 +
+          measuredTextHeight(context, label, labelSmall, scaler: scaler, maxWidth: width);
+      growth = math.max(growth, (needed - _normalCardTextHeight).ceilToDouble());
+      // 1.3.88: Façanha/Lenda — o selo e a moldura também ocupam a coluna;
+      // a altura a mais do tipo é o espaço que sobra para eles (nunca
+      // diminui o crescimento de antes, só aumenta quando falta espaço).
+      if (frameInset > 0) {
+        final tier = nodeTier(node);
+        // O selo tem padding 6 + borda 1 dos lados: pode quebrar em coluna estreita.
+        final badge = measuredTextHeight(context, skillTreeTierLabel(nodeRank(node)), labelSmall?.copyWith(fontSize: 10), scaler: scaler, maxWidth: math.max(1.0, width - 14)) + 4 + 3;
+        final available = _normalCardTextHeight + (tier == 'lenda' ? skillTreeLendaExtra : skillTreeFacanhaExtra) - frameInset;
+        growth = math.max(growth, (needed + badge - available).ceilToDouble());
+      }
+    }
+    // Selo do tipo (Façanha/Lenda): cresce com o texto também.
+    if (usesRanks && nodeTier(node) != 'talento') {
+      growth += textGrowth(context, skillTreeTierLabel(nodeRank(node)), labelSmall?.copyWith(fontSize: 10), maxWidth: math.max(1.0, layout.nodeWidth - 10));
+    }
+    return growth;
   }
 
   /// Um desenho da árvore (todos os nós, ou os de um ramo).
@@ -320,14 +357,14 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
         // Sem Tipos no sistema, todos os cartões no tamanho de sempre.
         // Altura a mais por tipo só nos nós com níveis (sistema ou statBonus).
         final extras = skillTreeTierExtraHeights(character.skillTree, features: features);
-        final base = computeSkillTreeLayout(character.skillTree, constraints.maxWidth, extraHeightById: extras);
+        final base = _layoutFor(character.skillTree, constraints.maxWidth, extraHeightById: extras);
         // 0 com texto 1.0 (a árvore fica igual); com texto maior, o cartão
         // cresce o mesmo que o seu texto, para nada estourar.
         final extra = _nodeTextGrowth(context, character, base, features);
         final sections = skillTreeSections(character, enabled: features.branches);
         // Um ramo só (ou nenhum): o desenho de sempre.
         if (sections.length <= 1) {
-          final layout = extra > 0 ? computeSkillTreeLayout(character.skillTree, constraints.maxWidth, extraNodeHeight: extra, extraHeightById: extras) : base;
+          final layout = extra > 0 ? _layoutFor(character.skillTree, constraints.maxWidth, extraNodeHeight: extra, extraHeightById: extras) : base;
           return SingleChildScrollView(
             key: const ValueKey('skill-tree-scroll'),
             child: _canvas(character, character.skillTree, layout, stateById, features, minHeight: 250),
@@ -340,7 +377,7 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
         var sectionExtra = extra;
         final measured = <(bool, double)>{(base.compact, base.nodeWidth)};
         for (final section in sections) {
-          final sectionLayout = computeSkillTreeLayout(section.nodes, constraints.maxWidth, extraHeightById: extras, minHeight: 0);
+          final sectionLayout = _layoutFor(section.nodes, constraints.maxWidth, extraHeightById: extras, minHeight: 0);
           if (measured.add((sectionLayout.compact, sectionLayout.nodeWidth))) {
             sectionExtra = math.max(sectionExtra, _nodeTextGrowth(context, character, sectionLayout, features));
           }
@@ -372,7 +409,7 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
                 _canvas(
                   character,
                   section.nodes,
-                  computeSkillTreeLayout(section.nodes, constraints.maxWidth, extraNodeHeight: sectionExtra, extraHeightById: extras, minHeight: 0),
+                  _layoutFor(section.nodes, constraints.maxWidth, extraNodeHeight: sectionExtra, extraHeightById: extras, minHeight: 0),
                   stateById,
                   features,
                   accent: section.branch == null ? null : branchColor(section.branch!),

@@ -343,9 +343,9 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
           description.contains(searchQuery);
     }).toList();
 
-    return ListView(
-      padding: EdgeInsets.fromLTRB(compact ? 10 : 16, compact ? 10 : 14, compact ? 10 : 16, 28),
-      children: [
+    // 2.0.2: a lista monta os cartões sob demanda (ListView.builder); o topo
+    // (título, busca e filtros) vem antes, nas primeiras posições.
+    final head = <Widget>[
         // Título da aba (1.3.80): Cinzel com ornamento, sem ícone. 1.3.93: o
         // contador e o "+" no canto direito, o "+" encostado na borda.
         AbyssTitleRow(title: AbyssTabTitle(widget.title), actions: [
@@ -422,8 +422,14 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
             padding: const EdgeInsets.symmetric(vertical: 24),
             child: Center(child: Text('Nenhum item nesta categoria.', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant))),
           )
-        else
-          ...visibleEntries.map((entry) {
+    ];
+    final cards = widget.items.isEmpty ? 0 : visibleEntries.length;
+    return ListView.builder(
+      padding: EdgeInsets.fromLTRB(compact ? 10 : 16, compact ? 10 : 14, compact ? 10 : 16, 28),
+      itemCount: head.length + cards,
+      itemBuilder: (context, position) {
+            if (position < head.length) return head[position];
+            final entry = visibleEntries[position - head.length];
             final item = entry.value;
             final detail = widget.details[item] ?? const <String, dynamic>{};
             final category = detail['category']?.toString() ?? 'Outro';
@@ -536,8 +542,7 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
                 ),
               ),
             );
-          }),
-      ],
+      },
     );
   }
 }

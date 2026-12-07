@@ -96,6 +96,45 @@ const _treeGapX = 10.0;
 const _treeRowGap = 14.0;
 const _treeLevelGap = 52.0;
 
+/// Quantas vezes o layout da árvore foi calculado (só para testes do cache).
+@visibleForTesting
+int skillTreeLayoutComputations = 0;
+
+/// 2.0.2: layouts já calculados (os mais recentes). Recalcula quando mudam
+/// os nós (ids, pais, ramo, nome e a ordem), a largura ou as alturas a mais
+/// (que vêm da medição dos textos, com a escala do texto e o tema); trocar de
+/// aba, desbloquear um nó ou mudar o nível não o recalcula.
+final List<(List<Object?>, SkillTreeLayout)> _layoutCache = [];
+const _layoutCacheMax = 16;
+
+SkillTreeLayout _layoutFor(
+  List<Map<String, dynamic>> nodes,
+  double viewportWidth, {
+  double extraNodeHeight = 0,
+  Map<String, double> extraHeightById = const {},
+  double minHeight = 250,
+}) {
+  final key = <Object?>[
+    viewportWidth,
+    extraNodeHeight,
+    minHeight,
+    for (final node in nodes) ...[node['id']?.toString(), node['parentId']?.toString(), node['branchId']?.toString(), node['name']?.toString()],
+    '\u0000',
+    for (final entry in extraHeightById.entries) ...[entry.key, entry.value],
+  ];
+  for (var i = 0; i < _layoutCache.length; i++) {
+    final (cachedKey, layout) = _layoutCache[i];
+    if (listEquals(cachedKey, key)) {
+      if (i != _layoutCache.length - 1) _layoutCache.add(_layoutCache.removeAt(i));
+      return layout;
+    }
+  }
+  final layout = computeSkillTreeLayout(nodes, viewportWidth, extraNodeHeight: extraNodeHeight, extraHeightById: extraHeightById, minHeight: minHeight);
+  _layoutCache.add((key, layout));
+  if (_layoutCache.length > _layoutCacheMax) _layoutCache.removeAt(0);
+  return layout;
+}
+
 /// Layout da árvore para a largura disponível: nunca passa da largura, no
 /// máximo [skillTreeMaxColumns] cartões lado a lado; nós a mais de um mesmo
 /// nível descem para a linha seguinte (cada linha centralizada). A profundidade
@@ -109,6 +148,7 @@ SkillTreeLayout computeSkillTreeLayout(
   Map<String, double> extraHeightById = const {},
   double minHeight = 250,
 }) {
+  skillTreeLayoutComputations++;
   final width = math.max(0.0, viewportWidth);
   final byId = <String, Map<String, dynamic>>{
     for (final node in nodes)
