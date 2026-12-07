@@ -11,6 +11,7 @@ import 'abyss_theme.dart';
 import 'wide_layout.dart';
 import '../services/app_state.dart';
 import '../services/cloud_service.dart';
+import '../services/error_reporter.dart';
 import '../services/password_recovery.dart';
 
 import '../screens/home/home_screen.dart';
@@ -256,6 +257,8 @@ class _MainTabsShellState extends State<MainTabsShell> {
               valueListenable: index,
               builder: (context, current, _) {
                 final safeIndex = current >= pages.length ? pages.length - 1 : current;
+                // 2.0.0: tela atual para o monitoramento de erros (só o papel da aba).
+                ErrorReporter.currentScreen = destinations[safeIndex].role;
                 return Row(
                   children: List.generate(destinations.length, (value) {
                     final item = destinations[value];

@@ -7,6 +7,7 @@ import '../../services/app_state.dart';
 import '../../services/cloud_service.dart';
 import '../../services/rpg_file_service.dart';
 import '../../utils/error_message.dart';
+import 'error_report_tile.dart';
 import 'import_export_screen.dart';
 import '../../app/wide_layout.dart';
 
@@ -423,6 +424,9 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
             icon: const Icon(Icons.restore_outlined),
             label: const Text('Já protegi minha nuvem — recuperar conta'),
           ),
+          const SizedBox(height: 8),
+          // 2.0.0: privacidade — relatórios de erro (padrão ligado).
+          const ErrorReportTile(),
           const SizedBox(height: 18),
           Card(
             child: Padding(

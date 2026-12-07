@@ -10,6 +10,7 @@ import '../../models/character.dart';
 import '../../models/rpg_system.dart';
 import '../../services/app_state.dart';
 import '../../services/cloud_service.dart';
+import '../../services/error_reporter.dart';
 import 'skill_tree_screen.dart';
 import 'player_turn_banner.dart';
 import '../../services/rpg_file_service.dart';
@@ -96,6 +97,7 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
     _tabController = PageController(initialPage: tab);
     _outerScroll.addListener(_onOuterScroll);
     _leftScroll.addListener(_onLeftScroll);
+    _screenBeforeSheet = ErrorReporter.currentScreen;
     _loadSplitPrefs();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -115,6 +117,8 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
     _leftScroll.dispose();
     _showTitle.dispose();
     _resourceDeltas.dispose();
+    // Ao fechar a ficha, a tela volta a ser a aba principal de antes.
+    ErrorReporter.currentScreen = _screenBeforeSheet;
     super.dispose();
   }
 
@@ -406,6 +410,8 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
           final order = leftId == null ? visible : visible.where((id) => id != leftId).toList();
           _applyVisibleOrder(order);
           if (tab >= order.length) _selectTab(0);
+          // 2.0.0: tela atual para o monitoramento de erros (só o id da aba).
+          ErrorReporter.currentScreen = 'ficha/${order[tab]}';
           // A aba atual mudou (deslizar, tocar ou abrir): a barra acompanha
           // depois do frame.
           if (_followedTab != tab) {
@@ -569,6 +575,8 @@ abstract class _CharacterScreenStateBase extends State<CharacterScreen> {
   bool _lastWide = false;
   /// A pessoa já trocou de aba (toque ou deslizar) desde que a ficha abriu.
   bool _userPickedTab = false;
+  /// Tela do monitoramento de erros antes de a ficha abrir.
+  String? _screenBeforeSheet;
 
   /// Âncoras do Em Cena (cards e cabeçalhos dos grupos), para as pílulas do
   /// card Sessão rolarem até o lugar certo.
