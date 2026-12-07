@@ -41,6 +41,9 @@ class CenteredContent extends StatefulWidget {
 
 class _CenteredContentState extends State<CenteredContent> {
   final _contentKey = GlobalKey(debugLabel: 'centered-content');
+  /// Lista encontrada na última busca (2.0.1): só procura de novo se ela não
+  /// estiver mais montada.
+  ScrollableState? _cachedScrollable;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
@@ -82,6 +85,18 @@ class _CenteredContentState extends State<CenteredContent> {
 
   /// A lista vertical mais de fora do conteúdo que tem o que rolar.
   ScrollableState? _verticalScrollable() {
+    final cached = _cachedScrollable;
+    if (cached != null && cached.mounted && _canScroll(cached)) return cached;
+    return _cachedScrollable = _findVerticalScrollable();
+  }
+
+  static bool _canScroll(ScrollableState state) {
+    if (axisDirectionToAxis(state.axisDirection) != Axis.vertical) return false;
+    final position = state.position;
+    return position.hasContentDimensions && position.maxScrollExtent > position.minScrollExtent;
+  }
+
+  ScrollableState? _findVerticalScrollable() {
     final root = _contentKey.currentContext;
     if (root is! Element) return null;
     var level = <Element>[root];
@@ -90,10 +105,7 @@ class _CenteredContentState extends State<CenteredContent> {
       for (final element in level) {
         if (element is StatefulElement) {
           final state = element.state;
-          if (state is ScrollableState && axisDirectionToAxis(state.axisDirection) == Axis.vertical) {
-            final position = state.position;
-            if (position.hasContentDimensions && position.maxScrollExtent > position.minScrollExtent) return state;
-          }
+          if (state is ScrollableState && _canScroll(state)) return state;
         }
         element.visitChildElements(next.add);
       }

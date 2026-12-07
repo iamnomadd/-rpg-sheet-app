@@ -29,7 +29,6 @@ const storageQuotaBytes = 5 * 1024 * 1024;
 /// Acima disso, um personagem 2D personalizado não é salvo.
 const customSpriteStorageLimitBytes = 4.5 * 1024 * 1024;
 
-/// Mensagem do aviso de salvamento que falhou.
 /// 2.0.0: resumo dos itens ilegíveis ao abrir, para o monitoramento de erros.
 /// Só quantidade e tipo (characters/systems/campaigns), nunca conteúdo.
 String loadWarningReport(LoadWarning warning) {
@@ -45,6 +44,7 @@ String loadWarningReport(LoadWarning warning) {
   return 'Itens ilegíveis no carregamento (${parts.join('; ')})';
 }
 
+/// Mensagem do aviso de salvamento que falhou.
 const saveFailedMessage = 'Não foi possível salvar neste aparelho: o espaço está cheio. Remova personagens 2D personalizados ou exporte um backup em Dados e sincronização.';
 
 class AppState extends _AppStateBase with _AppStateLoad, _AppStateSave, _AppStateSync, _AppStateBackup, _AppStatePrefs {

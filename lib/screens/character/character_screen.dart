@@ -96,6 +96,7 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
   void initState() {
     super.initState();
     _tabController = PageController(initialPage: tab);
+    _tabIndex.addListener(_onTabChanged);
     _outerScroll.addListener(_onOuterScroll);
     _leftScroll.addListener(_onLeftScroll);
     _screenBeforeSheet = ErrorReporter.currentScreen;
@@ -113,6 +114,7 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
   @override
   void dispose() {
     _tabController.dispose();
+    _tabIndex.dispose();
     _tabBarController.dispose();
     _outerScroll.dispose();
     _leftScroll.dispose();
@@ -157,6 +159,19 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
     if (hidden != _showTitle.value) _showTitle.value = hidden;
   }
 
+  /// 2.0.1: a aba atual mudou (só o que depende dela escuta [_tabIndex]).
+  void _onTabChanged() {
+    final index = tab;
+    if (index >= 0 && index < _visibleOrder.length) ErrorReporter.currentScreen = 'ficha/${_visibleOrder[index]}';
+  }
+
+  /// Rola a barra até a aba atual (uma vez por troca).
+  void _followCurrentTab() {
+    if (_followedTab == tab || tab < 0 || tab >= _visibleOrder.length) return;
+    _followedTab = tab;
+    _revealTab(_visibleOrder[tab], _reduceMotion);
+  }
+
   /// Marca a aba [index] das visíveis (índice e id).
   void _selectTab(int index) {
     tab = index;
@@ -194,7 +209,10 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
   Future<void> _goToTab(int index, bool reduceMotion) async {
     _userPickedTab = true;
     final previousTab = tab;
-    setState(() => _selectTab(index));
+    // 2.0.1: sem setState na tela inteira (a barra escuta [_tabIndex]); a
+    // barra rola até a aba junto com o toque.
+    _selectTab(index);
+    _followCurrentTab();
     if (reduceMotion) {
       _tapTarget.cancel();
       _tabController.jumpToPage(index);
@@ -216,7 +234,10 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
   void _syncTabWithPage() {
     if (!mounted || !_tabController.hasClients) return;
     final page = _tabController.page?.round();
-    if (page != null && page != tab) setState(() => _selectTab(page));
+    if (page != null && page != tab) {
+      _selectTab(page);
+      _followCurrentTab();
+    }
   }
 
   /// Rola a barra de abas para a aba [id] ficar visível e o mais centralizada
@@ -284,6 +305,7 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
     final system = _findSystem(state, c);
     if (system == null) return const Scaffold(body: Center(child: Text('Sistema não encontrado.')));
     final reduceMotion = state.reduceAnimations || MediaQuery.maybeOf(context)?.disableAnimations == true;
+    _reduceMotion = reduceMotion;
 
     // Garante que fichas antigas recebam os campos do sistema atual.
     for (final attribute in system.attributes) { c.attributes.putIfAbsent(attribute, () => system.initialAttributeValue); }
@@ -443,8 +465,9 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
                     child: _centerIf(centered, SingleChildScrollView(
                       controller: _tabBarController,
                       scrollDirection: Axis.horizontal,
-                      child: Row(children: order.asMap().entries.map((entry) {
-                        final index = entry.key, id = entry.value, selected = tab == index;
+                      // 2.0.1: só a barra reconstrói ao trocar de aba.
+                      child: ValueListenableBuilder<int>(valueListenable: _tabIndex, builder: (context, current, _) => Row(children: order.asMap().entries.map((entry) {
+                        final index = entry.key, id = entry.value, selected = current == index;
                         return InkWell(
                           key: _tabKeys.putIfAbsent(id, () => GlobalKey(debugLabel: 'tab-$id')),
                           onTap: () => _goToTab(index, reduceMotion),
@@ -457,7 +480,7 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
                             labelStyle: Theme.of(context).textTheme.labelMedium,
                           ),
                         );
-                      }).toList()),
+                      }).toList())),
                     )),
                   ),
                 ),
@@ -468,19 +491,28 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
           // animação de um toque, a marcação volta a seguir a página.
           final pages = NotificationListener<ScrollStartNotification>(
             onNotification: (notification) => _tapTarget.handleScrollStart(notification, _syncTabWithPage),
-            child: PageView(
+            // 2.0.1: no arrasto, a barra rola até a aba só depois que a
+            // página assenta.
+            child: NotificationListener<ScrollEndNotification>(
+              onNotification: (notification) {
+                if (notification.depth == 0 && notification.metrics.axis == Axis.horizontal) _followCurrentTab();
+                return false;
+              },
+              child: PageView(
               // Recriado quando as abas visíveis mudam (controlador novo).
               key: ValueKey(order.join(',')),
               controller: _tabController,
               allowImplicitScrolling: true,
               // Durante a animação de um toque, as páginas do meio não mudam a
               // aba marcada (ela já está no destino).
-              onPageChanged: (index) { if (mounted && _tapTarget.acceptsPageChange) { _userPickedTab = true; setState(() => _selectTab(index)); } },
+              // 2.0.1: sem setState na tela inteira (a barra escuta [_tabIndex]).
+              onPageChanged: (index) { if (mounted && _tapTarget.acceptsPageChange) { _userPickedTab = true; _selectTab(index); } },
               // 2.0.0: páginas fora da tela com as animações pausadas.
               children: [
                 for (var i = 0; i < order.length; i++)
                   PageTickerMode(controller: _tabController, index: i, child: RepaintBoundary(child: _centerIf(centered, _tabPage(order[i], c, system), id: order[i]))),
               ],
+            ),
             ),
           );
           final header = _Header(key: _headerKey, character: c, system: system, onEditLevel: _editLevel);
@@ -544,7 +576,13 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
 /// Campos do [_CharacterScreenState] (1.3.110: separados para os mixins dos
 /// arquivos `part` usarem; nomes, tipos e valores iniciais iguais).
 abstract class _CharacterScreenStateBase extends State<CharacterScreen> {
-  int tab = 0;
+  /// Aba atual (2.0.1: ValueNotifier; trocar de aba só reconstrói quem
+  /// escuta, como a barra de abas).
+  final _tabIndex = ValueNotifier<int>(0);
+  int get tab => _tabIndex.value;
+  set tab(int value) => _tabIndex.value = value;
+  /// "Reduzir movimento" do último build (para rolar a barra fora do build).
+  bool _reduceMotion = false;
   /// Id da aba atual (1.3.96): com abas escondidas/voltando, o índice muda
   /// mas a aba aberta continua a mesma.
   String? _tabId;

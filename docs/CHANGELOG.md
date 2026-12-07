@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.1
+
+- Troca de abas mais suave.
+- Correções internas do monitoramento de erros.
+
 ## 2.0.0 — Versão estável
 
 Primeira versão estável do Grimório.
