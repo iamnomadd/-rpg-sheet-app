@@ -20,6 +20,7 @@ Primeira versão estável do Grimório.
 - **Monitoramento de erros**: quando algo falha, o app envia um relatório curto (versão, tela e mensagem técnica), sem fichas, nomes, anotações nem e-mail. Pode ser desligado em Configurações > Conta > Dados e sincronização, em "Enviar relatórios de erro".
 - **Rolagem nas margens**: em telas largas, rolar o mouse nas laterais vazias agora rola a página.
 - **Aba ao abrir a ficha**: a aba escolhida logo ao abrir não é mais desfeita.
+- **Animações e transições mais fluidas.**
 - **O app abre sempre em Fichas.**
 - **Ícone do Grimório em todos os aparelhos.**
 - **Código reorganizado**: refatoração das versões 1.3.104 a 1.3.110, sem mudança de comportamento.

@@ -40,6 +40,7 @@ import '../../widgets/tap_page_target.dart';
 import '../../widgets/card_spacing.dart';
 import '../../widgets/dispose_on_removed.dart';
 import '../../widgets/text_growth.dart';
+import '../../widgets/page_ticker_mode.dart';
 
 part 'character_status_tab.dart';
 part 'character_em_cena.dart';
@@ -475,7 +476,11 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
               // Durante a animação de um toque, as páginas do meio não mudam a
               // aba marcada (ela já está no destino).
               onPageChanged: (index) { if (mounted && _tapTarget.acceptsPageChange) { _userPickedTab = true; setState(() => _selectTab(index)); } },
-              children: order.map((id) => RepaintBoundary(child: _centerIf(centered, _tabPage(id, c, system), id: id))).toList(),
+              // 2.0.0: páginas fora da tela com as animações pausadas.
+              children: [
+                for (var i = 0; i < order.length; i++)
+                  PageTickerMode(controller: _tabController, index: i, child: RepaintBoundary(child: _centerIf(centered, _tabPage(order[i], c, system), id: order[i]))),
+              ],
             ),
           );
           final header = _Header(key: _headerKey, character: c, system: system, onEditLevel: _editLevel);

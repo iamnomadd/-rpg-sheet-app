@@ -62,10 +62,13 @@ class _SkillNodeCard extends StatelessWidget {
         child: Stack(children: [
           Positioned.fill(
             child: IgnorePointer(
-              child: ImageFiltered(
-                key: ValueKey('skill-node-blur-${nodeId(node)}'),
-                imageFilter: ui.ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-                child: card,
+              // 2.0.0: o borrado fica numa camada própria.
+              child: RepaintBoundary(
+                child: ImageFiltered(
+                  key: ValueKey('skill-node-blur-${nodeId(node)}'),
+                  imageFilter: ui.ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+                  child: card,
+                ),
               ),
             ),
           ),
@@ -260,7 +263,15 @@ class _SkillTreePainter extends CustomPainter {
   final Color orColor;
   final bool showExclusive;
 
-  const _SkillTreePainter({
+  /// Cópia do que o desenho usa, tirada ao criar o pintor (2.0.0): os nós
+  /// podem ser alterados no lugar depois, então a comparação não depende
+  /// deles.
+  final List<String> _nodeLines;
+  final Map<String, Offset> _positionsAt;
+  final Map<String, double> _heightsAt;
+  final Map<String, _NodeState> _statesAt;
+
+  _SkillTreePainter({
     required this.nodes,
     required this.positions,
     required this.heights,
@@ -272,7 +283,10 @@ class _SkillTreePainter extends CustomPainter {
     required this.lockedColor,
     required this.orColor,
     this.showExclusive = true,
-  });
+  })  : _nodeLines = [for (final node in nodes) '${nodeId(node)}\u0000${node['parentId'] ?? ''}\u0000${nodeGroup(node)}'],
+        _positionsAt = Map.of(positions),
+        _heightsAt = Map.of(heights),
+        _statesAt = Map.of(states);
 
   double _height(String id) => heights[id] ?? nodeHeight;
 
@@ -342,7 +356,20 @@ class _SkillTreePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _SkillTreePainter oldDelegate) => true;
+  bool shouldRepaint(covariant _SkillTreePainter oldDelegate) =>
+      // 2.0.0: só quando algo desenhado mudou (nós, posições, alturas,
+      // estados, cores, tamanho dos cartões ou o "OU").
+      !listEquals(_nodeLines, oldDelegate._nodeLines) ||
+      !mapEquals(_positionsAt, oldDelegate._positionsAt) ||
+      !mapEquals(_heightsAt, oldDelegate._heightsAt) ||
+      !mapEquals(_statesAt, oldDelegate._statesAt) ||
+      nodeWidth != oldDelegate.nodeWidth ||
+      nodeHeight != oldDelegate.nodeHeight ||
+      activeColor != oldDelegate.activeColor ||
+      availableColor != oldDelegate.availableColor ||
+      lockedColor != oldDelegate.lockedColor ||
+      orColor != oldDelegate.orColor ||
+      showExclusive != oldDelegate.showExclusive;
 }
 
 /// Texto que nunca parte uma palavra no meio (1.3.92): se a maior palavra

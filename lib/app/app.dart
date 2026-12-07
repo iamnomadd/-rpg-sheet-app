@@ -22,6 +22,7 @@ import '../screens/settings/settings_screen.dart';
 import 'theme.dart';
 import '../widgets/flush_on_background.dart';
 import '../widgets/update_available_listener.dart';
+import '../widgets/page_ticker_mode.dart';
 
 /// Parâmetros que só aparecem num retorno de autenticação (confirmação de
 /// e-mail, login por link, erro do link), na query ou no fragment.
@@ -241,7 +242,10 @@ class _MainTabsShellState extends State<MainTabsShell> {
           onPageChanged: (value) {
             if (_tapTarget.acceptsPageChange) index.value = value;
           },
-          children: pages.map((page) => RepaintBoundary(child: page)).toList(),
+          // 2.0.0: páginas fora da tela com as animações pausadas.
+          children: [
+            for (var i = 0; i < pages.length; i++) PageTickerMode(controller: controller, index: i, child: RepaintBoundary(child: pages[i])),
+          ],
         ),
       ),
       bottomNavigationBar: Material(

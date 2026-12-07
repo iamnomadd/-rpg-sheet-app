@@ -264,8 +264,9 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
       height: layout.height,
       child: Stack(
         children: [
+          // 2.0.0: linhas e cada cartão em camadas próprias (RepaintBoundary).
           Positioned.fill(
-            child: CustomPaint(
+            child: RepaintBoundary(child: CustomPaint(
               painter: _SkillTreePainter(
                 nodes: nodes,
                 positions: layout.positions,
@@ -280,7 +281,7 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
                 // 1.3.101: nas 8 classes a escolha vale mesmo com a opção desligada.
                 showExclusive: features.exclusive || nodes.any(nodeIsClassTree),
               ),
-            ),
+            )),
           ),
           for (final node in nodes.where((candidate) => layout.positions.containsKey(candidate['id']?.toString() ?? '')))
             Positioned(
@@ -288,7 +289,7 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
               top: layout.positions[node['id']?.toString() ?? '']!.dy,
               width: layout.nodeWidth,
               height: layout.nodeHeights[node['id']?.toString() ?? ''] ?? layout.nodeHeight,
-              child: _SkillNodeCard(
+              child: RepaintBoundary(child: _SkillNodeCard(
                 node: node,
                 state: stateById[node['id']?.toString() ?? ''] ?? _NodeState.locked,
                 icon: themedIcon(state.themeId, 'skillTree'),
@@ -302,7 +303,7 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
                 lockedLevel: nodeLockedByLevel(character, node) ? nodeClassTier(node) : null,
                 onTap: () => _showNode(character, node),
                 onToggle: () => _toggle(character, node),
-              ),
+              )),
             ),
         ],
       ),
