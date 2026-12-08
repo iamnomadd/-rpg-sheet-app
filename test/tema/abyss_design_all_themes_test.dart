@@ -19,7 +19,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 const _ownSprite = <String, String>{
   'vampire': 'assets/character2d/vampiric_normal.png',
   'cyberpunk': 'assets/character2d/cyberpunk_normal.png',
-  'parchment': 'assets/character2d/pirate_normal.webp',
+  // 2.2.0: o Pirata ganhou o pirata esqueleto (arte pintada).
+  'parchment': 'assets/character2d/pirate_skeleton_normal.png',
   // 2.1.0: o Arcano ganhou o mago (arte pintada).
   'arcane': 'assets/character2d/arcane_normal.png',
 };

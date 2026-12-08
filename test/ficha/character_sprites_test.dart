@@ -17,10 +17,11 @@ const _defaultSprites = {
 const _expected = <String, Map<String, String>>{
   'classic': _defaultSprites,
   'parchment': {
-    'incapacitated': 'assets/character2d/pirate_incapacitated.webp',
-    'critical': 'assets/character2d/pirate_critical_new.webp',
-    'agony': 'assets/character2d/pirate_critical.webp',
-    'normal': 'assets/character2d/pirate_normal.webp',
+    // 2.2.0: pirata esqueleto (os pirate_*.webp antigos ficam sem uso).
+    'incapacitated': 'assets/character2d/pirate_skeleton_incapacitated.png',
+    'critical': 'assets/character2d/pirate_skeleton_critical.png',
+    'agony': 'assets/character2d/pirate_skeleton_agony.png',
+    'normal': 'assets/character2d/pirate_skeleton_normal.png',
   },
   'medieval': _defaultSprites,
   // 2.1.0: o Arcano ganhou o mago (arte pintada).

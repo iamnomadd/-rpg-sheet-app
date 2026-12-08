@@ -101,20 +101,21 @@ Os arquivos estáticos usam cache primeiro, então sem subir a versão os usuár
 - Cada tema tem identidade própria e, quando aplicável, personagem próprio. IDs internos: Vampírico = 'vampire'; Cyberpunk = 'cyberpunk'; Pirata = 'parchment'; Arcano = 'arcane'. Os ids não são previsíveis: confirme em lib/app/theme.dart antes de usar.
 - O widget de combate é `_CombatCharacter2D`, em lib/screens/character/character_2d.dart (parte do character_screen.dart). Os sprites ficam em assets/character2d/ e o mapa tema → sprites é `_themeCharacterSprites`, em lib/screens/character/character_sprites.dart. Os temas sem personagem próprio usam normal.png, agony.png e incapacitated.png.
 - O tema Arcano ('arcane') usa arcane_normal.png, arcane_agony.png, arcane_critical.png e arcane_incapacitated.png.
+- O tema Pirata ('parchment') usa pirate_skeleton_normal.png, pirate_skeleton_agony.png, pirate_skeleton_critical.png e pirate_skeleton_incapacitated.png (pirata esqueleto, arte pintada). Os pirate_*.webp antigos ficam no repositório, sem uso.
 - Nunca altere o personagem de um tema ao mexer em outro.
 - Pose por vida (já implementada em `_pose`, não altere sem pedido): vida <= 0 incapacitado; vida > 0 e <= 30% crítico; 31% a 40% agony; condição negativa também usa agony quando não está crítico; demais normal.
-- Estilo da arte por tema: `CharacterArtStyle` (pixel ou painted), no mapa de estilo de character_sprites.dart (`characterArtStyleFor`). O padrão é pixel; hoje só o Arcano é painted. Para trocar o estilo de um tema no futuro, mude o mapa de estilo junto com os arquivos novos, sem mexer na renderização.
-- Nos dois estilos: BoxFit.contain, mesma área fixa nos estados. O card (altura 220) não pode mudar de altura entre estados.
+- Estilo da arte por tema: `CharacterArtStyle` (pixel ou painted), no mapa de estilo de character_sprites.dart (`characterArtStyleFor`). O padrão é pixel; hoje os temas painted são Arcano e Pirata. Para trocar o estilo de um tema no futuro, mude o mapa de estilo junto com os arquivos novos, sem mexer na renderização.
+- Área do sprite: a mesma em todos os temas (pixel ou pintada, com ou sem sprite próprio): 260 de largura (limitada pela largura do card) × 212 de altura (`characterSpriteAreaWidth`/`characterSpriteAreaHeight`), BoxFit.contain, alinhada embaixo no centro (pés na mesma linha). O card (altura 220) não pode mudar de altura entre estados.
 - Pixel art (padrão):
   - Renderização: FilterQuality.none e isAntiAlias false.
   - Animação do estado Crítico dos temas com sprite próprio: movimento SOMENTE em pixels inteiros (1 a 2 px), sem escala nem rotação no sprite, para não borrar o pixel art.
   - Com "reduzir movimento" ativado, X e Y ficam em 0.
   - Não altere a animação dos temas que já estão no ar sem pedido explícito.
-- Arte pintada (temas marcados como painted em character_sprites.dart; hoje só o Arcano):
+- Arte pintada (temas marcados como painted em character_sprites.dart; hoje Arcano e Pirata):
   - Renderização: FilterQuality.medium e isAntiAlias true.
-  - Crítico com respiração leve: até 2 px e até 1,5% de escala vertical, ancorada nos pés (alinhamento inferior), ciclo contínuo de ~2,4 s, sem rotação.
+  - Crítico com respiração leve (`PaintedCriticalBreath`, com a altura 212 da área): até 2 px e até 1,5% de escala vertical, ancorada nos pés (alinhamento inferior), ciclo contínuo de ~2,4 s, sem rotação.
   - Com "reduzir movimento" ativado, sem animação (escala 1, deslocamento 0).
-- Imagens próprias (customSprite) seguem o comportamento delas, independente do estilo do tema.
+- Imagens próprias (customSprite) seguem o comportamento delas, independente do estilo do tema. Elas são encaixadas com o recorte do desenho (bbox dos pixels com alfa > 8, calculado uma vez e guardado em memória), a mesma escala entre os estados (o maior bbox cabe em 260×212) e os pés na mesma linha. No envio, saem recortadas (margem de 2%) num canvas comum aos estados.
 
 ### Imagens (sprites)
 - Você não gera nem altera imagens. As artes são criadas e aprovadas pelo dono do projeto e já chegam em assets/character2d/ com nomes exclusivos por tema (por exemplo, vampiric_normal.png, vampiric_agony.png, vampiric_critical.png, vampiric_incapacitated.png). Não sobrescreva sprites existentes.

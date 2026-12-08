@@ -92,9 +92,11 @@ double _codexOffset(WidgetTester tester, Key button, String title) {
 
 void main() {
   group('estilo da arte por tema', () {
-    test("'arcane' = painted; 'vampire', 'cyberpunk', 'parchment' e o padrão = pixel", () {
+    // 2.2.0: o Pirata ('parchment') passou a ser arte pintada (pedido).
+    test("'arcane' e 'parchment' = painted; 'vampire', 'cyberpunk' e o padrão = pixel", () {
       expect(characterArtStyleFor('arcane'), CharacterArtStyle.painted);
-      for (final theme in ['vampire', 'cyberpunk', 'parchment', 'classic', 'abyss', 'tema-desconhecido']) {
+      expect(characterArtStyleFor('parchment'), CharacterArtStyle.painted);
+      for (final theme in ['vampire', 'cyberpunk', 'classic', 'abyss', 'tema-desconhecido']) {
         expect(characterArtStyleFor(theme), CharacterArtStyle.pixel, reason: theme);
       }
       expect(characterSpriteFilterQuality(CharacterArtStyle.pixel), FilterQuality.none);
@@ -110,7 +112,8 @@ void main() {
       expect(characterUsesSpecialSprite('arcane'), isTrue);
       expect(characterSpritePath(themeId: 'vampire', pose: 'critical'), 'assets/character2d/vampiric_critical.png');
       expect(characterSpritePath(themeId: 'cyberpunk', pose: 'normal'), 'assets/character2d/cyberpunk_normal.png');
-      expect(characterSpritePath(themeId: 'parchment', pose: 'critical'), 'assets/character2d/pirate_critical_new.webp');
+      // 2.2.0: o Pirata usa o pirata esqueleto (pedido).
+      expect(characterSpritePath(themeId: 'parchment', pose: 'critical'), 'assets/character2d/pirate_skeleton_critical.png');
       expect(characterSpritePath(themeId: 'classic', pose: 'agony'), 'assets/character2d/agony.png');
     });
 
@@ -163,8 +166,9 @@ void main() {
         expect(m.entry(1, 0), 0.0, reason: 'sem rotação');
         final rect = tester.getRect(image);
         expect(rect.bottom, closeTo(bottom, 0.01), reason: 'pés na linha do chão');
-        // Em repouso a imagem tem 182 px: o topo sobe no máximo 2 px.
-        expect(rect.height - 182, inInclusiveRange(-0.01, 2.01), reason: 'deslocamento até 2 px');
+        // Em repouso a imagem tem 212 px (área da 2.2.0): o topo sobe no
+        // máximo 2 px.
+        expect(rect.height - 212, inInclusiveRange(-0.01, 2.01), reason: 'deslocamento até 2 px');
         if (scaleY > maxScale) maxScale = scaleY;
       }
       expect(maxScale, greaterThan(1.005), reason: 'anima');

@@ -323,10 +323,13 @@ void main() {
       expect(find.byType(ClipRRect), findsOneWidget);
       final base = tester.widget<Transform>(find.byKey(const ValueKey('custom-sprite-base'))).transform;
       expect(base.getMaxScaleOnAxis(), closeTo(1.04, 1e-9));
+      // 2.2.0: área de 212 de altura (pedido); imagem opaca de 200×300 sem
+      // margem transparente, então o recorte arredondado e a escala-base
+      // continuam (só valem para imagens opacas).
       final clip = tester.getSize(find.byType(ClipRRect));
-      expect(clip.height, closeTo(198, .01));
-      expect(clip.width, closeTo(132, .01));
-      expect(tester.getSize(find.byType(CustomSpriteView)).height, 198);
+      expect(clip.height, closeTo(212, .01));
+      expect(clip.width, closeTo(200 * 212 / 300, .01));
+      expect(tester.getSize(find.byType(CustomSpriteView)).height, 212);
       await finish(tester, breath);
     });
 

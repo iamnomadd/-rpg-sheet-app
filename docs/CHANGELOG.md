@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.0
+
+- Novo personagem do tema Pirata: o pirata esqueleto, em arte pintada
+- Personagens maiores e mais bem encaixados no card, inclusive as imagens próprias
+
 ## 2.1.0
 
 - Novo personagem do tema Arcano: o mago, em arte pintada
