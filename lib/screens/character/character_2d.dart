@@ -156,6 +156,10 @@ class _CombatCharacter2D extends StatelessWidget {
     );
   }
 
+  /// 2.1.0: crítico da arte pintada: respiração leve ancorada nos pés.
+  Widget _breathing(bool painted, bool reduceMotion, Widget image) =>
+      painted ? PaintedCriticalBreath(height: 182, reduceMotion: reduceMotion, child: image) : image;
+
   /// Tocar no personagem abre a folha "Personagem 2D" (imagens próprias).
   Widget _customizeTarget(BuildContext context, {required Widget child}) => Semantics(
         button: true,
@@ -186,6 +190,11 @@ class _CombatCharacter2D extends StatelessWidget {
     final themeId = state.themeId;
     final reduceMotion = state.reduceAnimations || MediaQuery.maybeOf(context)?.disableAnimations == true;
     final vampiricTheme = themeId == 'vampire';
+    // 2.1.0: estilo da arte do tema (pixel ou pintada). O crítico da arte
+    // pintada usa a respiração leve ([PaintedCriticalBreath]) no lugar do
+    // balanço; os outros estados não mudam.
+    final artStyle = characterArtStyleFor(themeId);
+    final paintedCritical = critical && artStyle == CharacterArtStyle.painted;
     final spritePath = characterSpritePath(themeId: themeId, pose: _pose);
     // Imagens próprias (ilustrações) no lugar do sprite do tema, quando ligadas.
     final customImage = customSpriteActive(character) ? resolveCustomSpriteImage(character.customSpriteImages, _pose) : null;
@@ -217,10 +226,10 @@ class _CombatCharacter2D extends StatelessWidget {
               final wounded = !incapacitated && !critical && _lifeRatio <= .60;
               final criticalPixelSway = phase < .25 ? -1.0 : phase < .50 ? 0.0 : phase < .75 ? 1.0 : 0.0;
               final criticalPixelBreath = phase < .25 || (phase >= .50 && phase < .75) ? 0.0 : -1.0;
-              final breath = reduceMotion || incapacitated ? 0.0 : critical ? (vampiricTheme ? criticalPixelBreath : (phase - .5) * 2.0) : agony ? (phase - .5) * 2.0 : wounded ? (phase - .5) * 2.7 : (phase - .5) * 3.6;
+              final breath = reduceMotion || incapacitated || paintedCritical ? 0.0 : critical ? (vampiricTheme ? criticalPixelBreath : (phase - .5) * 2.0) : agony ? (phase - .5) * 2.0 : wounded ? (phase - .5) * 2.7 : (phase - .5) * 3.6;
               final lean = reduceMotion || incapacitated || critical ? 0.0 : agony ? -.018 + (phase - .5) * .034 : wounded ? -.009 + (phase - .5) * .016 : (phase - .5) * .008;
               final scale = reduceMotion || incapacitated || critical ? 1.0 : 1.0 + (agony ? phase * .005 : wounded ? phase * .006 : phase * .009);
-              final sideSway = reduceMotion || incapacitated ? 0.0 : critical ? (vampiricTheme ? criticalPixelSway : (phase - .5) * 2.0) : agony ? (phase - .5) * 2.0 : wounded ? (phase - .5) * 1.2 : (phase - .5) * .6;
+              final sideSway = reduceMotion || incapacitated || paintedCritical ? 0.0 : critical ? (vampiricTheme ? criticalPixelSway : (phase - .5) * 2.0) : agony ? (phase - .5) * 2.0 : wounded ? (phase - .5) * 1.2 : (phase - .5) * .6;
               return SizedBox(
                 height: 220,
                 child: Stack(alignment: Alignment.center, children: [
@@ -259,14 +268,18 @@ class _CombatCharacter2D extends StatelessWidget {
                                     padding: const EdgeInsets.all(8),
                                     child: Align(
                                       alignment: Alignment.bottomCenter,
-                                      child: Image.asset(
-                                        spritePath,
-                                        width: 182,
-                                        height: 182,
-                                        fit: BoxFit.contain,
-                                        alignment: Alignment.bottomCenter,
-                                        filterQuality: FilterQuality.none,
-                                        isAntiAlias: false,
+                                      child: _breathing(
+                                        paintedCritical,
+                                        reduceMotion,
+                                        Image.asset(
+                                          spritePath,
+                                          width: 182,
+                                          height: 182,
+                                          fit: BoxFit.contain,
+                                          alignment: Alignment.bottomCenter,
+                                          filterQuality: characterSpriteFilterQuality(artStyle),
+                                          isAntiAlias: characterSpriteAntiAlias(artStyle),
+                                        ),
                                       ),
                                     ),
                                   ),

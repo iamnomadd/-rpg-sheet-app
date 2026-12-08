@@ -23,7 +23,13 @@ const _expected = <String, Map<String, String>>{
     'normal': 'assets/character2d/pirate_normal.webp',
   },
   'medieval': _defaultSprites,
-  'arcane': _defaultSprites,
+  // 2.1.0: o Arcano ganhou o mago (arte pintada).
+  'arcane': {
+    'incapacitated': 'assets/character2d/arcane_incapacitated.png',
+    'critical': 'assets/character2d/arcane_critical.png',
+    'agony': 'assets/character2d/arcane_agony.png',
+    'normal': 'assets/character2d/arcane_normal.png',
+  },
   'vampire': {
     'incapacitated': 'assets/character2d/vampiric_incapacitated.png',
     'critical': 'assets/character2d/vampiric_critical.png',
@@ -122,9 +128,9 @@ void main() {
       }
     });
 
-    test('só Pirata, Cyberpunk e Vampírico usam sprite próprio', () {
+    test('só Pirata, Cyberpunk, Vampírico e Arcano (2.1.0) usam sprite próprio', () {
       final special = _expected.keys.where(characterUsesSpecialSprite).toSet();
-      expect(special, {'parchment', 'cyberpunk', 'vampire'});
+      expect(special, {'parchment', 'cyberpunk', 'vampire', 'arcane'});
     });
 
     test('pubspec.yaml declara assets/character2d/', () {

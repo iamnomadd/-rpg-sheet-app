@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.0
+
+- Novo personagem do tema Arcano: o mago, em arte pintada
+- Códice da árvore alinhado ao título
+
 ## 2.0.9
 
 - Imagem da ficha mostra só os recursos do sistema
