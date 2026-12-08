@@ -61,8 +61,6 @@ Future<void> _finish(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 1));
 }
 
-Finder _key(String key) => find.byKey(ValueKey(key));
-
 Finder _dots(String id, {bool? on}) => find.byWidgetPredicate((w) {
       final key = w.key;
       if (key is! ValueKey<String> || !key.value.startsWith('skill-node-rank-dot-$id-')) return false;
@@ -98,24 +96,9 @@ void main() {
     await _finish(tester);
   });
 
-  testWidgets('título do ramo: ponto, nome e a linha fina na cor do ramo até a borda', (tester) async {
-    await _pump(
-      tester,
-      branches: true,
-      branchList: [
-        {'id': 'r1', 'name': 'Fogo', 'color': 0xFFFF6B6B},
-        {'id': 'r2', 'name': 'Gelo', 'color': 0xFF4DABF7},
-      ],
-      [_node('a', level: 1, branch: 'r1'), _node('b', level: 1, branch: 'r2')],
-    );
-    final line = _key('skill-tree-branch-line-r1');
-    expect(line, findsOneWidget);
-    final title = tester.getRect(find.text('Fogo'));
-    final rect = tester.getRect(line);
-    expect(rect.left, greaterThan(title.right));
-    expect(rect.right, closeTo(390 - 16, 1));
-    await _finish(tester);
-  });
+  // 2.0.7: o título do ramo (com a linha) saiu; o ramo aparece no rótulo e
+  // no filete de cada cartão (arvore_por_tier_2_0_7_test.dart). Teste
+  // removido (autorizado).
 
   testWidgets('cartão normal mais baixo que antes (92) e nomes de 2 linhas inteiros', (tester) async {
     await _pump(tester, [_node('a', level: 1, rank: 1)]);

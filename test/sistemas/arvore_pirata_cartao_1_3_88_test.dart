@@ -86,7 +86,10 @@ void main() {
   Finder card(String name) => find.ancestor(of: find.text(name), matching: find.byType(Semantics)).first;
 
   for (var rank = 0; rank <= 3; rank++) {
-    testWidgets('compacto, Aprimoramento desligado, PV no nível $rank: "Nv $rank" e o visual do tipo', (tester) async {
+    // 2.0.7: o cartão em linha usa a largura toda também em 320 px (o
+    // "compacto" agora é o modo compacto do app); a linha do bônus é a
+    // completa (autorizado).
+    testWidgets('320 px, Aprimoramento desligado, PV no nível $rank: marcadores e o visual do tipo', (tester) async {
       final c = await pumpTree(tester, rank: rank);
       final pv = _pv(c.skillTree);
       final id = nodeId(pv);
@@ -97,13 +100,10 @@ void main() {
       expect(find.byKey(ValueKey('skill-node-tier-$id')), rank >= 2 ? findsOneWidget : findsNothing);
       if (rank == 2) expect(find.descendant(of: find.byKey(ValueKey('skill-node-tier-$id')), matching: find.text('Façanha')), findsOneWidget);
       expect(find.byKey(ValueKey('skill-node-lenda-$id')), rank == 3 ? findsOneWidget : findsNothing);
-      // Linha curta do bônus.
+      // Linha do bônus.
       final bonus = find.byKey(ValueKey('skill-node-bonus-$id'));
-      if (rank == 0) {
-        expect(bonus, findsNothing);
-      } else {
-        expect(tester.widget<Text>(bonus).data, 'total +${5 * rank} PV');
-      }
+      expect(tester.widget<Text>(bonus).data, nodeStatBonusLine(c, pv));
+      if (rank > 0) expect(tester.widget<Text>(bonus).data, endsWith('total +${5 * rank} PV'));
       // Rótulo de acessibilidade com o nível do ponto.
       expect(find.bySemanticsLabel(RegExp('^PV, nível $rank, ')), findsOneWidget);
       await finish(tester);

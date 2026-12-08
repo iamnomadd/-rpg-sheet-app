@@ -25,95 +25,70 @@ List<Map<String, dynamic>> siblings(int n) => [node('root'), for (var i = 0; i <
 
 void expectInside(SkillTreeLayout layout, double width) {
   expect(layout.width, width);
-  expect(layout.columns, inInclusiveRange(1, 4));
-  for (final p in layout.positions.values) {
+  for (final entry in layout.positions.entries) {
+    final p = entry.value;
     expect(p.dx, greaterThanOrEqualTo(0));
     expect(p.dx + layout.nodeWidth, lessThanOrEqualTo(width + 1e-9));
-    expect(p.dy + layout.nodeHeight, lessThanOrEqualTo(layout.height));
+    expect(p.dy + layout.nodeHeights[entry.key]!, lessThanOrEqualTo(layout.height));
   }
 }
 
 void main() {
+  // 2.0.7: a árvore virou uma lista por tier (um cartão por linha, na largura
+  // toda); os testes das colunas e linhas do layout antigo foram trocados por
+  // estes (autorizado).
   group('computeSkillTreeLayout', () {
-    test('cadeia (um por nível) = 1 coluna, cartão largo', () {
+    test('cadeia (um por tier) = 1 coluna, cartão na largura toda, um tier embaixo do outro', () {
       final layout = computeSkillTreeLayout(chain(5), 360);
       expect(layout.columns, 1);
-      // 1.3.92: com 1 cartão por linha, a largura do conteúdo (até 420).
       expect(layout.nodeWidth, 360 - 32);
-      expect(layout.nodeWidth, lessThanOrEqualTo(skillTreeSingleCardMaxWidth));
       expect(layout.compact, isFalse);
       final xs = layout.positions.values.map((p) => p.dx).toSet();
-      expect(xs.length, 1);
+      expect(xs, {16});
       final ys = [for (var i = 0; i < 5; i++) layout.positions['$i']!.dy];
       for (var i = 1; i < 5; i++) {
         expect(ys[i], greaterThan(ys[i - 1]));
       }
+      expect([for (final h in layout.headers) h.tier], [1, 2, 3, 4, 5]);
       expectInside(layout, 360);
     });
 
-    test('4 irmãos = 4 colunas numa linha', () {
-      final layout = computeSkillTreeLayout(siblings(4), 411);
-      expect(layout.columns, 4);
-      expect(layout.compact, isTrue);
-      final ys = {for (var i = 0; i < 4; i++) layout.positions['s$i']!.dy};
-      expect(ys.length, 1);
-      expectInside(layout, 411);
-    });
-
-    test('5 irmãos = 4 + 1 na linha seguinte, centralizada', () {
+    test('irmãos sem tier: um por linha, na ordem da lista, sem cabeçalho', () {
       final layout = computeSkillTreeLayout(siblings(5), 411);
-      expect(layout.columns, 4);
-      final first = layout.positions['s0']!.dy;
-      for (var i = 1; i < 4; i++) {
-        expect(layout.positions['s$i']!.dy, first);
+      expect(layout.headers, isEmpty);
+      final ids = ['root', for (var i = 0; i < 5; i++) 's$i'];
+      for (var i = 1; i < ids.length; i++) {
+        expect(layout.positions[ids[i]]!.dy, greaterThan(layout.positions[ids[i - 1]]!.dy + layout.nodeHeight - 1e-9));
+        expect(layout.positions[ids[i]]!.dx, 16);
       }
-      final last = layout.positions['s4']!;
-      expect(last.dy, greaterThan(first + layout.nodeHeight));
-      expect(last.dx + layout.nodeWidth / 2, closeTo(411 / 2, 1e-6));
       expectInside(layout, 411);
     });
 
-    test('9 nós no mesmo nível = 4 + 4 + 1, ordem estável', () {
-      final nodes = [for (var i = 0; i < 9; i++) node('n$i')];
-      final layout = computeSkillTreeLayout(nodes, 411);
-      final rows = <double, List<String>>{};
-      for (final n in nodes) {
-        rows.putIfAbsent(layout.positions[n['id']]!.dy, () => []).add(n['id'] as String);
-      }
-      expect(rows.values.map((r) => r.length).toList(), [4, 4, 1]);
-      expect(rows.values.expand((r) => r).toList(), [for (var i = 0; i < 9; i++) 'n$i']);
-      for (final row in rows.values) {
-        final xs = row.map((id) => layout.positions[id]!.dx).toList();
-        for (var i = 1; i < xs.length; i++) {
-          expect(xs[i], greaterThan(xs[i - 1]));
-        }
-      }
+    test('ordem dentro do tier = a ordem da lista (a tela passa os ramos na ordem da árvore)', () {
+      final nodes = [node('b', level: 2), node('a', level: 1), node('c', level: 2), node('d', level: 1)];
+      final layout = computeSkillTreeLayout(nodes, 360);
+      final order = [...layout.positions.keys]..sort((x, y) => layout.positions[x]!.dy.compareTo(layout.positions[y]!.dy));
+      expect(order, ['a', 'd', 'b', 'c']);
+    });
+
+    test('a altura a mais de cada cartão (texto) empurra só os de baixo', () {
+      final nodes = [node('a', level: 1), node('b', level: 1)];
+      final plain = computeSkillTreeLayout(nodes, 360);
+      final grown = computeSkillTreeLayout(nodes, 360, extraHeightById: {'a': 20});
+      expect(grown.nodeHeights['a'], plain.nodeHeights['a']! + 20);
+      expect(grown.nodeHeights['b'], plain.nodeHeights['b']);
+      expect(grown.positions['b']!.dy, plain.positions['b']!.dy + 20);
     });
 
     for (final width in [320.0, 360.0, 411.0, 1024.0]) {
-      test('largura $width: nada sai da tela e o cartão fica entre o mínimo e 154', () {
-        for (final nodes in [chain(6), siblings(3), siblings(4), siblings(9), [for (var i = 0; i < 12; i++) node('x$i')]]) {
+      test('largura $width: nada sai da tela e o cartão ocupa a largura toda', () {
+        for (final nodes in [chain(6), siblings(3), siblings(9), [for (var i = 0; i < 12; i++) node('x$i', level: i % 3 + 1)]]) {
           final layout = computeSkillTreeLayout(nodes, width);
           expectInside(layout, width);
-          // 1.3.92: com 1 coluna, até 420; com 2 ou mais, entre o mínimo e 154.
-          expect(layout.nodeWidth, inInclusiveRange(skillTreeCardMinWidth, layout.columns == 1 ? skillTreeSingleCardMaxWidth : skillTreeCardMaxWidth));
+          expect(layout.nodeWidth, width - 32);
         }
       });
     }
-
-    test('320 px cabem só 3 colunas; 360 e 411 cabem 4; 1024 limita o cartão a 154 e centraliza', () {
-      final many = [for (var i = 0; i < 8; i++) node('x$i')];
-      expect(computeSkillTreeLayout(many, 320).columns, 3);
-      expect(computeSkillTreeLayout(many, 360).columns, 4);
-      expect(computeSkillTreeLayout(many, 411).columns, 4);
-      final wide = computeSkillTreeLayout(many, 1024);
-      expect(wide.columns, 4);
-      expect(wide.nodeWidth, skillTreeCardMaxWidth);
-      expect(wide.compact, isFalse);
-      final left = wide.positions['x0']!.dx;
-      final right = wide.positions['x3']!.dx + wide.nodeWidth;
-      expect(left, closeTo(1024 - right, 1e-6));
-    });
 
     test('árvore vazia, ciclo, pai inexistente e nó sem id não dão erro', () {
       final empty = computeSkillTreeLayout(const [], 360);
@@ -122,8 +97,6 @@ void main() {
       final cycle = computeSkillTreeLayout([node('a', parent: 'b'), node('b', parent: 'a'), node('c', parent: 'nao-existe'), {'name': 'sem id'}], 360);
       expect(cycle.positions.keys, containsAll(['a', 'b', 'c']));
       expectInside(cycle, 360);
-      // Pai inexistente conta como raiz.
-      expect(cycle.positions['c']!.dy, cycle.positions.values.map((p) => p.dy).reduce((a, b) => a < b ? a : b));
     });
   });
 

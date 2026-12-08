@@ -152,15 +152,16 @@ void main() {
     await _finish(tester);
   });
 
-  testWidgets('cartão: ícone em cima, nome e a primeira linha da descrição; sem descrição, sem a linha', (tester) async {
+  // 2.0.7: cartão em linha (ícone à esquerda do nome, não mais em cima);
+  // ajustado (autorizado).
+  testWidgets('cartão: ícone, nome e a primeira linha da descrição; sem descrição, sem a linha', (tester) async {
     await _pump(tester, [
       _node('a', level: 1, rank: 1, description: 'Uma esfera explode no alvo.\nSegunda linha.'),
       _node('b', level: 1),
     ]);
     final icon = tester.getRect(_key('skill-node-icon-a'));
     final name = tester.getRect(find.text('Nó a'));
-    expect(icon.bottom, lessThanOrEqualTo(name.top));
-    expect(icon.center.dx, closeTo(name.center.dx, 1));
+    expect(icon.right, lessThan(name.left));
     final desc = tester.widget<Text>(_key('skill-node-desc-a'));
     expect(desc.data, 'Uma esfera explode no alvo.');
     expect(desc.maxLines, 1);
@@ -234,23 +235,24 @@ void main() {
     await _finish(tester);
   });
 
-  test('lateral só com largura >= 1100 e coluna >= 180; o modo entra no layout', () {
+  // 2.0.7: a coluna mínima passou para 220.
+  test('lateral só com largura >= 1100 e coluna >= 220; o modo entra no layout', () {
     final tiers = _tiers();
     expect(skillTreeUsesLateral(tiers, 1400), isTrue);
     expect(skillTreeUsesLateral(tiers, 1099), isFalse);
     expect(computeSkillTreeLayout(tiers, 1400).lateral, isTrue);
     expect(computeSkillTreeLayout(tiers, 390).lateral, isFalse);
-    // 8 tiers em 1200 px: coluna < 180 → vertical.
+    // 8 tiers em 1200 px: coluna < 220 → vertical.
     final many = [for (var i = 1; i <= 8; i++) _node('n$i', level: i)];
     expect(skillTreeUsesLateral(many, 1200), isFalse);
     // Um tier só: vertical.
     expect(skillTreeUsesLateral([_node('a', level: 1), _node('b', level: 1)], 1400), isFalse);
   });
 
-  testWidgets('linhas ligando cartões continuam; o cabeçalho fica entre as linhas de cartões', (tester) async {
+  // 2.0.7: a árvore por tier não desenha as linhas entre os nós (a parte das
+  // linhas saiu deste teste; autorizado).
+  testWidgets('o cabeçalho fica entre os cartões dos tiers', (tester) async {
     await _pump(tester, _tiers());
-    final painter = tester.widgetList<CustomPaint>(find.byType(CustomPaint)).map((p) => p.painter).whereType<CustomPainter>().where((p) => p.runtimeType.toString() == '_SkillTreePainter').toList();
-    expect(painter, hasLength(1));
     final header2 = tester.getRect(_key('skill-tree-tier-2'));
     final a1 = tester.getRect(_card('Nó a1'));
     final b1 = tester.getRect(_card('Nó b1'));

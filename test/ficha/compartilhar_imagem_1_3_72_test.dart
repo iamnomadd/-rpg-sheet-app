@@ -48,8 +48,10 @@ void main() {
     final card = find.byKey(const ValueKey('share-card'));
     expect(card, findsOneWidget);
     expect(tester.getSize(card), shareCardSize);
-    expect(shareCardSize.width / shareCardSize.height, 4 / 5);
-    for (final text in ['Ana', 'Sistema da Mesa', 'Vida', '7 / 10', 'Mana', '3 / 5', 'FOR', '12', 'Envenenado', 'Minha condição', 'Grimório']) {
+    // 2.0.7: 2:3 (era 4:5), para caber a seção Habilidades (autorizado).
+    expect(shareCardSize.width / shareCardSize.height, 2 / 3);
+    // 2.0.7: abaixo do nome, "Sistema · Classe · Nível N" (sem classe aqui).
+    for (final text in ['Ana', 'Sistema da Mesa · Nível 1', 'Vida', '7 / 10', 'Mana', '3 / 5', 'FOR', '12', 'Envenenado', 'Minha condição', 'Grimório']) {
       expect(find.descendant(of: card, matching: find.text(text)), findsOneWidget, reason: text);
     }
     expect(find.descendant(of: card, matching: find.byKey(const ValueKey('condition-art-Envenenado'))), findsOneWidget);
@@ -73,7 +75,7 @@ void main() {
     expect(bytes.sublist(0, 8), [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
     final header = ByteData.sublistView(bytes, 16, 24);
     expect(header.getUint32(0), 1080);
-    expect(header.getUint32(4), 1350);
+    expect(header.getUint32(4), 1620); // 2.0.7: 1080x1620 (era 1350).
   });
 
   testWidgets('ficha com muitos itens cabe no cartão (+N) sem estouro, até com texto grande', (tester) async {

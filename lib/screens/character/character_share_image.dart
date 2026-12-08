@@ -12,14 +12,16 @@ import '../../app/condition_presets.dart';
 import '../../models/character.dart';
 import '../../models/rpg_system.dart';
 import '../../services/app_state.dart';
+import '../../services/skill_tree_rules.dart';
 import '../../services/web_platform.dart';
 import '../../widgets/attribute_dice.dart';
 import 'character_sprites.dart';
+import 'skill_tree_screen.dart' show skillTreeRoman;
 import 'custom_sprite.dart';
 import '../../widgets/grimorio_notice.dart';
 
-/// Tamanho lógico do cartão (proporção 4:5).
-const shareCardSize = Size(360, 450);
+/// Tamanho lógico do cartão (2.0.7: proporção 2:3, com a seção Habilidades).
+const shareCardSize = Size(360, 540);
 
 /// Largura do PNG gerado (px).
 const shareImageWidth = 1080.0;
@@ -28,6 +30,56 @@ const shareImageWidth = 1080.0;
 const shareCardMaxResources = 4;
 const shareCardMaxAttributes = 6;
 const shareCardMaxConditions = 4;
+const shareCardMaxAbilities = 6;
+
+/// 2.0.7: linha de baixo do nome: "Sistema · Classe · Nível N" (sem classe,
+/// sem o pedaço dela). A classe é a mesma usada para a árvore de classe.
+String shareCardSubtitle(Character c, RpgSystem system) => [
+      if (system.name.trim().isNotEmpty) system.name.trim(),
+      if (c.className.trim().isNotEmpty) c.className.trim(),
+      'Nível ${c.level}',
+    ].join(' · ');
+
+/// Tipo da habilidade na imagem: passiva, inicial (ramo Início da árvore),
+/// da árvore (com o tier) ou manual.
+enum ShareAbilityKind { passive, start, tree, manual }
+
+/// Uma linha da seção Habilidades da imagem.
+typedef ShareAbility = ({String name, ShareAbilityKind kind, String detail, Map<String, dynamic>? node});
+
+/// 2.0.7: habilidades da imagem, na ordem: passivas, depois as do ramo Início
+/// da árvore ('startUnlocked'), depois as demais na ordem da lista de
+/// Habilidades. [ShareAbility.detail] é o texto em cor secundária
+/// ("Passiva", "Inicial", "Tier N" e o custo, separados por " · ").
+List<ShareAbility> shareCardAbilities(Character c) {
+  final nodes = {for (final node in c.skillTree) nodeId(node): node};
+  final all = <ShareAbility>[];
+  for (final name in c.abilities) {
+    final details = c.abilityDetails[name] ?? const <String, dynamic>{};
+    final node = nodes[details['fromTree']?.toString() ?? ''];
+    final kind = details['category']?.toString() == 'Passiva'
+        ? ShareAbilityKind.passive
+        : node == null
+            ? ShareAbilityKind.manual
+            : nodeIsStartUnlocked(node)
+                ? ShareAbilityKind.start
+                : ShareAbilityKind.tree;
+    final tier = (node?['level'] as num?)?.toInt();
+    final cost = (details['cost'] as num?)?.toInt() ?? 0;
+    final detail = [
+      if (kind == ShareAbilityKind.passive) 'Passiva',
+      if (kind == ShareAbilityKind.start) 'Inicial',
+      if (kind == ShareAbilityKind.tree && tier != null && tier > 0) 'Tier ${skillTreeRoman(tier)}',
+      if (cost > 0) '$cost ${details['resource']?.toString() ?? ''}'.trim(),
+    ].join(' · ');
+    all.add((name: name, kind: kind, detail: detail, node: node));
+  }
+  return [
+    for (final kind in [ShareAbilityKind.passive, ShareAbilityKind.start])
+      ...all.where((a) => a.kind == kind),
+    ...all.where((a) => a.kind == ShareAbilityKind.tree || a.kind == ShareAbilityKind.manual),
+  ];
+}
 
 /// Nome do arquivo da imagem: `<nome-do-personagem>.png`.
 String shareImageFileName(String characterName) {
@@ -82,6 +134,8 @@ class CharacterShareCard extends StatelessWidget {
     final resources = shareCardLimit(resourceNames, shareCardMaxResources);
     final attributes = shareCardLimit(attributeNames, shareCardMaxAttributes);
     final conditions = shareCardLimit(c.conditions, shareCardMaxConditions);
+    final abilities = shareCardLimit(shareCardAbilities(c), shareCardMaxAbilities);
+    final branches = {for (final b in c.skillTreeBranches) b['id']?.toString() ?? '': b};
 
     TextStyle style(double size, {Color? color, FontWeight weight = FontWeight.w600}) =>
         TextStyle(fontSize: size, color: color ?? p.cream, fontWeight: weight, height: 1.2);
@@ -139,6 +193,36 @@ class CharacterShareCard extends StatelessWidget {
       if (conditions.hidden > 0) more(conditions.hidden),
     ];
 
+    // 2.0.7: filete dourado (passiva), na cor do ramo (árvore) ou do tema.
+    Color abilityColor(ShareAbility a) {
+      if (a.kind == ShareAbilityKind.passive) return p.gold;
+      final branch = a.node == null ? null : branches[nodeBranchId(a.node!)];
+      return branch == null ? Theme.of(context).colorScheme.primary : branchColor(branch);
+    }
+
+    final abilityRows = <Widget>[
+      for (final a in abilities.shown)
+        Padding(
+          key: ValueKey('share-ability-${a.name}'),
+          padding: const EdgeInsets.only(bottom: 1),
+          child: Row(children: [
+            Container(key: ValueKey('share-ability-stripe-${a.name}'), width: 3, height: 14, color: abilityColor(a)),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text.rich(
+                TextSpan(children: [
+                  TextSpan(text: a.name, style: style(11, weight: FontWeight.w500)),
+                  if (a.detail.isNotEmpty) TextSpan(text: ' · ${a.detail}', style: style(11, color: p.creamMuted, weight: FontWeight.w500)),
+                ]),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ]),
+        ),
+      if (abilities.hidden > 0) Text('+${abilities.hidden} habilidades', style: style(11, color: p.goldLight, weight: FontWeight.w800)),
+    ];
+
     // O cartão é uma imagem de tamanho fixo: o texto não segue a escala do
     // sistema (os limites "+N" e as reticências garantem que tudo caiba).
     return MediaQuery(
@@ -161,8 +245,10 @@ class CharacterShareCard extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(c.name.isEmpty ? 'Personagem' : c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: style(22, weight: FontWeight.w800)),
               const SizedBox(height: 2),
-              Text(system.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: style(13, color: p.creamMuted, weight: FontWeight.w500)),
-              const SizedBox(height: 12),
+              Text(shareCardSubtitle(c, system), key: const ValueKey('share-subtitle'), maxLines: 1, overflow: TextOverflow.ellipsis, style: style(13, color: p.creamMuted, weight: FontWeight.w500)),
+              // 2.0.7: espaços entre as seções menores para caber Habilidades
+              // (as fontes continuam do mesmo tamanho).
+              const SizedBox(height: 6),
               SizedBox(
                 height: 160,
                 child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -198,13 +284,20 @@ class CharacterShareCard extends StatelessWidget {
                   ),
                 ]),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 8),
               sectionTitle('Atributos'),
-              const SizedBox(height: 6),
+              const SizedBox(height: 4),
               if (attributeCells.isEmpty) Text('Sem atributos', style: style(12, color: p.creamMuted)) else grid(attributeCells, 3),
-              const SizedBox(height: 12),
-              sectionTitle('Condições'),
+              // 2.0.7: Habilidades (sem nenhuma, a seção não aparece).
+              if (abilityRows.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                sectionTitle('Habilidades'),
+                const SizedBox(height: 4),
+                ...abilityRows,
+              ],
               const SizedBox(height: 6),
+              sectionTitle('Condições'),
+              const SizedBox(height: 4),
               if (conditionCells.isEmpty) Text('Nenhuma condição ativa', style: style(12, color: p.creamMuted)) else grid(conditionCells, 2),
               const Spacer(),
               Text('Grimório', textAlign: TextAlign.right, style: style(10, color: p.goldDim, weight: FontWeight.w700).copyWith(letterSpacing: 1)),

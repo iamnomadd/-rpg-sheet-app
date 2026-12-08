@@ -157,12 +157,10 @@ void main() {
     });
   });
 
+  // 2.0.7: a árvore por tier não desenha as linhas entre os nós; o teste do
+  // shouldRepaint do pintor das linhas foi removido (autorizado).
   group('D3 — Árvore', () {
-    CustomPainter painter(WidgetTester tester) => tester
-        .widget<CustomPaint>(find.byWidgetPredicate((w) => w is CustomPaint && w.painter.runtimeType.toString() == '_SkillTreePainter'))
-        .painter!;
-
-    testWidgets('shouldRepaint: false com os mesmos dados; true quando um nó muda', (tester) async {
+    testWidgets('cartões e o borrado dos bloqueados em camadas próprias (RepaintBoundary)', (tester) async {
       final g = SkillTreeTemplates.generate('Guardião', resources: ['Vida', 'Energia']);
       final c = _sheet()
         ..className = 'Guardião'
@@ -170,36 +168,8 @@ void main() {
         ..skillTreeBranches = g.branches;
       await _pump(tester, width: 1400, home: const Scaffold(body: SkillTreeScreen(characterId: 'p1', embedded: true)), sheet: c);
       await _settle(tester);
-      final first = painter(tester);
-
-      // Reconstrução sem mudança no desenho.
-      await _state.setLargeText(false);
-      await _settle(tester);
-      final same = painter(tester);
-      expect(identical(same, first), isFalse, reason: 'pintor novo a cada build');
-      expect(same.shouldRepaint(first), isFalse);
-
-      // Um nó muda (passa a ter outro pai, no mesmo ramo): repinta.
-      final first0 = c.skillTree.first;
-      final child = c.skillTree.firstWhere((n) => n['id'] != first0['id'] && n['branchId'] == first0['branchId'] && n['parentId'] != first0['id']);
-      child['parentId'] = first0['id'];
-      await _state.updateCharacter(c);
-      await _settle(tester);
-      expect(painter(tester).shouldRepaint(same), isTrue);
-      await _finish(tester);
-    });
-
-    testWidgets('linhas, cartões e o borrado dos bloqueados em camadas próprias (RepaintBoundary)', (tester) async {
-      final g = SkillTreeTemplates.generate('Guardião', resources: ['Vida', 'Energia']);
-      final c = _sheet()
-        ..className = 'Guardião'
-        ..skillTree = g.nodes
-        ..skillTreeBranches = g.branches;
-      await _pump(tester, width: 1400, home: const Scaffold(body: SkillTreeScreen(characterId: 'p1', embedded: true)), sheet: c);
-      await _settle(tester);
-      final lines = find.byWidgetPredicate((w) => w is CustomPaint && w.painter.runtimeType.toString() == '_SkillTreePainter');
-      final linesBoundary = tester.widget<RepaintBoundary>(find.ancestor(of: lines, matching: find.byType(RepaintBoundary)).first);
-      expect(linesBoundary.child, same(tester.widget(lines)), reason: 'as linhas logo dentro do RepaintBoundary');
+      // 2.0.7: sem o pintor das linhas.
+      expect(find.byWidgetPredicate((w) => w is CustomPaint && w.painter.runtimeType.toString() == '_SkillTreePainter'), findsNothing);
       final cards = find.byWidgetPredicate((w) => w is RepaintBoundary && w.child.runtimeType.toString() == '_SkillNodeCard');
       expect(cards.evaluate().length, c.skillTree.length, reason: 'um RepaintBoundary por cartão');
       final blur = find.byType(ImageFiltered);

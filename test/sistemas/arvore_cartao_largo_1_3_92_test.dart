@@ -63,12 +63,14 @@ void _expectWordWhole(WidgetTester tester, Finder finder, String word) {
 Finder _card(String name) => find.ancestor(of: find.text(name).last, matching: find.byType(Positioned)).first;
 
 void main() {
-  test('layout: 1 por linha usa a largura do conteúdo até 420; com colunas, até 154', () {
+  // 2.0.7: a árvore por tier tem um cartão por linha, na largura toda (os
+  // limites de 154/420 px do layout antigo saíram; autorizado).
+  test('layout: um cartão por linha, na largura toda', () {
     final chain = [for (var i = 0; i < 4; i++) {'id': '$i', 'name': 'N$i', 'parentId': i == 0 ? '' : '${i - 1}', 'level': i + 1, 'unlocked': false}];
     expect(computeSkillTreeLayout(chain, 360).nodeWidth, 360 - 32);
-    expect(computeSkillTreeLayout(chain, 1024).nodeWidth, skillTreeSingleCardMaxWidth);
+    expect(computeSkillTreeLayout(chain, 1024).nodeWidth, 1024 - 32);
     final siblings = [for (var i = 0; i < 4; i++) {'id': '$i', 'name': 'N$i', 'parentId': '', 'level': 1, 'unlocked': false}];
-    expect(computeSkillTreeLayout(siblings, 1024).nodeWidth, skillTreeCardMaxWidth);
+    expect(computeSkillTreeLayout(siblings, 1024).nodeWidth, 1024 - 32);
   });
 
   for (final width in [320.0, 360.0]) {
@@ -76,8 +78,7 @@ void main() {
       testWidgets('Pirata com ramos, $width px, texto $scale: cartão largo e "Resistência"/"deslocamento" inteiras', (tester) async {
         await _pump(tester, width: width, textScale: scale);
         final card = tester.getRect(_card('Resistência'));
-        expect(card.width, greaterThan(skillTreeCardMaxWidth), reason: 'mais largo que antes');
-        expect(card.width, lessThanOrEqualTo(skillTreeSingleCardMaxWidth));
+        expect(card.width, closeTo(width - 32, 1), reason: 'na largura toda');
         expect(card.left, greaterThanOrEqualTo(0));
         expect(card.right, lessThanOrEqualTo(width));
         _expectWordWhole(tester, find.text('Resistência').last, 'Resistência');
@@ -164,7 +165,7 @@ void main() {
     };
     addTearDown(() => FlutterError.onError = previous);
     await _pump(tester, width: 320, className: 'Guerreiro');
-    expect(tester.getRect(_card('Pele Grossa')).width, greaterThan(skillTreeCardMaxWidth));
+    expect(tester.getRect(_card('Pele Grossa')).width, closeTo(320 - 32, 1));
     _expectWordWhole(tester, find.text('Última Resistência').last, 'Resistência');
     await _finish(tester);
     FlutterError.onError = previous;
