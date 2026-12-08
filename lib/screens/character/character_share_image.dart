@@ -133,10 +133,20 @@ class _ShareSprite extends StatelessWidget {
     final pose = characterSharePose(character);
     final custom = customSpriteActive(character) ? resolveCustomSpriteImage(character.customSpriteImages, pose) : null;
     final bytes = custom == null ? null : customSpriteDataUriBytesOf(custom);
-    if (bytes != null) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(10),
-        child: Image.memory(bytes, key: ValueKey('share-sprite-custom-$pose'), fit: BoxFit.contain, filterQuality: FilterQuality.medium, gaplessPlayback: true),
+    if (custom != null && bytes != null) {
+      // 2.2.0: imagens próprias encaixadas como no card (recorte do desenho,
+      // a mesma escala entre os estados e os pés embaixo), paradas.
+      return LayoutBuilder(
+        key: ValueKey('share-sprite-custom-$pose'),
+        builder: (context, box) => CustomSpriteView(
+          dataUri: custom,
+          pose: pose,
+          breath: kAlwaysDismissedAnimation,
+          reduceMotion: true,
+          height: box.maxHeight.isFinite ? box.maxHeight : characterSpriteAreaHeight,
+          width: box.maxWidth.isFinite ? box.maxWidth : characterSpriteAreaWidth,
+          images: character.customSpriteImages,
+        ),
       );
     }
     return Image.asset(

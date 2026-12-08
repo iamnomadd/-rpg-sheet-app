@@ -1,13 +1,15 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/character.dart';
 import 'custom_sprite_encoder.dart';
+
+part 'custom_sprite_fit.dart';
 
 // Imagens próprias do personagem 2D: ilustrações (não pixel art), uma por
 // estado, cortadas de uma imagem única ou enviadas separadas.
@@ -195,71 +197,19 @@ Future<ui.Image> decodeCustomSpriteSource(Uint8List bytes, {CustomSpriteLimits l
   }
 }
 
-Future<String> _encodePanel(ui.Image source, PanelRect rect, int maxSide) async {
-  final scale = math.min(1.0, maxSide / math.max(rect.width, rect.height));
-  final width = math.max(1, (rect.width * scale).round());
-  final height = math.max(1, (rect.height * scale).round());
-  final recorder = ui.PictureRecorder();
-  final canvas = Canvas(recorder);
-  canvas.drawImageRect(
-    source,
-    Rect.fromLTWH(rect.left.toDouble(), rect.top.toDouble(), rect.width.toDouble(), rect.height.toDouble()),
-    Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
-    Paint()..filterQuality = FilterQuality.high,
-  );
-  final image = await recorder.endRecording().toImage(width, height);
-  try {
-    final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-    if (data == null) throw StateError('rgba');
-    final rgba = data.buffer.asUint8List();
-    var opaque = true;
-    for (var i = 3; i < rgba.length; i += 4) {
-      if (rgba[i] != 255) {
-        opaque = false;
-        break;
-      }
-    }
-    return await encodeCustomSpriteDataUri(image, rgba, opaque: opaque);
-  } finally {
-    image.dispose();
-  }
-}
-
-/// Corta, reduz (maior lado ≤ 512, nunca amplia) e codifica as partes. Usa o
-/// mesmo tamanho em todas as partes e reduz em passos (512→448→384→320) até
-/// cada estado e o total caberem nos limites; senão, erro e nada é devolvido.
+/// Corta e codifica as partes de uma imagem. 2.2.0: cada parte sai
+/// recortada no desenho (margem de 2%), num canvas comum, com a mesma escala
+/// e os pés na mesma linha ([processCustomSpriteSources]); reduz em passos
+/// (512→448→384→320, nunca amplia) até cada estado e o total caberem nos
+/// limites; senão, erro e nada é devolvido.
 Future<Map<String, String>> processCustomSpritePanels(
   ui.Image source,
   List<PanelRect> rects,
   List<String> poses, {
   CustomSpriteLimits limits = const CustomSpriteLimits(),
   Map<String, String> keep = const {},
-}) async {
-  final keptBytes = keep.entries.where((e) => !poses.contains(e.key)).fold<int>(0, (sum, e) => sum + customSpriteDataUriBytes(e.value));
-  try {
-    for (final maxSide in limits.maxSides) {
-      final result = <String, String>{};
-      var fits = true;
-      var total = keptBytes;
-      for (var i = 0; i < rects.length; i++) {
-        final uri = await _encodePanel(source, rects[i], maxSide);
-        final size = customSpriteDataUriBytes(uri);
-        total += size;
-        if (size > limits.perStateMaxBytes || total > limits.totalMaxBytes) {
-          fits = false;
-          break;
-        }
-        result[poses[i]] = uri;
-      }
-      if (fits) return result;
-    }
-  } on CustomSpriteException {
-    rethrow;
-  } catch (_) {
-    throw const CustomSpriteException('Não foi possível processar a imagem. Tente outro arquivo.');
-  }
-  throw const CustomSpriteException('As imagens ficaram grandes demais mesmo reduzidas. Use imagens mais simples ou menores.');
-}
+}) =>
+    processCustomSpriteSources([for (final rect in rects) (source: source, rect: rect)], poses, limits: limits, keep: keep);
 
 /// Imagem única: decodifica, corta pelo [layout] e processa.
 Future<Map<String, String>> processCustomSpriteSheet(
@@ -297,15 +247,25 @@ Future<String> processCustomSpriteSingle(
   }
 }
 
-/// Imagem própria de um estado: ilustração inteira (contain), cantos
-/// arredondados, filtro suave e respiração + vento sutis, com escala-base de
-/// 1,04 para nenhuma borda aparecer no recorte.
+/// Imagem própria de um estado. 2.2.0: desenhada recortada no seu desenho
+/// (bbox, calculado uma vez e guardado em memória), com a MESMA escala nos 4
+/// estados (a que faz o maior bbox caber na área [width] × [height]),
+/// centralizada na horizontal e com a base na linha do chão; assim o
+/// personagem preenche o card e não muda de tamanho nem "pula" ao trocar de
+/// estado. Filtro suave e respiração + vento sutis, como antes. Imagem sem
+/// transparência (cantos opacos): cantos arredondados e escala-base de 1,04
+/// para nenhuma borda aparecer no movimento; com transparência, sem os dois
+/// (o recorte já deixa só o desenho e não há borda a esconder).
 class CustomSpriteView extends StatefulWidget {
   final String dataUri;
   final String pose;
   final Animation<double> breath;
   final bool reduceMotion;
   final double height;
+  final double width;
+
+  /// Imagens dos estados (para a escala comum). Vazio = só [dataUri].
+  final Map<String, String> images;
 
   const CustomSpriteView({
     super.key,
@@ -313,7 +273,9 @@ class CustomSpriteView extends StatefulWidget {
     required this.pose,
     required this.breath,
     required this.reduceMotion,
-    this.height = 198,
+    this.height = 212,
+    this.width = 260,
+    this.images = const {},
   });
 
   @override
@@ -323,12 +285,19 @@ class CustomSpriteView extends StatefulWidget {
 class _CustomSpriteViewState extends State<CustomSpriteView> with SingleTickerProviderStateMixin {
   late final AnimationController _wind = AnimationController(vsync: this, duration: const Duration(milliseconds: 6600));
   ImageProvider? _provider;
-  ImageStream? _stream;
-  ImageStreamListener? _listener;
-  double? _aspect;
+  CustomSpriteBounds? _bounds;
+  List<PanelRect> _allBoxes = const [];
+  int _run = 0;
 
   bool get _moves => !widget.reduceMotion && customSpriteMotionStrength(widget.pose).breath > 0;
   bool get _windy => !widget.reduceMotion && customSpriteMotionStrength(widget.pose).wind > 0;
+
+  /// As imagens dos 4 estados (sem repetir), com a deste estado.
+  Set<String> get _uris => {
+        widget.dataUri,
+        for (final pose in customSpritePoses)
+          if (resolveCustomSpriteImage(widget.images, pose) case final uri?) uri,
+      };
 
   @override
   void initState() {
@@ -340,9 +309,12 @@ class _CustomSpriteViewState extends State<CustomSpriteView> with SingleTickerPr
   @override
   void didUpdateWidget(covariant CustomSpriteView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.dataUri != widget.dataUri) _load();
+    if (oldWidget.dataUri != widget.dataUri || !_sameImages(oldWidget.images, widget.images)) _load();
     _syncWind();
   }
+
+  bool _sameImages(Map<String, String> a, Map<String, String> b) =>
+      a.length == b.length && a.entries.every((e) => identical(b[e.key], e.value) || b[e.key] == e.value);
 
   void _syncWind() {
     if (_windy) {
@@ -352,33 +324,31 @@ class _CustomSpriteViewState extends State<CustomSpriteView> with SingleTickerPr
     }
   }
 
-  void _load() {
-    _stopListening();
+  Future<void> _load() async {
+    final run = ++_run;
     final bytes = customSpriteDataUriBytesOf(widget.dataUri);
     _provider = bytes == null ? null : MemoryImage(bytes);
-    _aspect = null;
-    final provider = _provider;
-    if (provider == null) return;
-    _stream = provider.resolve(ImageConfiguration.empty);
-    _listener = ImageStreamListener((info, _) {
-      final aspect = info.image.width / info.image.height;
-      info.dispose();
-      if (mounted) setState(() => _aspect = aspect);
-    }, onError: (_, __) {});
-    _stream!.addListener(_listener!);
-  }
+    _bounds = null;
+    if (bytes == null) return;
+    final uris = _uris.toList();
+    void apply(List<CustomSpriteBounds?> all) {
+      _bounds = all[uris.indexOf(widget.dataUri)];
+      _allBoxes = [for (final b in all) if (b != null) b.box];
+    }
 
-  void _stopListening() {
-    final stream = _stream;
-    final listener = _listener;
-    if (stream != null && listener != null) stream.removeListener(listener);
-    _stream = null;
-    _listener = null;
+    // Já calculados (o caso comum ao trocar de estado): na hora, sem um
+    // quadro vazio.
+    if (uris.every(customSpriteBoundsCached)) {
+      apply([for (final uri in uris) customSpriteCachedBounds(uri)]);
+      return;
+    }
+    final all = await Future.wait([for (final uri in uris) customSpriteBoundsOf(uri)]);
+    if (!mounted || run != _run) return;
+    setState(() => apply(all));
   }
 
   @override
   void dispose() {
-    _stopListening();
     _wind.dispose();
     super.dispose();
   }
@@ -386,54 +356,65 @@ class _CustomSpriteViewState extends State<CustomSpriteView> with SingleTickerPr
   @override
   Widget build(BuildContext context) {
     final provider = _provider;
-    final aspect = _aspect;
-    if (provider == null || aspect == null) return SizedBox(height: widget.height);
+    final bounds = _bounds;
+    if (provider == null || bounds == null) return SizedBox(height: widget.height);
     return LayoutBuilder(builder: (context, constraints) {
-      final maxWidth = constraints.maxWidth.isFinite ? constraints.maxWidth : widget.height * aspect;
-      var height = widget.height;
-      var width = height * aspect;
-      if (width > maxWidth) {
-        width = maxWidth;
-        height = width / aspect;
-      }
+      final areaWidth = constraints.maxWidth.isFinite ? math.min(widget.width, constraints.maxWidth) : widget.width;
+      final scale = customSpriteSharedScale(_allBoxes.isEmpty ? [bounds.box] : _allBoxes, areaWidth, widget.height);
+      final box = bounds.box;
+      final drawWidth = box.width * scale;
+      final drawHeight = box.height * scale;
+      final opaque = bounds.opaqueCorners;
+      // A imagem inteira na escala comum, deslocada para o bbox ficar na
+      // origem; o recorte deixa só o desenho.
       final image = Image(
         image: provider,
-        width: width,
-        height: height,
+        width: bounds.width * scale,
+        height: bounds.height * scale,
         fit: BoxFit.contain,
         filterQuality: FilterQuality.medium,
         gaplessPlayback: true,
       );
+      final cropped = OverflowBox(
+        alignment: Alignment.topLeft,
+        minWidth: 0,
+        minHeight: 0,
+        maxWidth: double.infinity,
+        maxHeight: double.infinity,
+        child: Transform.translate(offset: Offset(-box.left * scale, -box.top * scale), child: image),
+      );
+      final clipped = opaque
+          ? ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: Transform.scale(key: const ValueKey('custom-sprite-base'), scale: customSpriteBaseScale, child: cropped),
+            )
+          : ClipRect(child: Transform.scale(key: const ValueKey('custom-sprite-base'), scale: 1.0, child: cropped));
       return SizedBox(
         height: widget.height,
-        child: Center(
+        width: areaWidth,
+        child: Align(
+          alignment: Alignment.bottomCenter,
           child: SizedBox(
-            width: width,
-            height: height,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: AnimatedBuilder(
-                animation: Listenable.merge([widget.breath, _wind]),
-                child: Transform.scale(
-                  key: const ValueKey('custom-sprite-base'),
-                  scale: customSpriteBaseScale,
-                  child: image,
-                ),
-                builder: (context, child) {
-                  final motion = _moves
-                      ? customSpriteMotion(pose: widget.pose, breathPhase: widget.breath.value, windPhase: _wind.value, reduceMotion: false)
-                      : (scale: 1.0, dx: 0.0, dy: 0.0, angle: 0.0);
-                  return Transform.translate(
-                    key: const ValueKey('custom-sprite-motion'),
-                    offset: Offset(motion.dx, motion.dy),
-                    child: Transform.rotate(
-                      angle: motion.angle,
-                      alignment: Alignment.bottomCenter,
-                      child: Transform.scale(scale: motion.scale, alignment: Alignment.bottomCenter, child: child),
-                    ),
-                  );
-                },
-              ),
+            key: const ValueKey('custom-sprite-drawing'),
+            width: drawWidth,
+            height: drawHeight,
+            child: AnimatedBuilder(
+              animation: Listenable.merge([widget.breath, _wind]),
+              child: clipped,
+              builder: (context, child) {
+                final motion = _moves
+                    ? customSpriteMotion(pose: widget.pose, breathPhase: widget.breath.value, windPhase: _wind.value, reduceMotion: false)
+                    : (scale: 1.0, dx: 0.0, dy: 0.0, angle: 0.0);
+                return Transform.translate(
+                  key: const ValueKey('custom-sprite-motion'),
+                  offset: Offset(motion.dx, motion.dy),
+                  child: Transform.rotate(
+                    angle: motion.angle,
+                    alignment: Alignment.bottomCenter,
+                    child: Transform.scale(scale: motion.scale, alignment: Alignment.bottomCenter, child: child),
+                  ),
+                );
+              },
             ),
           ),
         ),

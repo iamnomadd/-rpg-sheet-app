@@ -278,6 +278,9 @@ class _SheetPreviewDialogState extends State<_SheetPreviewDialog> {
   String? _error;
   int _run = 0;
 
+  /// 2.2.0: imagem sem fundo transparente (os 4 cantos opacos).
+  bool _opaque = false;
+
   @override
   void initState() {
     super.initState();
@@ -292,6 +295,8 @@ class _SheetPreviewDialogState extends State<_SheetPreviewDialog> {
         return;
       }
       _source = source;
+      final opaque = await customSpriteSourceIsOpaque(source);
+      if (mounted) setState(() => _opaque = opaque);
       await _process(suggestCustomSpriteLayout(source.width, source.height));
     } on CustomSpriteException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -364,6 +369,10 @@ class _SheetPreviewDialogState extends State<_SheetPreviewDialog> {
               const SizedBox(height: 8),
               Text('O Crítico usa a imagem de Ferido.', style: Theme.of(context).textTheme.bodySmall),
             ],
+            if (_opaque) ...[
+              const SizedBox(height: 8),
+              const _OpaqueWarning(),
+            ],
           ]),
         ),
       ),
@@ -388,8 +397,44 @@ class _SeparateImagesDialog extends StatefulWidget {
 
 class _SeparateImagesDialogState extends State<_SeparateImagesDialog> {
   final Map<String, String> _images = {};
+
+  /// 2.2.0: os arquivos de cada estado, para processar todos juntos ao salvar
+  /// (mesmo canvas, mesma escala, pés na mesma linha).
+  final Map<String, Uint8List> _bytes = {};
+
+  /// Estados com imagem sem fundo transparente.
+  final Set<String> _opaque = {};
   String? _busyPose;
+  bool _saving = false;
   String? _error;
+
+  Future<void> _save() async {
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final images = await processCustomSpriteSeparate(Map.of(_bytes), limits: widget.limits);
+      if (mounted) Navigator.pop(context, images);
+    } on CustomSpriteException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<bool> _isOpaque(Uint8List bytes) async {
+    try {
+      final source = await decodeCustomSpriteSource(bytes, limits: widget.limits);
+      try {
+        return await customSpriteSourceIsOpaque(source);
+      } finally {
+        source.dispose();
+      }
+    } catch (_) {
+      return false;
+    }
+  }
 
   Future<void> _choose(String pose) async {
     final bytes = await widget.pick();
@@ -400,7 +445,14 @@ class _SeparateImagesDialogState extends State<_SeparateImagesDialog> {
     });
     try {
       final uri = await processCustomSpriteSingle(bytes, pose, limits: widget.limits, keep: _images);
-      if (mounted) setState(() => _images[pose] = uri);
+      final opaque = await _isOpaque(bytes);
+      if (mounted) {
+        setState(() {
+          _images[pose] = uri;
+          _bytes[pose] = bytes;
+          opaque ? _opaque.add(pose) : _opaque.remove(pose);
+        });
+      }
     } on CustomSpriteException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {
@@ -425,8 +477,13 @@ class _SeparateImagesDialogState extends State<_SeparateImagesDialog> {
                 subtitle: Text(pose == 'normal' ? 'Obrigatório' : 'Opcional'),
                 trailing: _busyPose == pose
                     ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
-                    : OutlinedButton(onPressed: _busyPose == null ? () => _choose(pose) : null, child: const Text('Escolher')),
+                    : OutlinedButton(onPressed: _busyPose == null && !_saving ? () => _choose(pose) : null, child: const Text('Escolher')),
               ),
+            if (_opaque.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              const _OpaqueWarning(),
+            ],
+            if (_saving) const Padding(padding: EdgeInsets.all(8), child: CircularProgressIndicator()),
             if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
           ]),
         ),
@@ -434,9 +491,28 @@ class _SeparateImagesDialogState extends State<_SeparateImagesDialog> {
       actions: [
         OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
         FilledButton(
-          onPressed: _images.containsKey('normal') && _busyPose == null ? () => Navigator.pop(context, Map<String, String>.from(_images)) : null,
+          onPressed: _images.containsKey('normal') && _busyPose == null && !_saving ? _save : null,
           child: const Text('Salvar'),
         ),
+      ],
+    );
+  }
+}
+
+/// 2.2.0: aviso de imagem sem fundo transparente (dá para salvar assim mesmo).
+class _OpaqueWarning extends StatelessWidget {
+  const _OpaqueWarning();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Row(
+      key: const ValueKey('custom-sprite-opaque-warning'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(Icons.info_outline, size: 18, color: scheme.tertiary),
+        const SizedBox(width: 8),
+        Expanded(child: Text(customSpriteOpaqueWarning, style: Theme.of(context).textTheme.bodySmall)),
       ],
     );
   }

@@ -158,7 +158,7 @@ class _CombatCharacter2D extends StatelessWidget {
 
   /// 2.1.0: crítico da arte pintada: respiração leve ancorada nos pés.
   Widget _breathing(bool painted, bool reduceMotion, Widget image) =>
-      painted ? PaintedCriticalBreath(height: 182, reduceMotion: reduceMotion, child: image) : image;
+      painted ? PaintedCriticalBreath(height: characterSpriteAreaHeight, reduceMotion: reduceMotion, child: image) : image;
 
   /// Tocar no personagem abre a folha "Personagem 2D" (imagens próprias).
   Widget _customizeTarget(BuildContext context, {required Widget child}) => Semantics(
@@ -252,6 +252,8 @@ class _CombatCharacter2D extends StatelessWidget {
                             pose: _pose,
                             breath: idle,
                             reduceMotion: reduceMotion,
+                            // 2.2.0: os 4 estados, para a mesma escala.
+                            images: character.customSpriteImages,
                           )
                         : Transform.translate(
                       key: ValueKey(_pose),
@@ -260,31 +262,30 @@ class _CombatCharacter2D extends StatelessWidget {
                         angle: lean,
                         child: Transform.scale(
                           scale: scale,
-                          child: characterUsesSpecialSprite(themeId)
-                              ? SizedBox(
-                                  height: 198,
-                                  width: 198,
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(8),
-                                    child: Align(
-                                      alignment: Alignment.bottomCenter,
-                                      child: _breathing(
-                                        paintedCritical,
-                                        reduceMotion,
-                                        Image.asset(
-                                          spritePath,
-                                          width: 182,
-                                          height: 182,
-                                          fit: BoxFit.contain,
-                                          alignment: Alignment.bottomCenter,
-                                          filterQuality: characterSpriteFilterQuality(artStyle),
-                                          isAntiAlias: characterSpriteAntiAlias(artStyle),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                )
-                              : Image.asset(spritePath, height: 198, fit: BoxFit.contain, filterQuality: FilterQuality.none),
+                          // 2.2.0: a mesma área em todos os temas (com ou sem
+                          // sprite próprio, pixel ou pintada): 260 (limitada
+                          // pela largura do card) × 212, contain e alinhada
+                          // embaixo (pés na mesma linha).
+                          child: ConstrainedBox(
+                            key: const ValueKey('character-sprite-area'),
+                            constraints: const BoxConstraints(maxWidth: characterSpriteAreaWidth),
+                            child: SizedBox(
+                              width: double.infinity,
+                              height: characterSpriteAreaHeight,
+                              child: _breathing(
+                                paintedCritical,
+                                reduceMotion,
+                                Image.asset(
+                                  spritePath,
+                                  height: characterSpriteAreaHeight,
+                                  fit: BoxFit.contain,
+                                  alignment: Alignment.bottomCenter,
+                                  filterQuality: characterSpriteFilterQuality(artStyle),
+                                  isAntiAlias: characterSpriteAntiAlias(artStyle),
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),

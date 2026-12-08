@@ -34,11 +34,13 @@ const _themeCharacterSprites = <String, Map<String, String>>{
     'agony': 'assets/character2d/cyberpunk_agony.png',
     'normal': 'assets/character2d/cyberpunk_normal.png',
   },
+  // 2.2.0: Pirata = pirata esqueleto, em arte pintada. Os pirate_*.webp
+  // antigos ficam no repositório, sem uso.
   'parchment': {
-    'incapacitated': 'assets/character2d/pirate_incapacitated.webp',
-    'critical': 'assets/character2d/pirate_critical_new.webp',
-    'agony': 'assets/character2d/pirate_critical.webp',
-    'normal': 'assets/character2d/pirate_normal.webp',
+    'incapacitated': 'assets/character2d/pirate_skeleton_incapacitated.png',
+    'critical': 'assets/character2d/pirate_skeleton_critical.png',
+    'agony': 'assets/character2d/pirate_skeleton_agony.png',
+    'normal': 'assets/character2d/pirate_skeleton_normal.png',
   },
   // 2.1.0: Arcano (mago), em arte pintada (ver [characterArtStyleFor]).
   'arcane': {
@@ -59,12 +61,19 @@ enum CharacterArtStyle { pixel, painted }
 /// (a renderização segue o estilo sozinha).
 const _themeCharacterArtStyles = <String, CharacterArtStyle>{
   'arcane': CharacterArtStyle.painted,
+  'parchment': CharacterArtStyle.painted,
 };
 
 /// Estilo da arte do personagem 2D no tema [themeId] (padrão: pixel).
 CharacterArtStyle characterArtStyleFor(String themeId) => _themeCharacterArtStyles[themeId] ?? CharacterArtStyle.pixel;
 
-/// Se o tema tem sprites próprios (renderizados na área fixa de 198×198).
+/// 2.2.0: área do personagem no card (todos os temas e as imagens próprias):
+/// 260 de largura (limitada pela largura do card) por 212 de altura, com o
+/// desenho em contain e alinhado embaixo (pés na mesma linha).
+const characterSpriteAreaWidth = 260.0;
+const characterSpriteAreaHeight = 212.0;
+
+/// Se o tema tem sprites próprios.
 bool characterUsesSpecialSprite(String themeId) => _themeCharacterSprites.containsKey(themeId);
 
 /// Caminho do sprite do personagem para o tema e a pose.
