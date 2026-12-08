@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.4
+
+- Novo visual dos detalhes de itens, habilidades e árvore.
+
 ## 2.0.3
 
 - Animação completa ao tocar em abas distantes.

@@ -13,6 +13,7 @@ import '../../models/rpg_system.dart';
 import '../../services/app_state.dart';
 import '../../services/skill_tree_rules.dart';
 import '../../services/skill_tree_templates.dart';
+import '../../widgets/detail_panel.dart';
 import '../../widgets/dispose_on_removed.dart';
 import '../../widgets/text_growth.dart';
 

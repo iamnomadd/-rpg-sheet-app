@@ -1,7 +1,8 @@
 part of 'character_screen.dart';
 
 // 1.3.99 — painel SÓ DE LEITURA de um item ou habilidade: arte, nome,
-// categoria, os dados que existirem e a descrição completa. Usado pelos
+// categoria, os dados que existirem e a descrição completa (2.0.4: novo
+// visual: medalhão, Cinzel, card de status e bloco da descrição). Usado pelos
 // cartões de ação rápida (Ações e Em Cena) e pelos itens/habilidades fixados
 // do Em Cena. Não altera nem salva nada.
 
@@ -23,36 +24,59 @@ String? abilityDurationText(Map<String, dynamic> details) {
   return null;
 }
 
-/// Linha de dados do painel, só com o que existir: "Dano X", "Custo N
-/// recurso", "Duração: N turnos" / "Instantânea", "Munição a/b" e "Reserva N"
-/// (só arma que usa munição) e "Qtd. N".
-List<String> itemDetailsLines(Character character, String name, Map<String, dynamic> details, {required bool ability}) {
+/// Um dado do painel (2.0.4): [kind] escolhe o ícone; [line] é o texto de
+/// antes ("Dano X", "Custo N recurso"...).
+typedef ItemDetailsRow = ({String kind, String label, String value, String line});
+
+/// Dados do painel, só com o que existir: dano, custo (com o recurso),
+/// duração ("N turnos" / "Instantânea"), munição e reserva (só arma que usa
+/// munição) e quantidade.
+List<ItemDetailsRow> itemDetailsRows(Character character, String name, Map<String, dynamic> details, {required bool ability}) {
   final category = itemDetailsCategory(details, ability: ability);
-  final lines = <String>[];
+  final rows = <ItemDetailsRow>[];
   final damage = details['damage']?.toString().trim() ?? '';
-  if (damage.isNotEmpty) lines.add('Dano $damage');
+  if (damage.isNotEmpty) rows.add((kind: 'damage', label: 'Dano', value: damage, line: 'Dano $damage'));
   if (ability) {
     final cost = (details['cost'] as num?)?.toInt() ?? int.tryParse('${details['cost'] ?? ''}') ?? 0;
     final resource = details['resource']?.toString().isNotEmpty == true ? details['resource'].toString() : 'Energia';
-    if (cost > 0) lines.add('Custo $cost $resource');
+    if (cost > 0) rows.add((kind: 'cost', label: 'Custo', value: '$cost $resource', line: 'Custo $cost $resource'));
     if (category != 'Passiva') {
       final duration = abilityDurationText(details);
-      if (duration != null) lines.add(duration == 'Instantânea' ? duration : 'Duração: $duration');
+      if (duration != null) rows.add((kind: 'duration', label: 'Duração', value: duration, line: duration == 'Instantânea' ? duration : 'Duração: $duration'));
     }
   } else {
     if (category == 'Arma' && itemUsesAmmo(name, details)) {
       final max = (details['ammoMax'] as num?)?.toInt() ?? 0;
       final ammo = (details['ammo'] as num?)?.toInt() ?? max;
-      if (max > 0) lines.add('Munição $ammo/$max');
+      if (max > 0) rows.add((kind: 'ammo', label: 'Munição', value: '$ammo/$max', line: 'Munição $ammo/$max'));
       final linked = details['ammoItem']?.toString() ?? '';
-      if (linked.isNotEmpty) lines.add('Reserva ${character.inventoryDetails[linked]?['quantity'] ?? 0}');
+      if (linked.isNotEmpty) {
+        final reserve = '${character.inventoryDetails[linked]?['quantity'] ?? 0}';
+        rows.add((kind: 'reserve', label: 'Reserva', value: reserve, line: 'Reserva $reserve'));
+      }
     }
     if (category == 'Consumível' || category == 'Munição') {
-      lines.add('Qtd. ${(details['quantity'] as num?)?.toInt() ?? 1}');
+      final qty = '${(details['quantity'] as num?)?.toInt() ?? 1}';
+      rows.add((kind: 'quantity', label: 'Qtd.', value: qty, line: 'Qtd. $qty'));
     }
   }
-  return lines;
+  return rows;
 }
+
+/// Linha de dados do painel (os mesmos dados de [itemDetailsRows], em texto):
+/// "Dano X", "Custo N recurso", "Duração: N turnos" / "Instantânea",
+/// "Munição a/b", "Reserva N" e "Qtd. N".
+List<String> itemDetailsLines(Character character, String name, Map<String, dynamic> details, {required bool ability}) =>
+    [for (final row in itemDetailsRows(character, name, details, ability: ability)) row.line];
+
+Widget _itemRowIcon(String kind) => switch (kind) {
+      'damage' => const DetailSwordIcon(),
+      'cost' => const Icon(Icons.water_drop_outlined),
+      'duration' => const Icon(Icons.schedule),
+      'ammo' => const Icon(Icons.gps_fixed),
+      'reserve' => const Icon(Icons.inventory_2_outlined),
+      _ => const Icon(Icons.layers_outlined),
+    };
 
 /// A mesma arte/ícone dos cartões de ação, no tamanho [size].
 Widget itemDetailsArt(BuildContext context, Character character, String name, Map<String, dynamic> details, {required bool ability, required double size}) {
@@ -86,6 +110,8 @@ Future<void> showItemDetails(BuildContext context, Character character, String n
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    // 2.0.4: em tela larga, a largura máxima dos diálogos.
+    constraints: detailPanelConstraints,
     builder: (sheetContext) => _ItemDetailsSheet(character: character, name: name, details: details, ability: ability),
   );
 }
@@ -101,9 +127,9 @@ class _ItemDetailsSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final palette = AbyssPalette.of(context);
     final description = ((ability ? character.abilityDescriptions[name] : character.inventoryDescriptions[name]) ?? '').trim();
-    final lines = itemDetailsLines(character, name, details, ability: ability);
-    final compact = context.watch<AppState>().compactMode;
+    final rows = itemDetailsRows(character, name, details, ability: ability);
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .85),
@@ -111,24 +137,33 @@ class _ItemDetailsSheet extends StatelessWidget {
           key: const ValueKey('item-details'),
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            // 2.0.4: ícone no medalhão; nome em Cinzel e a categoria numa etiqueta.
             Row(children: [
-              itemDetailsArt(context, character, name, details, ability: ability, size: actionArtSize(compact) * 1.4),
-              const SizedBox(width: 12),
+              DetailMedallion(child: itemDetailsArt(context, character, name, details, ability: ability, size: 40)),
+              const SizedBox(width: 14),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(name, key: const ValueKey('item-details-name'), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                Text(itemDetailsCategory(details, ability: ability), key: const ValueKey('item-details-category'), style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.w700)),
+                DetailPanelTitle(name, textKey: const ValueKey('item-details-name'), base: theme.textTheme.titleLarge),
+                const SizedBox(height: 6),
+                DetailChip(itemDetailsCategory(details, ability: ability), textKey: const ValueKey('item-details-category')),
               ])),
             ]),
-            if (lines.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Text(lines.join(' • '), key: const ValueKey('item-details-data'), style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            if (rows.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              DetailStatusCard(
+                key: const ValueKey('item-details-data'),
+                rows: [
+                  for (final row in rows) DetailStatusRow(key: ValueKey('item-details-row-${row.kind}'), icon: _itemRowIcon(row.kind), label: row.label, value: row.value),
+                ],
+              ),
             ],
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             // As quebras de linha da descrição são mantidas.
-            Text(
-              description.isEmpty ? 'Sem descrição.' : description,
-              key: const ValueKey('item-details-description'),
-              style: description.isEmpty ? theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant) : theme.textTheme.bodyMedium,
+            DetailDescription(
+              child: Text(
+                description.isEmpty ? 'Sem descrição.' : description,
+                key: const ValueKey('item-details-description'),
+                style: description.isEmpty ? theme.textTheme.bodyMedium?.copyWith(color: palette.creamMuted) : theme.textTheme.bodyMedium?.copyWith(color: palette.cream),
+              ),
             ),
             const SizedBox(height: 16),
             Align(

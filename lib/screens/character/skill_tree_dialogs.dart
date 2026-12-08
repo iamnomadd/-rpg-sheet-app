@@ -85,40 +85,50 @@ extension _SkillTreeDialogs on _SkillTreeScreenState {
     final locked = !canRaise && nodeIsStartUnlocked(node);
     final primaryLabel = canRaise ? (rank == 0 ? 'Desbloquear' : 'Aprimorar para ${skillTreeTierLabel(rank + 1)}') : (maxRank == 1 ? 'Bloquear' : 'Reduzir');
     final error = Theme.of(context).colorScheme.error;
+    final palette = AbyssPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
+      // 2.0.4: em tela larga, a largura máxima dos diálogos.
+      constraints: detailPanelConstraints,
       builder: (sheetContext) => SafeArea(
         child: SingleChildScrollView(
+          key: const ValueKey('node-details'),
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // 2.0.4: nome em Cinzel, o ramo logo abaixo e o cadeado à direita.
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(unlocked ? Icons.lock_open_rounded : available && closer == null ? Icons.radio_button_unchecked : Icons.lock_outline),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      DetailPanelTitle(node['name']?.toString() ?? 'Habilidade'),
+                      if (branch != null) ...[
+                        const SizedBox(height: 2),
+                        Text('Ramo: ${branch['name'] ?? 'Ramo'}', style: textTheme.bodySmall?.copyWith(color: branchColor(branch))),
+                      ],
+                    ]),
+                  ),
                   const SizedBox(width: 10),
-                  Expanded(child: Text(node['name']?.toString() ?? 'Habilidade', style: Theme.of(context).textTheme.titleLarge)),
+                  Icon(unlocked ? Icons.lock_open_rounded : available && closer == null ? Icons.radio_button_unchecked : Icons.lock_outline, color: palette.gold),
                 ],
               ),
-              const SizedBox(height: 10),
               if (node['level'] != null) ...[
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.primary.withValues(alpha: .12),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text('Nível ${node['level']}', style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700)),
-                ),
                 const SizedBox(height: 10),
+                Align(alignment: Alignment.centerLeft, child: DetailChip('Nível ${node['level']}')),
               ],
-              if (summary.isNotEmpty) Text(summary, key: const ValueKey('node-summary'), style: Theme.of(context).textTheme.labelLarge),
-              if (branch != null) ...[
-                const SizedBox(height: 4),
-                Text('Ramo: ${branch['name'] ?? 'Ramo'}', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: branchColor(branch))),
+              if (ranks) ...[
+                const SizedBox(height: 12),
+                _NodeRankTrack(rank: rank, maxRank: maxRank),
+              ],
+              if (summary.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text(summary, key: const ValueKey('node-summary'), style: textTheme.labelLarge),
               ],
               if (closer != null) ...[
                 const SizedBox(height: 6),
@@ -134,23 +144,29 @@ extension _SkillTreeDialogs on _SkillTreeScreenState {
               ],
               if (bonusLine != null) ...[
                 const SizedBox(height: 6),
-                Text(bonusLine, key: const ValueKey('node-bonus-line'), style: Theme.of(context).textTheme.labelLarge),
+                Text(bonusLine, key: const ValueKey('node-bonus-line'), style: textTheme.labelLarge),
               ],
-              const SizedBox(height: 10),
-              Text(description.isEmpty ? 'Sem descrição.' : description),
-              if (rankText.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Text('Agora: $rankText'),
-              ],
-              if (nextText.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Text('Próximo nível: $nextText', style: Theme.of(context).textTheme.bodySmall),
+              const SizedBox(height: 12),
+              DetailDescription(child: Text(description.isEmpty ? 'Sem descrição.' : description, style: TextStyle(color: description.isEmpty ? palette.creamMuted : palette.cream))),
+              // 2.0.4: "Agora" e "Próximo nível" lado a lado (no nível máximo, só "Agora").
+              if (rankText.isNotEmpty || nextText.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (rankText.isNotEmpty) Expanded(child: _NodeRankBlock(key: const ValueKey('node-now'), label: 'Agora', text: rankText)),
+                      if (rankText.isNotEmpty && nextText.isNotEmpty) const SizedBox(width: 8),
+                      if (nextText.isNotEmpty) Expanded(child: _NodeRankBlock(key: const ValueKey('node-next'), label: 'Próximo nível', text: nextText, next: true)),
+                    ],
+                  ),
+                ),
               ],
               const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: Tooltip(
+              // 2.0.4: em tela estreita, o botão principal fica numa linha só e
+              // os outros embaixo, à direita (em 320 px não cabiam numa linha).
+              LayoutBuilder(builder: (_, constraints) {
+                final primary = Tooltip(
                       message: locked ? skillTreeStartNodeHint : '',
                       child: FilledButton.icon(
                       key: const ValueKey('node-primary-action'),
@@ -170,8 +186,8 @@ extension _SkillTreeDialogs on _SkillTreeScreenState {
                       icon: Icon(canRaise ? (rank == 0 ? Icons.lock_open_outlined : Icons.arrow_upward) : (maxRank == 1 ? Icons.lock_outline : Icons.arrow_downward)),
                       label: Text(primaryLabel),
                     ),
-                    ),
-                  ),
+                    );
+                final others = <Widget>[
                   if (canRaise && rank > 0) ...[
                     const SizedBox(width: 6),
                     OutlinedButton(
@@ -199,8 +215,14 @@ extension _SkillTreeDialogs on _SkillTreeScreenState {
                     },
                     icon: const Icon(Icons.delete_outline),
                   ),
-                ],
-              ),
+                ];
+                if (constraints.maxWidth >= 380) return Row(children: [Expanded(child: primary), ...others]);
+                return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  primary,
+                  const SizedBox(height: 6),
+                  Row(mainAxisAlignment: MainAxisAlignment.end, children: others),
+                ]);
+              }),
             ],
           ),
         ),
@@ -246,6 +268,79 @@ extension _SkillTreeDialogs on _SkillTreeScreenState {
         actions: [
           FilledButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Fechar')),
         ],
+      ),
+    );
+  }
+}
+
+/// 2.0.4: trilha dos níveis do nó (Talento → Façanha → Lenda): os já
+/// alcançados em destaque, o atual marcado e os seguintes apagados.
+class _NodeRankTrack extends StatelessWidget {
+  final int rank;
+  final int maxRank;
+
+  const _NodeRankTrack({required this.rank, required this.maxRank});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AbyssPalette.of(context);
+    final style = Theme.of(context).textTheme.labelMedium;
+    return Wrap(
+      key: const ValueKey('node-rank-track'),
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 4,
+      runSpacing: 4,
+      children: [
+        for (var level = 1; level <= maxRank; level++) ...[
+          if (level > 1) Icon(Icons.chevron_right, size: 16, color: level <= rank ? palette.goldLine : palette.goldDim),
+          Container(
+            key: ValueKey('node-rank-step-$level'),
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+            decoration: BoxDecoration(
+              color: level == rank ? palette.gold.withValues(alpha: .22) : Colors.transparent,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: level <= rank ? palette.goldLine : palette.goldDim.withValues(alpha: .6), width: level == rank ? 1.5 : 1),
+            ),
+            child: Text(
+              skillTreeTierLabel(level),
+              style: style?.copyWith(
+                fontWeight: level == rank ? FontWeight.w800 : FontWeight.w600,
+                color: level <= rank ? palette.goldLight : palette.creamMuted.withValues(alpha: .55),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// 2.0.4: bloco "Agora" / "Próximo nível" (o próximo, mais apagado). O texto
+/// continua "Agora: …" / "Próximo nível: …".
+class _NodeRankBlock extends StatelessWidget {
+  final String label;
+  final String text;
+  final bool next;
+
+  const _NodeRankBlock({super.key, required this.label, required this.text, this.next = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AbyssPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 9),
+      decoration: BoxDecoration(
+        color: next ? Colors.transparent : palette.card,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: next ? palette.goldDim.withValues(alpha: .7) : palette.goldLine.withValues(alpha: .7)),
+      ),
+      child: Text.rich(
+        TextSpan(children: [
+          TextSpan(text: '$label: ', style: textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w800, color: next ? palette.creamMuted : palette.goldLight)),
+          TextSpan(text: text),
+        ]),
+        style: (next ? textTheme.bodySmall : textTheme.bodyMedium)?.copyWith(color: next ? palette.creamMuted : palette.cream),
       ),
     );
   }

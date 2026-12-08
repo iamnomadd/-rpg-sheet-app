@@ -74,6 +74,21 @@ Finder get _sheetPanel => find.byKey(const ValueKey('item-details'));
 
 String _text(WidgetTester tester, String key) => tester.widget<Text>(find.descendant(of: _sheetPanel, matching: find.byKey(ValueKey(key)))).data!;
 
+/// 2.0.4: os dados viraram linhas do card de status (rótulo + valor); esta
+/// leitura monta o mesmo texto de antes ("Dano X • Custo N recurso • ...").
+String _data(WidgetTester tester, Finder panel) {
+  final rows = find.descendant(of: panel, matching: find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('item-details-row-')));
+  return [
+    for (final row in rows.evaluate())
+      () {
+        final texts = tester.widgetList<Text>(find.descendant(of: find.byWidget(row.widget), matching: find.byType(Text))).map((t) => t.data!).toList();
+        final (label, value) = (texts.first, texts.last);
+        if (label == 'Duração') return value == 'Instantânea' ? value : 'Duração: $value';
+        return '$label $value';
+      }(),
+  ].join(' • ');
+}
+
 Future<void> _close(WidgetTester tester) async {
   final close = find.descendant(of: _sheetPanel, matching: find.widgetWithText(OutlinedButton, 'Fechar'));
   expect(close, findsOneWidget);
@@ -101,7 +116,7 @@ void main() {
       expect(_sheetPanel, findsOneWidget);
       expect(_text(tester, 'item-details-name'), name);
       expect(_text(tester, 'item-details-category'), category);
-      expect(_text(tester, 'item-details-data'), data);
+      expect(_data(tester, _sheetPanel), data);
       expect(_text(tester, 'item-details-description'), description, reason: 'quebras de linha mantidas');
       // Só leitura: nenhum botão além de "Fechar".
       expect(find.descendant(of: _sheetPanel, matching: find.byWidgetPredicate((w) => w is ButtonStyleButton || w is IconButton)), findsOneWidget);
@@ -157,7 +172,7 @@ void main() {
     await tester.tap(find.descendant(of: find.byKey(const ValueKey('general-abilities')), matching: find.text('Bola de Fogo')));
     await _settle(tester);
     expect(_text(tester, 'item-details-category'), 'Magia');
-    expect(_text(tester, 'item-details-data'), 'Dano 8d6 • Custo 3 Energia • Instantânea');
+    expect(_data(tester, _sheetPanel), 'Dano 8d6 • Custo 3 Energia • Instantânea');
     await _close(tester);
     expect(jsonEncode(c.toJson()), before);
     await _finish(tester);
