@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../app/abyss_theme.dart';
+import '../../app/branch_descriptions.dart';
 import '../../app/theme.dart';
 import '../../models/character.dart';
 import '../../models/rpg_system.dart';
@@ -390,37 +391,52 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
       children: [
         Padding(
           // 1.3.93: margem direita igual à das outras abas (16) e ações
-          // encostadas nela.
+          // encostadas nela. 2.0.8: AbyssTitleRow (como em Atributos): com
+          // texto grande, as ações descem de linha e continuam à direita.
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          child: AbyssTitleRow(
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Título da aba (1.3.80): Cinzel com ornamento, sem ícone.
+                const AbyssTabTitle('Árvore de Habilidades'),
+                const SizedBox(height: 2),
+                Text('$unlocked de ${character.skillTree.length} desbloqueada(s) • role para ver toda a árvore', style: Theme.of(context).textTheme.bodySmall),
+              ],
+            ),
+            actions: [
+              // 2.0.8: com tela estreita e texto grande, os botões quebram de
+              // linha (alinhados à direita) em vez de estourar.
+              Flexible(
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  runSpacing: 4,
                   children: [
-                    // Título da aba (1.3.80): Cinzel com ornamento, sem ícone.
-                    const AbyssTabTitle('Árvore de Habilidades'),
-                    const SizedBox(height: 2),
-                    Text('$unlocked de ${character.skillTree.length} desbloqueada(s) • role para ver toda a árvore', style: Theme.of(context).textTheme.bodySmall),
+                    if (features.branches)
+                      AbyssTitleIconButton(
+                        tooltip: 'Ramos',
+                        onPressed: () => _openBranches(character),
+                        icon: Icons.call_split,
+                      ),
+                    // 2.0.8: o "?" (Legenda) virou o Códice, com o botão do
+                    // Códice dos atributos.
+                    Padding(
+                      padding: const EdgeInsets.only(left: 8),
+                      child: OutlinedButton.icon(
+                        key: const ValueKey('skill-tree-codex-button'),
+                        onPressed: () => _showCodex(character, usesTiers, features),
+                        icon: const Icon(Icons.menu_book_outlined, size: 18),
+                        label: const Text('Códice'),
+                      ),
+                    ),
+                    AbyssTitleIconButton(
+                      tooltip: 'Nova habilidade',
+                      onPressed: () => _openEditor(character),
+                      icon: Icons.add_circle_outline,
+                    ),
                   ],
                 ),
-              ),
-              if (features.branches)
-              AbyssTitleIconButton(
-                tooltip: 'Ramos',
-                onPressed: () => _openBranches(character),
-                icon: Icons.call_split,
-              ),
-              // 1.3.96: a legenda saiu do topo e fica num diálogo.
-              AbyssTitleIconButton(
-                tooltip: 'Legenda',
-                onPressed: () => _showLegend(usesTiers),
-                icon: Icons.help_outline,
-              ),
-              AbyssTitleIconButton(
-                tooltip: 'Nova habilidade',
-                onPressed: () => _openEditor(character),
-                icon: Icons.add_circle_outline,
               ),
             ],
           ),

@@ -2,6 +2,8 @@
 // seção HABILIDADES (passivas → iniciais → demais), com no máximo 6 linhas
 // ("+N habilidades"), entre ATRIBUTOS e CONDIÇÕES; sem habilidades, sem a
 // seção; tudo cabe no cartão (360x540) sem estouro.
+// 2.0.8: todas as habilidades aparecem (sem "+N habilidades") e a altura do
+// cartão vai de 540 a 640, com páginas quando precisa (autorizado).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -118,19 +120,19 @@ void main() {
     expect(inner.children!.first.style!.fontWeight, FontWeight.w500);
     // Inventário não entra.
     expect(find.text('INVENTÁRIO'), findsNothing);
-    expect(tester.getSize(_key('share-card')), shareCardSize);
+    expect(tester.getSize(_key('share-card')).width, shareCardWidth);
+    expect(tester.getSize(_key('share-card')).height, inInclusiveRange(shareCardMinHeight, shareCardMaxHeight));
   });
 
-  testWidgets('mais de 6: 5 linhas e "+N habilidades"; cabe sem estouro em todos os temas', (tester) async {
+  testWidgets('mais de 6: todas as linhas, sem "+N habilidades"; cabe sem estouro em todos os temas', (tester) async {
     final many = [for (var i = 0; i < 9; i++) 'Habilidade com um nome bem comprido número $i'];
     for (final theme in ['abyss', 'vampire', 'cyberpunk', 'parchment']) {
       final errors = await _pump(tester, _sheet(abilities: many), theme: theme);
       expect(errors, isEmpty, reason: theme);
-      expect(find.text('+4 habilidades'), findsOneWidget, reason: theme);
-      expect(find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('share-ability-stripe-')), findsNWidgets(5));
-      // Tudo dentro do cartão.
+      expect(find.textContaining('habilidades'), findsNothing, reason: theme);
+      expect(find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('share-ability-stripe-')), findsNWidgets(9));
+      // Tudo dentro do cartão (esta prévia mostra a página 1).
       final card = tester.getRect(_key('share-card'));
-      expect(tester.getRect(find.text('Cego')).bottom, lessThan(card.bottom));
       expect(tester.getRect(find.text('Grimório')).bottom, lessThanOrEqualTo(card.bottom));
     }
   });
@@ -152,8 +154,10 @@ void main() {
 
   testWidgets('a fonte das seções não diminuiu', (tester) async {
     await _pump(tester, _sheet());
-    expect(tester.widget<Text>(find.text('ATRIBUTOS')).style!.fontSize, 10);
+    // 2.0.8: fontes proporcionais (pedido): seções 11 (eram 10) e conteúdo
+    // 13 (era 11).
+    expect(tester.widget<Text>(find.text('ATRIBUTOS')).style!.fontSize, 11);
     expect(tester.widget<Text>(_key('share-subtitle')).style!.fontSize, 13);
-    expect(tester.widget<Text>(find.text('Envenenado')).style!.fontSize, 11);
+    expect(tester.widget<Text>(find.text('Envenenado')).style!.fontSize, 13);
   });
 }

@@ -245,8 +245,9 @@ void main() {
       expect(find.byKey(const ValueKey('skill-node-lenda-l')), findsOneWidget);
       expect(tester.binding.transientCallbackCount, 0, reason: 'sem animação contínua');
       // 1.3.96: a legenda do Aprimoramento fica no "?" (diálogo "Legenda").
+      // 2.0.8: o "?" virou o botão "Códice" (mesmo conteúdo do Aprimoramento).
       expect(find.text(skillTreeRanksLegend), findsNothing);
-      await tester.tap(find.byTooltip('Legenda'));
+      await tester.tap(find.byKey(const ValueKey('skill-tree-codex-button')));
       for (var i = 0; i < 4; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }

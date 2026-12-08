@@ -230,46 +230,123 @@ extension _SkillTreeDialogs on _SkillTreeScreenState {
     );
   }
 
-  /// Legenda da árvore (1.3.96): progressão, as três cores e, com o
-  /// Aprimoramento, "Talento → Façanha → Lenda" e a explicação.
-  Future<void> _showLegend(bool usesTiers) {
-    final scheme = Theme.of(context).colorScheme;
+  /// 2.0.8: Códice da árvore (no lugar da legenda "?"), com o visual do
+  /// Códice dos atributos: "Ramos" (bolinha, nome na cor do ramo e o resumo;
+  /// some sem ramos) e "Estados" (um cartão de exemplo de cada estado, igual
+  /// aos da árvore, e, com o Aprimoramento, "Talento → Façanha → Lenda").
+  Future<void> _showCodex(Character character, bool usesTiers, SkillTreeFeatures features) {
+    final branches = features.branches ? character.skillTreeBranches : const <Map<String, dynamic>>[];
     return showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        actionsOverflowDirection: VerticalDirection.up,
-        title: const Text('Legenda'),
-        content: SingleChildScrollView(
-          key: const ValueKey('skill-tree-legend'),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Progressão: cima → baixo', style: TextStyle(fontWeight: FontWeight.w600)),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 12,
-                runSpacing: 6,
+      builder: (dialogContext) {
+        final textTheme = Theme.of(dialogContext).textTheme;
+        final palette = AbyssPalette.of(dialogContext);
+        final heading = textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700);
+        Widget state(String id, String name, _NodeState st, String text, {int? lockedLevel}) => Padding(
+              key: ValueKey('codex-state-$id'),
+              padding: const EdgeInsets.only(top: 10),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                _CodexStateSample(node: {'id': 'codex-$id', 'name': name}, state: st, lockedLevel: lockedLevel),
+                const SizedBox(height: 4),
+                Text(text, style: textTheme.bodySmall),
+              ]),
+            );
+        return AlertDialog(
+          actionsOverflowDirection: VerticalDirection.up,
+          title: const Text('Códice'),
+          // Largura fixa: o AlertDialog mede a largura intrínseca e os
+          // mini-cartões (LayoutBuilder) não respondem a essa medida.
+          content: SizedBox(
+            width: double.maxFinite,
+            child: SingleChildScrollView(
+              key: const ValueKey('skill-tree-codex'),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _TreeLegendDot(color: scheme.primary, label: 'Desbloqueada'),
-                  _TreeLegendDot(color: scheme.secondary, label: 'Disponível'),
-                  _TreeLegendDot(color: scheme.outlineVariant, label: 'Bloqueada'),
+                  if (branches.isNotEmpty) ...[
+                    Text('Ramos', key: const ValueKey('codex-branches'), style: heading),
+                    for (final branch in branches) ...[
+                      const SizedBox(height: 10),
+                      Row(
+                        key: ValueKey('codex-branch-${branch['id']}'),
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Icon(Icons.circle, size: 12, color: branchColor(branch)),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(branch['name']?.toString() ?? 'Ramo', style: TextStyle(fontWeight: FontWeight.w500, color: branchColor(branch))),
+                              if (branchDescription(branch) case final description?) Text(description, key: ValueKey('codex-branch-description-${branch['id']}'), style: textTheme.bodySmall?.copyWith(color: palette.creamMuted)),
+                            ]),
+                          ),
+                        ],
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                  ],
+                  Text('Estados', key: const ValueKey('codex-states'), style: heading),
+                  state('unlocked', 'Desbloqueada', _NodeState.unlocked, 'Já é sua. Toque no cartão para ver os detalhes e as ações.'),
+                  state('available', 'Disponível', _NodeState.available, 'Pode ser desbloqueada agora: toque em "+ Disponível".'),
+                  state('closed', 'Fechada', _NodeState.closed, 'Fechada pela escolha de outra habilidade ou à espera de um pré-requisito (cadeado).'),
+                  state('level', 'Habilidade', _NodeState.locked, 'O tier abre quando o personagem chega ao nível indicado.', lockedLevel: 3),
+                  if (usesTiers) ...[
+                    const SizedBox(height: 14),
+                    Text('Talento → Façanha → Lenda', style: textTheme.labelMedium),
+                    const SizedBox(height: 4),
+                    Text(skillTreeRanksLegend, style: textTheme.bodySmall),
+                  ],
                 ],
               ),
-              if (usesTiers) ...[
-                const SizedBox(height: 14),
-                Text('Talento → Façanha → Lenda', style: Theme.of(dialogContext).textTheme.labelMedium),
-                const SizedBox(height: 4),
-                Text(skillTreeRanksLegend, style: Theme.of(dialogContext).textTheme.bodySmall),
-              ],
-            ],
+            ),
+          ),
+          actions: [
+            FilledButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Fechar')),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// 2.0.8: cartão de exemplo de um estado no Códice: o mesmo [_SkillNodeCard]
+/// da árvore (sem ação), na altura que o nome pede.
+class _CodexStateSample extends StatelessWidget {
+  final Map<String, dynamic> node;
+  final _NodeState state;
+  final int? lockedLevel;
+
+  const _CodexStateSample({required this.node, required this.state, this.lockedLevel});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, box) {
+      final scaler = MediaQuery.textScalerOf(context);
+      final smallStyle = Theme.of(context).textTheme.labelSmall?.copyWith(fontSize: 10, fontWeight: FontWeight.w700);
+      final chip = state == _NodeState.available ? measuredTextHeight(context, '+ Disponível', smallStyle, scaler: scaler, maxLines: 1) + 8 : 0.0;
+      // Texto entre o ícone e o que fica à direita (reserva o "+ Disponível").
+      final width = math.max(1.0, box.maxWidth - skillTreeStripeWidth - 2 * _skillNodePad - _skillNodeIcon - _skillNodeIconGap - 6 - _skillNodeTrailingMax);
+      final name = measuredTextHeight(context, node['name'].toString(), _skillNodeNameStyle(false), scaler: scaler, maxWidth: width, maxLines: 2);
+      final height = math.max(skillTreeCardHeight, 2 * _skillNodePad + math.max(_skillNodeIcon, math.max(name, chip))).ceilToDouble();
+      return SizedBox(
+        height: height,
+        child: IgnorePointer(
+          child: _SkillNodeCard(
+            node: node,
+            state: state,
+            icon: Icons.star_border,
+            tiers: false,
+            ranks: false,
+            lockedLevel: lockedLevel,
+            onTap: () {},
+            onToggle: () {},
           ),
         ),
-        actions: [
-          FilledButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Fechar')),
-        ],
-      ),
-    );
+      );
+    });
   }
 }
 
@@ -344,18 +421,4 @@ class _NodeRankBlock extends StatelessWidget {
       ),
     );
   }
-}
-
-class _TreeLegendDot extends StatelessWidget {
-  final Color color;
-  final String label;
-  const _TreeLegendDot({required this.color, required this.label});
-  @override
-  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
-    Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-    const SizedBox(width: 5),
-    // 1.3.96: no diálogo "Legenda", com texto grande, o rótulo quebra em vez
-    // de estourar.
-    Flexible(child: Text(label, style: Theme.of(context).textTheme.labelSmall)),
-  ]);
 }

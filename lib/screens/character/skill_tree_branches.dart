@@ -29,7 +29,7 @@ class _SkillTreeBranchesScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
         children: [
           Text(
-            'Cada ramo junta habilidades com um nome e uma cor. As sem ramo ficam em "Geral".',
+            'Cada ramo junta habilidades com um nome, uma cor e um resumo (opcional, aparece no Códice). As sem ramo ficam em "Geral".',
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 12),
@@ -54,16 +54,37 @@ class _SkillTreeBranchesScreen extends StatelessWidget {
                     ],
                   ),
                   Expanded(
-                    child: TextFormField(
-                      key: ValueKey('branch-name-${branch['id']}'),
-                      initialValue: branch['name']?.toString() ?? '',
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(labelText: 'Nome do ramo'),
-                      onChanged: (value) {
-                        branch['name'] = value.trim().isEmpty ? 'Ramo' : value.trim();
-                        save();
-                      },
-                    ),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      TextFormField(
+                        key: ValueKey('branch-name-${branch['id']}'),
+                        initialValue: branch['name']?.toString() ?? '',
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: const InputDecoration(labelText: 'Nome do ramo'),
+                        onChanged: (value) {
+                          branch['name'] = value.trim().isEmpty ? 'Ramo' : value.trim();
+                          save();
+                        },
+                      ),
+                      // 2.0.8: resumo opcional do ramo (aparece no Códice; vazio
+                      // = o padrão pelo nome, quando houver).
+                      const SizedBox(height: 6),
+                      TextFormField(
+                        key: ValueKey('branch-description-${branch['id']}'),
+                        initialValue: branch['description']?.toString() ?? '',
+                        textCapitalization: TextCapitalization.sentences,
+                        minLines: 1,
+                        maxLines: 3,
+                        decoration: const InputDecoration(labelText: 'Resumo', hintText: 'Opcional'),
+                        onChanged: (value) {
+                          if (value.trim().isEmpty) {
+                            branch.remove('description');
+                          } else {
+                            branch['description'] = value.trim();
+                          }
+                          save();
+                        },
+                      ),
+                    ]),
                   ),
                   IconButton(
                     tooltip: 'Apagar ramo',

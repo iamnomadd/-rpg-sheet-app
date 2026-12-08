@@ -1,5 +1,7 @@
 // 1.3.96 — a legenda da árvore saiu do topo e fica no botão "?" (diálogo
 // "Legenda"); com o Aprimoramento, "Talento → Façanha → Lenda".
+// 2.0.8: o "?" virou o botão "Códice" (diálogo "Códice", com os estados em
+// mini-cartões; "Progressão: cima → baixo" saiu, a pedido).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -34,8 +36,10 @@ Future<void> _pump(WidgetTester tester, {required bool ranks, double width = 600
   }
 }
 
+final _codexButton = find.byKey(const ValueKey('skill-tree-codex-button'));
+
 Future<void> _openLegend(WidgetTester tester) async {
-  await tester.tap(find.byTooltip('Legenda'));
+  await tester.tap(_codexButton);
   for (var i = 0; i < 5; i++) {
     await tester.pump(const Duration(milliseconds: 100));
   }
@@ -47,7 +51,7 @@ Future<void> _finish(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('o topo não tem mais a legenda fixa; o "?" abre a "Legenda" com o conteúdo (com Aprimoramento)', (tester) async {
+  testWidgets('o topo não tem mais a legenda fixa; o "Códice" abre o diálogo com o conteúdo (com Aprimoramento)', (tester) async {
     await _pump(tester, ranks: true);
     expect(find.text('Progressão: cima → baixo'), findsNothing);
     expect(find.text('Desbloqueada'), findsNothing, reason: 'pontos da legenda não ficam no topo');
@@ -55,15 +59,16 @@ void main() {
     expect(find.byKey(const ValueKey('skill-tree-tier-legend')), findsNothing);
     // Só um divisor entre o cabeçalho e a árvore (sem linha dupla).
     expect(find.byType(Divider), findsOneWidget);
-    final help = find.byTooltip('Legenda');
-    expect(help, findsOneWidget);
-    expect(find.descendant(of: help, matching: find.byIcon(Icons.help_outline)), findsOneWidget);
+    expect(_codexButton, findsOneWidget);
+    expect(find.descendant(of: _codexButton, matching: find.byIcon(Icons.menu_book_outlined)), findsOneWidget);
     await _openLegend(tester);
     final dialog = find.byType(AlertDialog);
-    expect(find.descendant(of: dialog, matching: find.text('Legenda')), findsOneWidget);
-    for (final text in ['Progressão: cima → baixo', 'Desbloqueada', 'Disponível', 'Bloqueada', 'Talento → Façanha → Lenda', skillTreeRanksLegend]) {
-      expect(find.descendant(of: dialog, matching: find.text(text)), findsOneWidget, reason: text);
+    expect(find.descendant(of: dialog, matching: find.text('Códice')), findsOneWidget);
+    for (final text in ['Desbloqueada', 'Disponível', 'Fechada', 'Talento → Façanha → Lenda', skillTreeRanksLegend]) {
+      expect(find.descendant(of: dialog, matching: find.text(text)), findsWidgets, reason: text);
     }
+    expect(find.byKey(const ValueKey('codex-state-level')), findsOneWidget);
+    expect(find.descendant(of: dialog, matching: find.text('Progressão: cima → baixo')), findsNothing);
     await tester.tap(find.widgetWithText(FilledButton, 'Fechar'));
     for (var i = 0; i < 5; i++) {
       await tester.pump(const Duration(milliseconds: 100));
@@ -76,7 +81,7 @@ void main() {
     await _pump(tester, ranks: false);
     await _openLegend(tester);
     final dialog = find.byType(AlertDialog);
-    expect(find.descendant(of: dialog, matching: find.text('Progressão: cima → baixo')), findsOneWidget);
+    expect(find.byKey(const ValueKey('codex-states')), findsOneWidget);
     expect(find.descendant(of: dialog, matching: find.text('Talento → Façanha → Lenda')), findsNothing);
     expect(find.descendant(of: dialog, matching: find.text(skillTreeRanksLegend)), findsNothing);
     await _finish(tester);
@@ -94,7 +99,7 @@ void main() {
     };
     addTearDown(() => FlutterError.onError = previous);
     await _pump(tester, ranks: true, width: 320, textScale: 2.0);
-    expect(tester.getRect(find.byTooltip('Legenda')).right, lessThanOrEqualTo(320));
+    expect(tester.getRect(_codexButton).right, lessThanOrEqualTo(320));
     await _openLegend(tester);
     expect(find.descendant(of: find.byType(AlertDialog), matching: find.byType(SingleChildScrollView)), findsOneWidget);
     await _finish(tester);
