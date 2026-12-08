@@ -92,10 +92,10 @@ class _ShareData {
       c,
       system,
       _ShareStyles(p),
-      [
-        ...system.resources.where(c.resourceValues.containsKey),
-        ...c.resourceValues.keys.where((name) => !system.resources.contains(name)),
-      ],
+      // 2.0.9: só os recursos do sistema, na ordem dele (como a ficha). As
+      // chaves guardadas fora do sistema (ex.: "Vida"/"Energia" de
+      // compatibilidade) não entram; sem valor salvo, 0.
+      [...system.resources],
       shareCardLimit([
         ...system.attributes.where(c.attributes.containsKey),
         ...c.attributes.keys.where((name) => !system.attributes.contains(name)),
