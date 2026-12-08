@@ -128,12 +128,15 @@ void main() {
     ));
     await _settle(tester, 6);
     final tree = _codexOffset(tester, const ValueKey('skill-tree-codex-button'), 'Árvore de Habilidades');
-    // Ramos e "+" na mesma linha do Códice.
-    final codexY = tester.getCenter(find.byKey(const ValueKey('skill-tree-codex-button'))).dy;
-    expect(tester.getCenter(find.byTooltip('Ramos')).dy, closeTo(codexY, 1));
-    expect(tester.getCenter(find.byTooltip('Nova habilidade')).dy, closeTo(codexY, 1));
+    // 2.1.0: Ramos e "+" saíram da linha do Códice e ficam na linha do
+    // contador, logo abaixo (pedido).
+    final codexBottom = tester.getBottomLeft(find.byKey(const ValueKey('skill-tree-codex-button'))).dy;
+    final counterY = tester.getCenter(find.textContaining('desbloqueada(s)')).dy;
+    expect(tester.getCenter(find.byTooltip('Ramos')).dy, closeTo(counterY, 1));
+    expect(tester.getCenter(find.byTooltip('Nova habilidade')).dy, closeTo(counterY, 1));
+    expect(tester.getCenter(find.byTooltip('Ramos')).dy, greaterThan(codexBottom));
     // O contador fica abaixo da linha do título.
-    expect(tester.getTopLeft(find.textContaining('desbloqueada(s)')).dy, greaterThan(tester.getBottomLeft(find.byKey(const ValueKey('skill-tree-codex-button'))).dy));
+    expect(tester.getTopLeft(find.textContaining('desbloqueada(s)')).dy, greaterThan(codexBottom));
     await _finish(tester);
 
     expect(tree, closeTo(attributes, 1));

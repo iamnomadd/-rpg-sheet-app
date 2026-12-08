@@ -144,8 +144,9 @@ class _ShareSprite extends StatelessWidget {
       key: ValueKey('share-sprite-$pose'),
       fit: BoxFit.contain,
       alignment: Alignment.bottomCenter,
-      filterQuality: FilterQuality.none,
-      isAntiAlias: false,
+      // 2.1.0: pixel = sem suavização; arte pintada = suavizada.
+      filterQuality: characterSpriteFilterQuality(characterArtStyleFor(themeId)),
+      isAntiAlias: characterSpriteAntiAlias(characterArtStyleFor(themeId)),
     );
   }
 }

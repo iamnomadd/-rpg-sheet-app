@@ -27,6 +27,7 @@ import '../../utils/resource_math.dart';
 import '../../utils/action_art.dart';
 import '../../utils/weapon_ammo.dart';
 import 'character_sprites.dart';
+import 'character_painted_breath.dart';
 import 'resource_delta.dart';
 import 'character_share_image.dart';
 import 'resource_quick_adjust.dart';

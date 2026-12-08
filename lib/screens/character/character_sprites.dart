@@ -1,5 +1,7 @@
 // Regras puras do personagem 2D: pose por vida e sprite por tema.
 
+import 'dart:ui' show FilterQuality;
+
 /// Pose do personagem: 'incapacitated', 'critical', 'agony' ou 'normal'.
 String characterPoseFor({required int life, required int lifeMax, required bool hasNegativeStatus}) {
   final lifeRatio = lifeMax > 0 ? (life / lifeMax).clamp(0.0, 1.0) : 1.0;
@@ -38,7 +40,29 @@ const _themeCharacterSprites = <String, Map<String, String>>{
     'agony': 'assets/character2d/pirate_critical.webp',
     'normal': 'assets/character2d/pirate_normal.webp',
   },
+  // 2.1.0: Arcano (mago), em arte pintada (ver [characterArtStyleFor]).
+  'arcane': {
+    'incapacitated': 'assets/character2d/arcane_incapacitated.png',
+    'critical': 'assets/character2d/arcane_critical.png',
+    'agony': 'assets/character2d/arcane_agony.png',
+    'normal': 'assets/character2d/arcane_normal.png',
+  },
 };
+
+/// 2.1.0: estilo da arte do personagem 2D do tema.
+/// - [pixel]: pixel art (sem suavização; crítico só em pixels inteiros).
+/// - [painted]: arte pintada (suavizada; crítico com respiração leve).
+enum CharacterArtStyle { pixel, painted }
+
+/// Estilo por tema. Temas fora deste mapa usam [CharacterArtStyle.pixel].
+/// Para trocar o estilo de um tema, mude este mapa junto com os sprites novos
+/// (a renderização segue o estilo sozinha).
+const _themeCharacterArtStyles = <String, CharacterArtStyle>{
+  'arcane': CharacterArtStyle.painted,
+};
+
+/// Estilo da arte do personagem 2D no tema [themeId] (padrão: pixel).
+CharacterArtStyle characterArtStyleFor(String themeId) => _themeCharacterArtStyles[themeId] ?? CharacterArtStyle.pixel;
 
 /// Se o tema tem sprites próprios (renderizados na área fixa de 198×198).
 bool characterUsesSpecialSprite(String themeId) => _themeCharacterSprites.containsKey(themeId);
@@ -48,3 +72,10 @@ String characterSpritePath({required String themeId, required String pose}) {
   final sprites = _themeCharacterSprites[themeId] ?? _defaultCharacterSprites;
   return sprites[pose] ?? sprites['normal']!;
 }
+
+/// 2.1.0: qualidade do filtro do sprite do tema: pixel = none (pixels
+/// nítidos); pintada = medium (suavizada).
+FilterQuality characterSpriteFilterQuality(CharacterArtStyle style) => style == CharacterArtStyle.painted ? FilterQuality.medium : FilterQuality.none;
+
+/// 2.1.0: anti-aliasing do sprite do tema: só na arte pintada.
+bool characterSpriteAntiAlias(CharacterArtStyle style) => style == CharacterArtStyle.painted;

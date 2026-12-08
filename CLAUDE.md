@@ -98,16 +98,29 @@ Suba a versão para a PRÓXIMA acima da atual da main (nunca igual nem abaixo), 
 Os arquivos estáticos usam cache primeiro, então sem subir a versão os usuários continuam vendo a antiga.
 
 ### Temas e personagem 2D
-- Cada tema tem identidade própria e, quando aplicável, personagem próprio. IDs internos: Vampírico = 'vampire'; Cyberpunk = 'cyberpunk'; Pirata = 'parchment'. Os ids não são previsíveis: confirme em lib/app/theme.dart antes de usar.
-- O widget de combate é `_CombatCharacter2D`, em lib/screens/character/character_2d.dart (parte do character_screen.dart). Os sprites ficam em assets/character2d/. Os temas sem personagem próprio usam normal.png, agony.png e incapacitated.png.
+- Cada tema tem identidade própria e, quando aplicável, personagem próprio. IDs internos: Vampírico = 'vampire'; Cyberpunk = 'cyberpunk'; Pirata = 'parchment'; Arcano = 'arcane'. Os ids não são previsíveis: confirme em lib/app/theme.dart antes de usar.
+- O widget de combate é `_CombatCharacter2D`, em lib/screens/character/character_2d.dart (parte do character_screen.dart). Os sprites ficam em assets/character2d/ e o mapa tema → sprites é `_themeCharacterSprites`, em lib/screens/character/character_sprites.dart. Os temas sem personagem próprio usam normal.png, agony.png e incapacitated.png.
+- O tema Arcano ('arcane') usa arcane_normal.png, arcane_agony.png, arcane_critical.png e arcane_incapacitated.png.
 - Nunca altere o personagem de um tema ao mexer em outro.
 - Pose por vida (já implementada em `_pose`, não altere sem pedido): vida <= 0 incapacitado; vida > 0 e <= 30% crítico; 31% a 40% agony; condição negativa também usa agony quando não está crítico; demais normal.
-- Renderização dos sprites: BoxFit.contain, FilterQuality.none, isAntiAlias false, mesma área fixa nos estados. O card (altura 220) não pode mudar de altura entre estados.
-- Animação do estado Crítico dos temas com sprite próprio: movimento SOMENTE em pixels inteiros (1 a 2 px), sem escala nem rotação no sprite, para não borrar o pixel art. Com "reduzir movimento" ativado, X e Y ficam em 0. Não altere a animação dos temas que já estão no ar sem pedido explícito.
+- Estilo da arte por tema: `CharacterArtStyle` (pixel ou painted), no mapa de estilo de character_sprites.dart (`characterArtStyleFor`). O padrão é pixel; hoje só o Arcano é painted. Para trocar o estilo de um tema no futuro, mude o mapa de estilo junto com os arquivos novos, sem mexer na renderização.
+- Nos dois estilos: BoxFit.contain, mesma área fixa nos estados. O card (altura 220) não pode mudar de altura entre estados.
+- Pixel art (padrão):
+  - Renderização: FilterQuality.none e isAntiAlias false.
+  - Animação do estado Crítico dos temas com sprite próprio: movimento SOMENTE em pixels inteiros (1 a 2 px), sem escala nem rotação no sprite, para não borrar o pixel art.
+  - Com "reduzir movimento" ativado, X e Y ficam em 0.
+  - Não altere a animação dos temas que já estão no ar sem pedido explícito.
+- Arte pintada (temas marcados como painted em character_sprites.dart; hoje só o Arcano):
+  - Renderização: FilterQuality.medium e isAntiAlias true.
+  - Crítico com respiração leve: até 2 px e até 1,5% de escala vertical, ancorada nos pés (alinhamento inferior), ciclo contínuo de ~2,4 s, sem rotação.
+  - Com "reduzir movimento" ativado, sem animação (escala 1, deslocamento 0).
+- Imagens próprias (customSprite) seguem o comportamento delas, independente do estilo do tema.
 
 ### Imagens (sprites)
 - Você não gera nem altera imagens. As artes são criadas e aprovadas pelo dono do projeto e já chegam em assets/character2d/ com nomes exclusivos por tema (por exemplo, vampiric_normal.png, vampiric_agony.png, vampiric_critical.png, vampiric_incapacitated.png). Não sobrescreva sprites existentes.
-- Padrão das artes: mesmo canvas nos 4 estados do tema, alfa real (só 0 e 255), nenhum pixel tocando a borda, mesma linha de base e mesma escala.
+- Nos dois estilos: mesmo canvas nos 4 estados do tema, nenhum pixel tocando a borda, mesma linha de base e mesma escala.
+- Pixel art (padrão): alfa real (só 0 e 255).
+- Arte pintada: bordas semitransparentes permitidas.
 
 ### Deploy
 - O deploy é automático a partir da main (workflow "Build and Deploy RPG Sheet to Cloudflare Test"): pub get, analyze, testes, build e deploy. O CI usa `--no-fatal-infos --no-fatal-warnings`; os avisos antigos do analyze existem na main e não são regressão.

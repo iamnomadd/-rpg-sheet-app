@@ -123,7 +123,9 @@ void main() {
     testWidgets('sem InteractiveViewer, rola na vertical até o último nó', (tester) async {
       await pumpTree(tester, plainChain(12));
       expect(find.byType(InteractiveViewer), findsNothing);
-      expect(find.textContaining('role para ver toda a árvore'), findsOneWidget);
+      // 2.1.0: o contador ficou só "N de M desbloqueada(s)" (pedido).
+      expect(find.text('0 de 12 desbloqueada(s)'), findsOneWidget);
+      expect(find.textContaining('role para ver toda a árvore'), findsNothing);
       final scroll = find.descendant(of: find.byKey(const ValueKey('skill-tree-scroll')), matching: find.byType(Scrollable)).first;
       expect(tester.widget<Scrollable>(scroll).axisDirection, AxisDirection.down);
       expect(find.text('Nó 11').hitTestable(), findsNothing);
