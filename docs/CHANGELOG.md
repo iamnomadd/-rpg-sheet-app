@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.6
+
+- Árvore com ícones em silhueta e tiers organizados
+- Árvore em colunas no computador
+- Em Cena mais enxuto
+
 ## 2.0.5
 
 - Novo visual da árvore de habilidades

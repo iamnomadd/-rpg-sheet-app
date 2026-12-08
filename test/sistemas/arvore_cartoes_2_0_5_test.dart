@@ -70,6 +70,9 @@ Finder _dots(String id, {bool? on}) => find.byWidgetPredicate((w) {
     });
 
 void main() {
+  // 2.0.6: o selo romano e o medalhão saíram do cartão (o tier virou
+  // cabeçalho); os testes deles foram removidos (autorizado). O cartão novo
+  // está em arvore_tiers_2_0_6_test.dart.
   test('algarismos romanos do selo', () {
     expect([for (var i = 1; i <= 10; i++) skillTreeRoman(i)], ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']);
     expect(skillTreeRoman(14), 'XIV');
@@ -77,62 +80,6 @@ void main() {
     expect(skillTreeRoman(0), '');
     expect(skillNodeSealText({'id': 'a', 'level': 4}), 'IV');
     expect(skillNodeSealText({'id': 'a'}), isNull);
-  });
-
-  testWidgets('desbloqueada sem cadeado; disponível com o botão; bloqueada com cadeado e selo', (tester) async {
-    await _pump(tester, [_node('a', level: 1, rank: 1), _node('b', parent: 'a', level: 2), _node('c', parent: 'b', level: 3)]);
-    // Desbloqueada: sem cadeado (nem ícone de cadeado), selo I.
-    expect(_key('skill-node-lock-a'), findsNothing);
-    expect(find.descendant(of: _key('skill-node-seal-a'), matching: find.text('I')), findsOneWidget);
-    expect(find.byIcon(Icons.lock_outline), findsOneWidget, reason: 'só o do nó bloqueado');
-    expect(find.byIcon(Icons.lock_open_rounded), findsNothing);
-    expect(find.byTooltip('Bloquear'), findsOneWidget);
-    // Disponível: botão de desbloquear, sem cadeado.
-    expect(_key('skill-node-lock-b'), findsNothing);
-    expect(find.byTooltip('Desbloquear'), findsOneWidget);
-    expect(find.descendant(of: _key('skill-node-seal-b'), matching: find.text('II')), findsOneWidget);
-    // Bloqueada (pré-requisito): cadeado ao lado do selo III.
-    expect(_key('skill-node-lock-c'), findsOneWidget);
-    expect(find.descendant(of: _key('skill-node-seal-c'), matching: find.text('III')), findsOneWidget);
-    final lock = tester.getRect(_key('skill-node-lock-c'));
-    final seal = tester.getRect(_key('skill-node-seal-c'));
-    expect(lock.right, lessThanOrEqualTo(seal.left));
-    expect((lock.center.dy - seal.center.dy).abs(), lessThan(4));
-    // O estado não aparece mais como texto no cartão.
-    expect(find.textContaining('Desbloqueada'), findsNothing);
-    expect(find.textContaining('Disponível'), findsNothing);
-    expect(find.textContaining('Bloqueada'), findsNothing);
-    // ... mas o anúncio diz nome, nível e estado.
-    expect(find.bySemanticsLabel(RegExp(r'^Nó a, nível 1, Desbloqueada')), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp(r'^Nó c, nível 3, Bloqueada')), findsOneWidget);
-    await _finish(tester);
-  });
-
-  testWidgets('fechada pela escolha: cadeado e selo; texto legível (sem opacidade no cartão)', (tester) async {
-    await _pump(tester, exclusive: true, [_node('a', level: 1, rank: 1, group: 'g'), _node('b', level: 1, group: 'g')]);
-    expect(_key('skill-node-lock-b'), findsOneWidget);
-    expect(_key('skill-node-seal-b'), findsOneWidget);
-    expect(find.byTooltip('Fechada pela escolha'), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp(r'^Nó b, nível 1, Fechada')), findsOneWidget);
-    // O nome não fica atrás de uma opacidade (contraste do texto).
-    final opacities = tester.widgetList<Opacity>(find.ancestor(of: find.text('Nó b'), matching: find.byType(Opacity)));
-    expect(opacities.every((o) => o.opacity == 1), isTrue);
-    // Cartão fechado com fundo mais escuro que o desbloqueado.
-    Color background(String name) => tester.widget<Material>(find.ancestor(of: find.text(name), matching: find.byType(Material)).first).color!;
-    expect(background('Nó b').computeLuminance(), lessThan(background('Nó a').computeLuminance()));
-    await _finish(tester);
-  });
-
-  testWidgets('selo romano conforme o nível do nó', (tester) async {
-    await _pump(tester, [
-      _node('a', level: 1, rank: 1),
-      _node('b', parent: 'a', level: 4),
-      _node('c', parent: 'b', level: 9),
-    ]);
-    expect(find.descendant(of: _key('skill-node-seal-a'), matching: find.text('I')), findsOneWidget);
-    expect(find.descendant(of: _key('skill-node-seal-b'), matching: find.text('IV')), findsOneWidget);
-    expect(find.descendant(of: _key('skill-node-seal-c'), matching: find.text('IX')), findsOneWidget);
-    await _finish(tester);
   });
 
   testWidgets('marcadores só nos nós com níveis: máximo = total, preenchidos = nível atual', (tester) async {
@@ -148,16 +95,6 @@ void main() {
     await _pump(tester, [_node('a', level: 1, rank: 1), _node('b', parent: 'a', level: 2)]);
     expect(_dots('a'), findsNothing);
     expect(_dots('b'), findsNothing);
-    await _finish(tester);
-  });
-
-  testWidgets('medalhão do ícone (~38 px, redondo) no cartão normal', (tester) async {
-    await _pump(tester, [_node('a', level: 1, rank: 1)]);
-    final medallion = tester.getSize(_key('skill-node-medallion-a'));
-    expect(medallion.width, 38);
-    expect(medallion.height, 38);
-    final box = tester.widget<Container>(_key('skill-node-medallion-a'));
-    expect((box.decoration! as BoxDecoration).shape, BoxShape.circle);
     await _finish(tester);
   });
 

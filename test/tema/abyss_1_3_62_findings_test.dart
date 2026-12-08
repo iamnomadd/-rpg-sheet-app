@@ -42,7 +42,7 @@ void main() {
     setUp(() {
       SharedPreferences.setMockInitialValues({'auto_sync': false});
       state = AppState();
-      state.characters.add(Character(id: 'p1', name: 'Ana', systemId: 'sys', skillTree: [_node('a', level: 1), _node('b'), _node('c'), _node('d', parent: 'a')]));
+      state.characters.add(Character(id: 'p1', name: 'Ana', systemId: 'sys', skillTree: [_node('a', level: 1), _node('b', level: 1), _node('c', level: 1), _node('d', parent: 'a')]));
     });
 
     testWidgets('redesenho sem mudança não recalcula; nós, largura e escala do texto recalculam', (tester) async {
@@ -61,6 +61,8 @@ void main() {
       expect(skillTreeTextGrowthComputations, first, reason: 'nada mudou nos cartões, na largura nem no texto');
 
       // Largura do cartão (cartões compactos nas duas larguras).
+      // 2.0.6: com o agrupamento por tier, b e c entram no tier I com a (3
+      // lado a lado) para a largura do cartão continuar mudando.
       final tree = state.characters.single.skillTree;
       expect(computeSkillTreeLayout(tree, 411).nodeWidth, isNot(computeSkillTreeLayout(tree, 360).nodeWidth));
       tester.view.physicalSize = const Size(411, 800);
@@ -71,7 +73,7 @@ void main() {
 
       // Nome, nível ou estado de um nó.
       final character = state.characters.single;
-      await state.updateCharacter(Character.fromJson(character.toJson()..['skillTree'] = [_node('a', level: 2, unlocked: true), _node('b'), _node('c'), _node('d', parent: 'a')]));
+      await state.updateCharacter(Character.fromJson(character.toJson()..['skillTree'] = [_node('a', level: 2, unlocked: true), _node('b', level: 1), _node('c', level: 1), _node('d', parent: 'a')]));
       await tester.pump();
       await tester.pump();
       final afterNodes = skillTreeTextGrowthComputations;

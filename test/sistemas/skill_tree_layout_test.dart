@@ -165,7 +165,8 @@ void main() {
     testWidgets('cartão compacto (4 colunas) sem cadeado; largo (1 coluna) com cadeado', (tester) async {
       await pumpTree(tester, [node('a'), node('b'), node('c'), node('d')]);
       expect(find.text('Nó a'), findsOneWidget);
-      expect(find.byTooltip('Desbloquear'), findsNothing);
+      // 2.0.6: o cartão compacto também tem o "+ Disponível" (desbloqueia).
+      expect(find.byTooltip('Desbloquear'), findsNWidgets(4));
       expect(find.bySemanticsLabel(RegExp('Nó a, Disponível')), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
 

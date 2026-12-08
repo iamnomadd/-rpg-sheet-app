@@ -1,5 +1,7 @@
 // 1.3.63: Em Cena — cards de fixados (A), Personalizar (B), pílulas do Sessão
 // (C) e consumíveis zerados no fim do grupo (D).
+// 2.0.6: o card Sessão saiu do Em Cena; os testes das pílulas (C) foram
+// removidos e os de B não contam mais com ele.
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,10 +13,7 @@ import 'package:rpg_sheet_app/screens/character/character_screen.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const _todayCards = ['sessionOverview', 'combatCharacter', 'health', 'energy', 'conditions', 'quickActions', 'attributes', 'abilities', 'inventory'];
-
-/// Sessão em cima; Condições e Ações bem abaixo.
-const _sessionFirst = ['sessionOverview', 'combatCharacter', 'attributes', 'health', 'energy', 'abilities', 'inventory', 'conditions', 'quickActions'];
+const _todayCards = ['combatCharacter', 'health', 'energy', 'conditions', 'quickActions', 'attributes', 'abilities', 'inventory'];
 
 Character _character({bool pinned = false}) => Character(
       id: 'p1',
@@ -121,7 +120,8 @@ void main() {
       await _pump(tester);
       await _openCustomize(tester);
       expect(find.text('Arraste os cards e escolha quais aparecem.'), findsOneWidget);
-      for (final label in ['Sessão', 'Personagem 2D', 'Vida', 'Energia', 'Condições', 'Ações', 'Atributos', 'Habilidades fixadas', 'Itens fixados', 'Árvore de Habilidades']) {
+      expect(find.widgetWithText(SwitchListTile, 'Sessão'), findsNothing);
+      for (final label in ['Personagem 2D', 'Vida', 'Energia', 'Condições', 'Ações', 'Atributos', 'Habilidades fixadas', 'Itens fixados', 'Árvore de Habilidades']) {
         expect(await _tile(tester, label), findsOneWidget, reason: label);
       }
       expect(tester.widget<SwitchListTile>(await _tile(tester, 'Árvore de Habilidades')).value, isFalse);
@@ -137,14 +137,18 @@ void main() {
       await tester.pump();
       await tester.tap(await _tile(tester, 'Árvore de Habilidades'));
       await tester.pump();
-      // Volta ao topo e arrasta "Sessão" (o primeiro) para baixo de "Personagem 2D".
-      final sessionTile = await _tile(tester, 'Sessão', up: true);
+      // Volta ao topo e arrasta "Personagem 2D" (o primeiro) para baixo de "Vida".
+      final firstTile = await _tile(tester, 'Personagem 2D', up: true);
       await tester.pump();
-      final first = tester.getCenter(sessionTile);
-      final second = tester.getCenter(await _tile(tester, 'Personagem 2D', up: true));
+      final first = tester.getCenter(firstTile);
+      final second = tester.getRect(await _tile(tester, 'Vida', up: true));
       final gesture = await tester.startGesture(first, kind: PointerDeviceKind.touch);
       await tester.pump(kLongPressTimeout + const Duration(milliseconds: 100));
-      await gesture.moveBy(Offset(0, (second.dy - first.dy) + 20));
+      // Desce aos poucos até o centro passar do meio de "Vida", sem chegar em "Energia".
+      for (var y = 0.0; y < second.bottom - 8 - first.dy; y += 8) {
+        await gesture.moveBy(const Offset(0, 8));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
       await tester.pump(const Duration(milliseconds: 200));
       await gesture.up();
       await _settle(tester);
@@ -152,7 +156,7 @@ void main() {
       await _settle(tester);
 
       final c = state.characters.single;
-      expect(c.generalOrder.take(2).toList(), ['combatCharacter', 'sessionOverview']);
+      expect(c.generalOrder.take(2).toList(), ['health', 'combatCharacter']);
       expect(c.hiddenGeneralCards, contains('attributes'));
       expect(c.hiddenGeneralCards, isNot(contains('skillTree')));
       final saved = Character.fromJson(c.toJson());
@@ -162,7 +166,7 @@ void main() {
       expect(_card('attributes'), findsNothing);
       expect(_card('skillTree'), findsOneWidget);
       expect(find.byKey(const ValueKey('general-skill-tree')), findsOneWidget);
-      expect(tester.getTopLeft(_card('combatCharacter')).dy, lessThan(tester.getTopLeft(_card('sessionOverview')).dy));
+      expect(tester.getTopLeft(_card('health')).dy, lessThan(tester.getTopLeft(_card('combatCharacter')).dy));
       await _finish(tester);
     });
 
@@ -180,43 +184,6 @@ void main() {
       expect(Character.fromJson(json).hiddenGeneralCards, ['attributes']);
       expect(Character.fromJson(json..remove('hiddenGeneralCards')).hiddenGeneralCards, ['skillTree']);
       expect(Character(id: 'x', name: 'X', systemId: 's').hiddenGeneralCards, ['skillTree']);
-    });
-  });
-
-  group('C: pílulas do Sessão', () {
-    for (final (pill, header) in [('1 arma', 'Armas'), ('1 magia', 'Magias'), ('3 consumív', 'Consumíveis'), ('1 negativo', 'Condições ativas')]) {
-      testWidgets('"$pill" rola até "$header"', (tester) async {
-        // Ordem com o card Sessão em cima e Condições/Ações bem abaixo.
-        final c = _character()..generalOrder = [..._sessionFirst];
-        await _pump(tester, character: c, height: 700);
-        expect(find.text(header).hitTestable(), findsNothing, reason: 'fora da tela antes do toque');
-        await tester.tap(find.textContaining(pill));
-        await _settle(tester);
-        expect(find.text(header).hitTestable(), findsOneWidget);
-        await _finish(tester);
-      });
-    }
-
-    testWidgets('grupo oculto nas Ações: só mostra a mensagem', (tester) async {
-      final c = _character()
-        ..generalOrder = [..._sessionFirst]
-        ..hiddenActionGroups = ['weapons'];
-      await _pump(tester, character: c, height: 700);
-      await tester.tap(find.text('1 arma'));
-      await tester.pump();
-      expect(find.text('Esse grupo está oculto. Ative em Personalizar.'), findsOneWidget);
-      await _finish(tester);
-    });
-
-    testWidgets('card Ações escondido no Em Cena: mesma mensagem', (tester) async {
-      final c = _character()
-        ..generalOrder = [..._sessionFirst]
-        ..hiddenGeneralCards = ['skillTree', 'quickActions'];
-      await _pump(tester, character: c, height: 700);
-      await tester.tap(find.text('1 magia'));
-      await tester.pump();
-      expect(find.text('Esse grupo está oculto. Ative em Personalizar.'), findsOneWidget);
-      await _finish(tester);
     });
   });
 

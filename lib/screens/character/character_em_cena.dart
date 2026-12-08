@@ -1,11 +1,12 @@
 part of 'character_screen.dart';
 
 /// Cards do Em Cena, na ordem padrão ('skillTree' entra no fim).
-const _generalCardIds = ['sessionOverview', 'combatCharacter', 'health', 'energy', 'conditions', 'quickActions', 'attributes', 'abilities', 'inventory', 'skillTree'];
+/// 2.0.6: sem o card "Sessão" ('sessionOverview'); numa ordem salva antiga o
+/// id é ignorado por [_normalizedGeneralOrder].
+const _generalCardIds = ['combatCharacter', 'health', 'energy', 'conditions', 'quickActions', 'attributes', 'abilities', 'inventory', 'skillTree'];
 
 /// Nomes dos cards no Personalizar do Em Cena.
 const _generalCardLabels = {
-  'sessionOverview': 'Sessão',
   'combatCharacter': 'Personagem 2D',
   'health': 'Vida',
   'energy': 'Energia',
@@ -27,22 +28,6 @@ List<String> _normalizedGeneralOrder(Character c) {
     if (!order.contains(id)) order.add(id);
   }
   return order;
-}
-
-/// Âncoras (GlobalKey) dos cards do Em Cena e dos cabeçalhos dentro deles.
-class _EmCenaAnchors {
-  /// Altura da barra de abas fixada da ficha: o conteúdo do Em Cena rola por
-  /// baixo dela, então o alvo para logo abaixo.
-  double pinnedHeight = 0;
-
-  final _cards = <String, GlobalKey>{};
-  final _sections = <String, GlobalKey>{};
-
-  GlobalKey card(String id) => _cards.putIfAbsent(id, () => GlobalKey(debugLabel: 'em-cena-card-$id'));
-
-  /// Cabeçalho de um grupo das Ações ('weapons', 'spells', 'consumables',
-  /// 'abilities') ou o título "Condições ativas" ('conditions').
-  GlobalKey section(String id) => _sections.putIfAbsent(id, () => GlobalKey(debugLabel: 'em-cena-section-$id'));
 }
 
 /// Folha "Personalizar": lista arrastável com um SwitchListTile por item e o
@@ -116,7 +101,6 @@ Future<Map<String, dynamic>?> _showCustomizeSheet(
 class _GeneralTab extends StatelessWidget {
   final Character character;
   final RpgSystem system;
-  final _EmCenaAnchors anchors;
   final Future<void> Function(Character, List<String> order, List<String> hidden) onSaveLayout;
   final Future<void> Function(Character, String, int) onChangeResource;
   final Future<void> Function(Character, String) onEditResource;
@@ -125,7 +109,6 @@ class _GeneralTab extends StatelessWidget {
   const _GeneralTab({
     required this.character,
     required this.system,
-    required this.anchors,
     required this.onSaveLayout,
     required this.onChangeResource,
     required this.onEditResource,
@@ -253,103 +236,9 @@ class _GeneralTab extends StatelessWidget {
   }
 
 
-  Widget _sessionPill(BuildContext context, IconData icon, String label, {bool warning = false, bool positive = false, VoidCallback? onTap}) {
-    final scheme = Theme.of(context).colorScheme;
-    final color = warning ? scheme.error : positive ? scheme.tertiary : scheme.primary;
-    final pill = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withOpacity(.08),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: color.withOpacity(.18)),
-      ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, size: 15, color: color),
-        const SizedBox(width: 5),
-        // 1.3.98: sem espaço, o rótulo quebra em vez de estourar a pílula.
-        Flexible(child: Text(label, style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600))),
-      ]),
-    );
-    if (onTap == null) return pill;
-    // Tocável: mesmo formato da pílula; parada, o visual não muda.
-    return Material(
-      type: MaterialType.transparency,
-      child: InkWell(borderRadius: BorderRadius.circular(10), onTap: onTap, child: pill),
-    );
-  }
-
-  /// Pílula do Sessão → rola o Em Cena até o cabeçalho do grupo (dentro do
-  /// card Ações) ou até "Condições ativas" (card Condições).
-  void _goToSection(BuildContext context, String section) {
-    final isCondition = section == 'conditions';
-    final cardId = isCondition ? 'conditions' : 'quickActions';
-    final hiddenCard = character.hiddenGeneralCards.contains(cardId);
-    final hiddenGroup = !isCondition && character.hiddenActionGroups.contains(section);
-    if (hiddenCard || hiddenGroup) {
-      showGrimorioNotice(context, 'Esse grupo está oculto. Ative em Personalizar.');
-      return;
-    }
-    final state = context.read<AppState>();
-    final reduceMotion = state.reduceAnimations || MediaQuery.maybeOf(context)?.disableAnimations == true;
-    _scrollTo(section, cardId, reduceMotion);
-  }
-
-  /// Rola até o cabeçalho (ou, sem itens no grupo, até o card), deixando-o
-  /// no topo da área rolável. No NestedScrollView a primeira rolagem pode só
-  /// recolher o cabeçalho da ficha, então repete até o alvo assentar (no
-  /// máximo 3 vezes).
-  Future<void> _scrollTo(String section, String cardId, bool reduceMotion) async {
-    for (var i = 0; i < 3; i++) {
-      final target = anchors.section(section).currentContext ?? anchors.card(cardId).currentContext;
-      if (target == null || !target.mounted) return;
-      final scrollable = Scrollable.maybeOf(target);
-      final box = target.findRenderObject();
-      final viewport = scrollable?.context.findRenderObject();
-      if (scrollable == null || box is! RenderBox || viewport is! RenderBox) return;
-      final position = scrollable.position;
-      final top = box.localToGlobal(Offset.zero, ancestor: viewport).dy;
-      final to = (position.pixels + top - anchors.pinnedHeight - 8).clamp(position.minScrollExtent, position.maxScrollExtent).toDouble();
-      if ((to - position.pixels).abs() < 1) return;
-      if (reduceMotion) {
-        position.jumpTo(to);
-      } else {
-        await position.animateTo(to, duration: const Duration(milliseconds: 320), curve: Curves.easeInOutCubic);
-      }
-      await WidgetsBinding.instance.endOfFrame;
-    }
-  }
-
   Widget _summaryCard(BuildContext context, String id) {
     final themeId = context.watch<AppState>().themeId;
     switch (id) {
-      case 'sessionOverview':
-        final weapons = character.inventory.where((n) => character.inventoryDetails[n]?['category'] == 'Arma').length;
-        final consumables = character.inventory.where((n) => character.inventoryDetails[n]?['category'] == 'Consumível').length;
-        final spells = character.abilities.where((n) => character.abilityDetails[n]?['category'] == 'Magia').length;
-        final negative = character.conditions.where((n) => conditionPresetFor(n)?.positive != true).length;
-        final positive = character.conditions.where((n) => conditionPresetFor(n)?.positive == true).length;
-        return Card(
-          key: const ValueKey('general-session-overview'),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              LayoutBuilder(builder: (context, constraints) => Row(children: [
-                ThemedSectionIcon(themeId, 'session', fallbackIcon: Icons.bolt_outlined, color: Theme.of(context).colorScheme.primary),
-                const SizedBox(width: 8),
-                const Expanded(child: Text('Sessão', style: TextStyle(fontWeight: FontWeight.w800))),
-                _fittedTrailing(constraints, Text('Nível ${character.level}', style: Theme.of(context).textTheme.labelLarge), reserved: 40 + 8 + 40),
-              ])),
-              const SizedBox(height: 10),
-              Wrap(spacing: 7, runSpacing: 7, children: [
-                _sessionPill(context, Icons.gps_fixed, '$weapons arma${weapons == 1 ? '' : 's'}', onTap: () => _goToSection(context, 'weapons')),
-                _sessionPill(context, Icons.auto_awesome_outlined, '$spells magia${spells == 1 ? '' : 's'}', onTap: () => _goToSection(context, 'spells')),
-                _sessionPill(context, Icons.local_drink_outlined, consumables == 1 ? '1 consumível' : '$consumables consumíveis', onTap: () => _goToSection(context, 'consumables')),
-                if (positive > 0) _sessionPill(context, Icons.add_circle_outline, '$positive positivo${positive == 1 ? '' : 's'}', positive: true, onTap: () => _goToSection(context, 'conditions')),
-                if (negative > 0) _sessionPill(context, Icons.warning_amber_rounded, '$negative negativo${negative == 1 ? '' : 's'}', warning: true, onTap: () => _goToSection(context, 'conditions')),
-              ]),
-            ]),
-          ),
-        );
       case 'combatCharacter':
         return _ActionsTab(
           character: character,
@@ -373,7 +262,6 @@ class _GeneralTab extends StatelessWidget {
               showResources: false,
               showConditions: true,
               showQuickActions: false,
-              anchors: anchors,
             ),
           ),
         );
@@ -386,7 +274,6 @@ class _GeneralTab extends StatelessWidget {
           showResources: false,
           showConditions: false,
           showQuickActions: true,
-          anchors: anchors,
         );
       case 'attributes':
         return Card(
@@ -535,7 +422,7 @@ class _GeneralTab extends StatelessWidget {
           Padding(
             key: ValueKey('general-item-$id'),
             padding: const EdgeInsets.only(bottom: 10),
-            child: KeyedSubtree(key: anchors.card(id), child: _summaryCard(context, id)),
+            child: _summaryCard(context, id),
           ),
       ]),
     );

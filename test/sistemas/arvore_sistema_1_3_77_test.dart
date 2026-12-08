@@ -324,7 +324,10 @@ void main() {
       expect(nodeRank(c.skillTree.single), 1);
       expect(c.abilities, ['Nó b']);
       expect(c.abilityDetails['Nó b']!['fromTree'], 'b');
-      await tester.tap(find.byTooltip('Bloquear'));
+      // 2.0.6: o cartão não tem mais o botão de bloquear; bloquear fica no painel.
+      await tester.tap(find.text('Nó b').first);
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('node-primary-action')));
       await settle(tester);
       expect(find.text('Remover a habilidade?'), findsOneWidget);
       await tester.tap(find.widgetWithText(FilledButton, 'Remover'));

@@ -156,7 +156,8 @@ void main() {
       expect(find.byKey(const ValueKey('node-rank-track')), findsNothing);
       expect(find.byKey(const ValueKey('node-now')), findsNothing);
       expect(find.byKey(const ValueKey('node-next')), findsNothing);
-      expect(find.text('Um golpe.'), findsOneWidget);
+      // 2.0.6: a descrição também aparece no cartão; aqui, só no painel.
+      expect(find.descendant(of: find.byKey(const ValueKey('node-details')), matching: find.text('Um golpe.')), findsOneWidget);
       await _finish(tester);
     });
   });

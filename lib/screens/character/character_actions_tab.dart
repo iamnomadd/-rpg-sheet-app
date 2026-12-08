@@ -9,9 +9,6 @@ class _ActionsTab extends StatefulWidget {
   final bool showConditions;
   final bool showQuickActions;
 
-  /// Âncoras do Em Cena para os cabeçalhos (pílulas do card Sessão).
-  final _EmCenaAnchors? anchors;
-
   const _ActionsTab({
     required this.character,
     required this.system,
@@ -20,7 +17,6 @@ class _ActionsTab extends StatefulWidget {
     this.showResources = true,
     this.showConditions = true,
     this.showQuickActions = true,
-    this.anchors,
   });
 
   @override State<_ActionsTab> createState() => _ActionsTabState();
@@ -222,7 +218,6 @@ class _ActionsTabState extends State<_ActionsTab> with SingleTickerProviderState
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
-        key: widget.anchors?.section(id),
         padding: EdgeInsets.fromLTRB(2, compact ? 5 : 10, 2, 6),
         child: Row(children: [
           Icon(groupIcon, size: 18),
@@ -253,7 +248,7 @@ class _ActionsTabState extends State<_ActionsTab> with SingleTickerProviderState
             sub.add('Munição $ammo/$max');
             enabled = ammo > 0;
             blockedTitle = 'Sem munição';
-            blockedDetail = 'Recarregue a $name.';
+            blockedDetail = 'Recarregue: $name.';
           }
           final linked = usesAmmo ? d['ammoItem']?.toString() ?? '' : '';
           if (linked.isNotEmpty) sub.add('Reserva ${c.inventoryDetails[linked]?['quantity'] ?? 0}');
@@ -389,7 +384,7 @@ class _ActionsTabState extends State<_ActionsTab> with SingleTickerProviderState
     }
     if (widget.showConditions) {
       if (content.isNotEmpty) content.add(SizedBox(height: compact ? 10 : 14));
-      final conditionsTitle = Text('Condições ativas', key: widget.anchors?.section('conditions'), style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700));
+      final conditionsTitle = Text('Condições ativas', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700));
       final conditionsButton = TextButton.icon(onPressed: _selectConditions, icon: const Icon(Icons.flag_outlined, size: 18), label: const Text('Alterar'));
       // Com texto grande, o botão desce de linha em vez de passar da moldura.
       content.add(Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, children: [conditionsTitle, conditionsButton]));

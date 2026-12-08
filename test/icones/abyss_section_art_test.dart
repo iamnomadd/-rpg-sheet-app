@@ -85,12 +85,12 @@ void main() {
   });
 
   group('no Abissal', () {
-    testWidgets('títulos e card Sessão com a arte SEM moldura; abas de cima com a de tabs/', (tester) async {
+    // 2.0.6: o card Sessão saiu do Em Cena; só a parte dele foi tirada.
+    testWidgets('títulos com a arte SEM moldura; abas de cima com a de tabs/', (tester) async {
       await _pump(tester, 'abyss');
-      expect(_asset(_artBeside(tester, 'Sessão')!), abyssSectionArt('session'));
       expect(_asset(_artBeside(tester, 'Atributos')!), abyssSectionArt('attributes'));
       final sections = _images(tester, abyssSectionArtFolder).map(_asset).toSet();
-      expect(sections, containsAll([abyssSectionArt('session'), abyssSectionArt('attributes'), abyssSectionArt('inventory'), abyssSectionArt('abilities')]));
+      expect(sections, containsAll([abyssSectionArt('attributes'), abyssSectionArt('inventory'), abyssSectionArt('abilities')]));
       // As abas de cima continuam com a arte com moldura.
       for (final role in ['general', 'attributesResources', 'abilities', 'skills', 'inventory', 'skillTree', 'sections']) {
         final art = find.descendant(of: find.byKey(ValueKey('abyss-tab-art-$role')), matching: find.byType(Image));

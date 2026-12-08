@@ -1,6 +1,8 @@
 // 1.3.64: Inventário, Habilidades e Perícias da ficha — nomes repetidos (A),
 // vínculo da munição (B), salvar sem nome (C), ordem dos campos (D), dica da
 // ★ (E), lixeira (F), perícias em blocos (G) e plural dos consumíveis (H1).
+// 2.0.6: o card Sessão (com a pílula de consumíveis) saiu do Em Cena; os
+// testes H1 foram removidos.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -351,17 +353,4 @@ void main() {
     });
   });
 
-  group('H1: plural da pílula de consumíveis', () {
-    for (final (count, label) in [(1, '1 consumível'), (3, '3 consumíveis')]) {
-      testWidgets(label, (tester) async {
-        await _pump(tester, _char(
-          inventory: [for (var i = 0; i < count; i++) 'Poção $i'],
-          inventoryDetails: {for (var i = 0; i < count; i++) 'Poção $i': {'category': 'Consumível'}},
-        ));
-        expect(find.text(label), findsOneWidget);
-        expect(find.textContaining('consumívelis'), findsNothing);
-        await _finish(tester);
-      });
-    }
-  });
 }

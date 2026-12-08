@@ -267,11 +267,10 @@ void main() {
       final c = _withClassTree('Guardião');
       await _pump(tester, c, const SkillTreeScreen(characterId: 'p1'));
       expect(nodeLowerBlock(c, _node(c, 'Investida')), 'Faz parte da especialidade');
-      final cardButton = find.byTooltip('Faz parte da especialidade');
-      expect(cardButton, findsNWidgets(2));
-      for (final e in find.ancestor(of: cardButton, matching: find.byType(IconButton)).evaluate()) {
-        expect((e.widget as IconButton).onPressed, isNull);
-      }
+      // 2.0.6: o cartão não tem mais botão de bloquear (nem "+ Disponível" no
+      // desbloqueado); o bloqueio fica no painel, desabilitado.
+      expect(find.byTooltip('Bloquear'), findsNothing);
+      expect(find.byKey(ValueKey('skill-node-available-${nodeId(_node(c, 'Investida'))}')), findsNothing);
       await tester.tap(find.text('Investida').first);
       await _settle(tester);
       expect(tester.widget<FilledButton>(find.byKey(const ValueKey('node-primary-action'))).onPressed, isNull);
