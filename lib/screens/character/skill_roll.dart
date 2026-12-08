@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../models/character.dart';
 import '../../models/rpg_system.dart';
 import '../../services/app_state.dart';
+import '../../widgets/grimorio_notice.dart';
 
 /// Atributo vinculado à perícia, se ele ainda existir no sistema; senão null.
 String? resolveSkillRoll(RpgSystem system, Character character, String skillName) {
@@ -61,7 +62,7 @@ Future<SkillRollChoice?> showSkillRollSheet(
 
 /// Rola d20 + valor do atributo (o valor entra direto como modificador, como em
 /// "Rolar com ficha"), grava no histórico com o nome da perícia e mostra o
-/// resultado numa SnackBar.
+/// resultado numa notificação do Grimório (2.0.5; antes, SnackBar).
 Map<String, dynamic> rollSkill(
   BuildContext context, {
   required Character character,
@@ -78,9 +79,7 @@ Map<String, dynamic> rollSkill(
     mode: mode,
     total: entry['result'] as int,
   );
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text('$skillName: $detail')));
+  showGrimorioNotice(context, '$skillName: $detail');
   return entry;
 }
 

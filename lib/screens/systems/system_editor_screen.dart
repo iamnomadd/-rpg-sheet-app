@@ -11,6 +11,7 @@ import '../../widgets/attribute_dice.dart';
 import '../../widgets/card_spacing.dart';
 import '../../widgets/dispose_on_removed.dart';
 import '../../app/wide_layout.dart';
+import '../../widgets/grimorio_notice.dart';
 
 part 'system_editor_lists.dart';
 part 'system_editor_presets.dart';
@@ -133,9 +134,7 @@ class _SystemEditorScreenState extends _SystemEditorStateBase with _SystemEditor
         );
     _savedSnapshot = _snapshot();
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Sistema salvo. Fichas vinculadas foram atualizadas.')),
-      );
+      showGrimorioNotice(context, 'Sistema salvo. Fichas vinculadas foram atualizadas.', kind: GrimorioNoticeKind.success);
       Navigator.pop(context);
     }
   }

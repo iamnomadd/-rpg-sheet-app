@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../services/cloud_service.dart';
 import '../../utils/error_message.dart';
 import '../../app/wide_layout.dart';
+import '../../widgets/grimorio_notice.dart';
 
 class InviteManagerScreen extends StatefulWidget {
   const InviteManagerScreen({super.key});
@@ -55,12 +56,12 @@ class _InviteManagerScreenState extends State<InviteManagerScreen> {
       final code=await CloudService.createInviteAdmin(_session!,label:label.text,maxUses:uses,expiresAt:exp);
       if(!mounted)return;
       await Clipboard.setData(ClipboardData(text:code));
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Convite $code criado e copiado.')));
+      showGrimorioNotice(context, 'Convite $code criado e copiado.', kind: GrimorioNoticeKind.success);
       await _load();
     }catch(e){
       debugPrint('Criar convite falhou: $e');
       final appMessage=appErrorMessage(e);
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(appMessage==null?genericErrorMessage:'Erro: $appMessage')));
+      if(mounted)showGrimorioNotice(context, appMessage==null?genericErrorMessage:'Erro: $appMessage', kind: GrimorioNoticeKind.error);
     }
   }
 
@@ -87,7 +88,7 @@ class _InviteManagerScreenState extends State<InviteManagerScreen> {
           leading:Icon(active?Icons.confirmation_number_outlined:Icons.block_outlined),
           title:Text(x['code']?.toString()??''),
           subtitle:Text('${(x['label']??'').toString().isEmpty?'Sem identificação':x['label']} • $used/$max uso(s) • ${active?'Ativo':revoked?'Revogado':expired?'Expirado':'Esgotado'}'),
-          onTap:()=>Clipboard.setData(ClipboardData(text:x['code']?.toString()??'')).then((_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Código copiado.')));}),
+          onTap:()=>Clipboard.setData(ClipboardData(text:x['code']?.toString()??'')).then((_){if(mounted)showGrimorioNotice(context, 'Código copiado.', kind: GrimorioNoticeKind.success);}),
           trailing:active?IconButton(tooltip:'Revogar',onPressed:()=>_revoke(x),icon:const Icon(Icons.block)):null,
         ));
       })),

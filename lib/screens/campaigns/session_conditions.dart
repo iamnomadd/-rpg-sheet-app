@@ -43,8 +43,7 @@ extension _SessionConditions on SessionToolsScreen {
       await state.updateCampaign(campaign);
     } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Não foi possível salvar.')));
+        showGrimorioNotice(context, 'Não foi possível salvar.', kind: GrimorioNoticeKind.error);
       }
       return;
     }
@@ -127,10 +126,7 @@ extension _SessionConditions on SessionToolsScreen {
       return true;
     } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text(
-              'Não foi possível enviar a condição para a ficha do jogador. Verifique a conexão e tente de novo.'),
-        ));
+        showGrimorioNotice(context, 'Não foi possível enviar a condição para a ficha do jogador. Verifique a conexão e tente de novo.', kind: GrimorioNoticeKind.error);
       }
       return false;
     }

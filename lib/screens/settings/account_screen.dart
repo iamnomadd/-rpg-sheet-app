@@ -6,6 +6,7 @@ import '../../services/app_state.dart';
 import '../../services/cloud_service.dart';
 import 'sync_screen.dart';
 import '../../app/wide_layout.dart';
+import '../../widgets/grimorio_notice.dart';
 
 class AccountScreen extends StatefulWidget {
   const AccountScreen({super.key});
@@ -53,7 +54,7 @@ class _AccountScreenState extends State<AccountScreen> {
     await state.setLastKnownAppAdmin(false);
     if(!mounted)return;
     setState(()=>_session=null);
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Conta desconectada.')));
+    showGrimorioNotice(context, 'Conta desconectada.', kind: GrimorioNoticeKind.success);
   }
 
   @override Widget build(BuildContext context){

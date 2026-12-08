@@ -44,14 +44,11 @@ extension _MasterPlayers on _MasterScreenState {
       });
       await context.read<AppState>().updateCampaign(c);
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Solicitação enviada ao jogador.')));
+      showGrimorioNotice(context, 'Solicitação enviada ao jogador.', kind: GrimorioNoticeKind.success);
     } catch (e) {
       debugPrint('Vincular ficha falhou: $e');
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text(
-              'Não foi possível vincular a ficha. Confira o código e a conexão.')));
+      showGrimorioNotice(context, 'Não foi possível vincular a ficha. Confira o código e a conexão.', kind: GrimorioNoticeKind.error);
     }
   }
 
@@ -97,9 +94,7 @@ extension _MasterPlayers on _MasterScreenState {
     } catch (e) {
       debugPrint('Desvincular falhou: $e');
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content:
-                Text('Não foi possível desvincular. Verifique a conexão.')));
+        showGrimorioNotice(context, 'Não foi possível desvincular. Verifique a conexão.', kind: GrimorioNoticeKind.error);
       }
       return;
     }
@@ -169,9 +164,7 @@ extension _MasterPlayers on _MasterScreenState {
     } catch (e) {
       debugPrint('Sincronizar vínculo falhou: $e');
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content:
-                Text('Não foi possível sincronizar. Verifique a conexão.')));
+        showGrimorioNotice(context, 'Não foi possível sincronizar. Verifique a conexão.', kind: GrimorioNoticeKind.error);
       }
     }
   }
@@ -243,9 +236,7 @@ extension _MasterPlayers on _MasterScreenState {
     } catch (e) {
       debugPrint('Atualizar vínculos falhou: $e');
       if (!quiet && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text(
-                'Não foi possível atualizar os vínculos. Verifique a conexão.')));
+        showGrimorioNotice(context, 'Não foi possível atualizar os vínculos. Verifique a conexão.', kind: GrimorioNoticeKind.error);
       }
       return false;
     }

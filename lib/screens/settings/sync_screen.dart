@@ -10,6 +10,7 @@ import '../../utils/error_message.dart';
 import 'error_report_tile.dart';
 import 'import_export_screen.dart';
 import '../../app/wide_layout.dart';
+import '../../widgets/grimorio_notice.dart';
 
 class SyncScreen extends StatefulWidget {
   const SyncScreen({super.key});
@@ -63,9 +64,9 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  void _message(String value) {
+  void _message(String value, {GrimorioNoticeKind kind = GrimorioNoticeKind.warning}) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+    showGrimorioNotice(context, value, kind: kind);
   }
 
   Future<void> _run(Future<void> Function() action) async {
@@ -75,7 +76,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
       await action();
     } catch (e) {
       debugPrint('Sincronização falhou: $e');
-      _message(appErrorMessage(e) ?? genericErrorMessage);
+      _message(appErrorMessage(e) ?? genericErrorMessage, kind: GrimorioNoticeKind.error);
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -106,6 +107,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
           result.isAnonymous
               ? 'Verifique o e-mail enviado para concluir a proteção da nuvem.'
               : 'Nuvem protegida com sucesso.',
+          kind: result.isAnonymous ? GrimorioNoticeKind.warning : GrimorioNoticeKind.success,
         );
       });
 
@@ -166,7 +168,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
       }
       if (!mounted) return;
       setState(() => session = result);
-      _message(data == null ? 'Conta conectada. Dados locais enviados para a nuvem.' : 'Nuvem recuperada neste aparelho.');
+      _message(data == null ? 'Conta conectada. Dados locais enviados para a nuvem.' : 'Nuvem recuperada neste aparelho.', kind: GrimorioNoticeKind.success);
     });
   }
 
@@ -219,7 +221,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
         await CloudService.uploadBackup(current, state.cloudPayload());
         // Enviado: a nuvem passa a ser este aparelho.
         if (state.cloudRestorePending) await state.setCloudRestorePending(false);
-        _message('Dados enviados para a nuvem.');
+        _message('Dados enviados para a nuvem.', kind: GrimorioNoticeKind.success);
       });
 
   Future<void> _download() => _run(() async {
@@ -249,7 +251,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
         await state.replaceFromBackup(data);
         // A nuvem voltou: fim da proteção do "Apagar todos os dados".
         await state.setCloudRestorePending(false);
-        _message('Dados restaurados da nuvem.');
+        _message('Dados restaurados da nuvem.', kind: GrimorioNoticeKind.success);
       });
 
   /// "Enviar mesmo assim" (1.3.96): confirma e envia sem os itens da nuvem
@@ -283,7 +285,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
 
   Future<void> _backupFile() => _run(() async {
         await RpgFileService.exportBackup(context.read<AppState>());
-        _message('Backup local gerado.');
+        _message('Backup local gerado.', kind: GrimorioNoticeKind.success);
       });
 
   @override

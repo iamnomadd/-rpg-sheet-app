@@ -13,6 +13,7 @@ import 'account_screen.dart';
 import '../../services/cloud_service.dart';
 import '../../core/app_version.dart';
 import '../../app/wide_layout.dart';
+import '../../widgets/grimorio_notice.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -149,7 +150,7 @@ class SettingsScreen extends StatelessWidget {
     if (result == true && context.mounted) {
       await context.read<AppState>().clearAll();
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Dados apagados deste aparelho. Sincronização automática desligada.')));
+      showGrimorioNotice(context, 'Dados apagados deste aparelho. Sincronização automática desligada.', kind: GrimorioNoticeKind.success);
     }
   }
 }

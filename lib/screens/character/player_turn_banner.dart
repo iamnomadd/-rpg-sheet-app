@@ -10,6 +10,7 @@ import '../../models/character.dart';
 import '../../services/app_state.dart';
 import '../../services/cloud_service.dart';
 import '../campaigns/initiative_tools.dart';
+import '../../widgets/grimorio_notice.dart';
 
 /// Intervalo entre consultas quando a ficha não tem código de compartilhamento
 /// nem campanha vinculada aprovada (o tempo real nunca conecta).
@@ -280,11 +281,11 @@ class _PlayerTurnBannerState extends State<PlayerTurnBanner> with SingleTickerPr
     if (_appliedConditionsPatch == key) return;
     _appliedConditionsPatch = key;
     final appState = context.read<AppState>();
-    final messenger = ScaffoldMessenger.maybeOf(context);
+    final notice = grimorioNoticeTarget(context);
     widget.character.conditions = conditionsFromRaw(patch['conditions']);
     await appState.updateCharacter(widget.character);
     if (mounted) setState(() => pendingPatch = null);
-    messenger?.showSnackBar(const SnackBar(content: Text('O mestre atualizou suas condições.'), duration: Duration(seconds: 2)));
+    notice?.show('O mestre atualizou suas condições.');
     final session = await CloudService.ensureSession();
     await CloudService.clearSharedCharacterPatch(session, widget.character.shareCode);
   }

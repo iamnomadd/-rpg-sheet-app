@@ -35,6 +35,30 @@ IconData skillNodeIcon(Map<String, dynamic> node, IconData fallback) {
   };
 }
 
+/// Algarismo romano de [n] (1 → I, 4 → IV, 12 → XII); '' se n < 1.
+String skillTreeRoman(int n) {
+  if (n < 1) return '';
+  const values = [1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1];
+  const symbols = ['M', 'CM', 'D', 'CD', 'C', 'XC', 'L', 'XL', 'X', 'IX', 'V', 'IV', 'I'];
+  final out = StringBuffer();
+  var rest = n;
+  for (var i = 0; i < values.length; i++) {
+    while (rest >= values[i]) {
+      out.write(symbols[i]);
+      rest -= values[i];
+    }
+  }
+  return out.toString();
+}
+
+/// 2.0.5: selo do tier do cartão: o `level` do nó em romano. Nós com
+/// statBonus (Pirata) não têm selo: usam os marcadores do aprimoramento.
+String? skillNodeSealText(Map<String, dynamic> node) {
+  if (nodeHasStatBonus(node)) return null;
+  final level = (node['level'] as num?)?.toInt();
+  return level == null || level < 1 ? null : skillTreeRoman(level);
+}
+
 /// Linha pequena do cartão compacto: "Nv N" como antes.
 String? skillNodeCompactLabel(Map<String, dynamic> node, {bool ranks = true}) {
   final level = nodeShownLevel(node);
@@ -85,11 +109,19 @@ const skillTreeCardMaxWidth = 154.0;
 /// Largura máxima do cartão quando há 1 por linha (1.3.92).
 const skillTreeSingleCardMaxWidth = 420.0;
 const skillTreeCompactBelow = 120.0;
-const skillTreeCardHeight = 92.0;
-const skillTreeCompactCardHeight = 108.0;
+// 2.0.5: cartões mais baixos (menos espaço vertical por dentro); a medição
+// do texto ([textGrowth]) continua fazendo o cartão crescer quando falta.
+const skillTreeCardHeight = 80.0;
+const skillTreeCompactCardHeight = 104.0;
+const _skillNodePadTop = 6.0;
+const _skillNodePadBottom = 6.0;
+const _skillNodeMedallion = 38.0;
+const _skillNodeCompactMedallion = 26.0;
+const _skillNodeDot = 7.0;
+const _skillNodeButton = 40.0;
 /// Altura útil da coluna de texto do cartão normal: [skillTreeCardHeight]
-/// menos o padding vertical (8 + 7).
-const _normalCardTextHeight = skillTreeCardHeight - 15;
+/// menos o padding vertical.
+const _normalCardTextHeight = skillTreeCardHeight - _skillNodePadTop - _skillNodePadBottom;
 const _treePaddingX = 16.0;
 const _treePaddingY = 24.0;
 const _treeGapX = 10.0;

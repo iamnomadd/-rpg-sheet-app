@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../core/app_version.dart';
 import '../services/app_update_service.dart';
+import 'grimorio_notice.dart';
 
 /// Checa se há versão nova publicada e mostra o aviso "Nova versão disponível"
 /// com a ação "Atualizar". Só recarrega quando o usuário toca em "Atualizar".
@@ -84,12 +85,7 @@ class _UpdateAvailableListenerState extends State<UpdateAvailableListener> with 
     final notified = _notifiedVersion;
     if (notified != null && !isNewerVersion(remote, notified)) return;
     _notifiedVersion = remote;
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
-      behavior: SnackBarBehavior.floating,
-      content: const Text('Nova versão disponível'),
-      action: SnackBarAction(label: 'Atualizar', onPressed: () => widget.applyUpdate()),
-      showCloseIcon: true,
-    ));
+    showGrimorioNotice(context, 'Nova versão disponível', actionLabel: 'Atualizar', onAction: () => widget.applyUpdate());
   }
 
   @override

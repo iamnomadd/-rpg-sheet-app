@@ -497,8 +497,7 @@ class _MasterScreenState extends State<MasterScreen>
     }
     if (snap == null) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Ficha vinculada ainda não foi sincronizada.')));
+        showGrimorioNotice(context, 'Ficha vinculada ainda não foi sincronizada.', kind: GrimorioNoticeKind.warning);
       }
       return;
     }

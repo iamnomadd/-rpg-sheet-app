@@ -9,6 +9,7 @@ import '../../services/rpg_file_service.dart';
 import 'system_editor_screen.dart';
 import '../../widgets/card_spacing.dart';
 import '../../app/wide_layout.dart';
+import '../../widgets/grimorio_notice.dart';
 
 class SystemsScreen extends StatefulWidget {
   const SystemsScreen({super.key});
@@ -135,15 +136,11 @@ class _SystemsScreenState extends State<SystemsScreen> {
     try {
       final imported = await RpgFileService.importSystemOnly(context.read<AppState>());
       if (!mounted || imported == null) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Sistema "${imported.name}" importado.')),
-      );
+      showGrimorioNotice(context, 'Sistema "${imported.name}" importado.', kind: GrimorioNoticeKind.success);
     } catch (e) {
       debugPrint('Importar sistema falhou: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Não foi possível importar o sistema. Confira se o arquivo .rpg é válido.')),
-        );
+        showGrimorioNotice(context, 'Não foi possível importar o sistema. Confira se o arquivo .rpg é válido.', kind: GrimorioNoticeKind.error);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -158,9 +155,7 @@ class _SystemsScreenState extends State<SystemsScreen> {
     } catch (e) {
       debugPrint('Exportar sistema falhou: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Não foi possível exportar o sistema. Tente de novo.')),
-        );
+        showGrimorioNotice(context, 'Não foi possível exportar o sistema. Tente de novo.', kind: GrimorioNoticeKind.error);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -170,9 +165,7 @@ class _SystemsScreenState extends State<SystemsScreen> {
   Future<void> _duplicate(BuildContext context, RpgSystem system) async {
     final copy = await context.read<AppState>().duplicateSystem(system.id);
     if (!context.mounted || copy == null) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('"${copy.name}" criado.')),
-    );
+    showGrimorioNotice(context, '"${copy.name}" criado.', kind: GrimorioNoticeKind.success);
   }
 
   void _openEditor(BuildContext context, RpgSystem system) {
@@ -372,11 +365,7 @@ class _SystemsScreenState extends State<SystemsScreen> {
     if (confirmed == true && context.mounted) {
       final deleted = await context.read<AppState>().deleteSystem(system.id);
       if (!deleted && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Este sistema está sendo usado por uma ou mais fichas e não pode ser excluído.'),
-          ),
-        );
+        showGrimorioNotice(context, 'Este sistema está sendo usado por uma ou mais fichas e não pode ser excluído.', kind: GrimorioNoticeKind.warning);
       }
     }
   }

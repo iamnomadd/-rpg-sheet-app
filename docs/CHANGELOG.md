@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.5
+
+- Novo visual da árvore de habilidades
+- Notificações no estilo do Grimório
+- Botões sem recurso explicam o motivo
+
 ## 2.0.4
 
 - Novo visual dos detalhes de itens, habilidades e árvore.

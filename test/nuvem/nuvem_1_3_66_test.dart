@@ -19,6 +19,7 @@ import 'package:rpg_sheet_app/utils/error_message.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/source_reader.dart';
+import 'package:rpg_sheet_app/widgets/grimorio_notice.dart';
 
 /// Backup da nuvem simulado (tabela rpg_cloud_backups de um usuário).
 class _FakeCloud {
@@ -276,7 +277,8 @@ void main() {
         // 1.3.70: comparação sem espaços (arquivos formatados com dart format).
         String compact(String text) => text.replaceAll(RegExp(r'\s+'), '');
         for (final phrase in entry.value) {
-          expect(compact(source), contains(compact("Text('$phrase')")), reason: '${entry.key}: $phrase');
+          // 2.0.5: a frase vai na notificação do Grimório (texto literal, sem Text(...)).
+          expect(compact(source), contains(compact("'$phrase'")), reason: '${entry.key}: $phrase');
         }
         expect(technical.hasMatch(source), isFalse, reason: '${entry.key} ainda mostra o erro técnico');
         expect('debugPrint('.allMatches(source).length, greaterThanOrEqualTo(entry.value.length), reason: entry.key);
@@ -306,8 +308,9 @@ void main() {
           await tester.tap(find.text('Sincronizar agora'));
           await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
           await tester.pumpAndSettle();
-          final snack = find.descendant(of: find.byType(SnackBar), matching: find.byType(Text));
-          expect(tester.widget<Text>(snack).data, expected);
+          // 2.0.5: a mensagem aparece na notificação do Grimório (antes, SnackBar).
+          final notice = find.descendant(of: find.byType(GrimorioNoticeCard), matching: find.byType(Text));
+          expect(tester.widget<Text>(notice.first).data, expected);
           expect(find.textContaining('Exception'), findsNothing);
           expect(find.textContaining(hidden), findsNothing);
         }, cloud.client);

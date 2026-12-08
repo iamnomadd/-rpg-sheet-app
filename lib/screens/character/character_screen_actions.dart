@@ -245,7 +245,7 @@ mixin _CharacterScreenActions on _CharacterScreenStateBase {
       ));
     } catch (e) {
       debugPrint('Consultar solicitações falhou: $e');
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Não foi possível consultar as solicitações. Verifique a conexão.')));
+      if (context.mounted) showGrimorioNotice(context, 'Não foi possível consultar as solicitações. Verifique a conexão.', kind: GrimorioNoticeKind.error);
     }
   }
 }

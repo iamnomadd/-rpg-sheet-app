@@ -433,8 +433,7 @@ class SessionToolsScreen extends StatelessWidget {
       await state.updateCampaign(campaign);
     } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Não foi possível salvar a vida.')));
+        showGrimorioNotice(context, 'Não foi possível salvar a vida.', kind: GrimorioNoticeKind.error);
       }
     }
   }

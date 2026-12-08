@@ -24,6 +24,7 @@ import '../widgets/flush_on_background.dart';
 import '../widgets/update_available_listener.dart';
 import '../widgets/keep_alive_page.dart';
 import '../widgets/page_ticker_mode.dart';
+import '../widgets/grimorio_notice.dart';
 
 /// Parâmetros que só aparecem num retorno de autenticação (confirmação de
 /// e-mail, login por link, erro do link), na query ou no fragment.
@@ -84,12 +85,10 @@ class _RpgSheetAppState extends State<RpgSheetApp> {
       final target = mainTabIndex('settings', masterToolsEnabled: context.read<AppState>().masterToolsEnabled);
       _tabIndex.value = target;
       if (_pageController.hasClients) _pageController.jumpToPage(target);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
-        result.isAnonymous ? 'Confirmação recebida. Atualizando sua conta...' : 'E-mail confirmado. Sua nuvem está protegida.',
-      )));
+      showGrimorioNotice(context, result.isAnonymous ? 'Confirmação recebida. Atualizando sua conta...' : 'E-mail confirmado. Sua nuvem está protegida.', kind: GrimorioNoticeKind.success);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))));
+      showGrimorioNotice(context, e.toString().replaceFirst('Exception: ', ''), kind: GrimorioNoticeKind.error);
     }
   }
 

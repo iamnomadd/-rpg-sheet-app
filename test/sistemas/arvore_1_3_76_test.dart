@@ -141,8 +141,9 @@ void main() {
 
     testWidgets('árvore simples (sem ramos, tipos e níveis) fica igual à de hoje', (tester) async {
       await pump(tester, _character([_node('a', unlocked: true, level: 1), _node('b', parent: 'a', level: 2)]));
-      expect(find.text('Nível 1 • Desbloqueada'), findsOneWidget);
-      expect(find.text('Nível 2 • Disponível'), findsOneWidget);
+      // 2.0.5: o texto "Nível N • Estado" saiu do cartão; nível e estado são lidos no anúncio (Semantics).
+      expect(find.bySemanticsLabel(RegExp('nível 1, Desbloqueada')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('nível 2, Disponível')), findsOneWidget);
       expect(find.textContaining('Tipos:'), findsNothing);
       expect(find.text('Geral'), findsNothing);
       expect(find.textContaining('/1'), findsNothing);
@@ -312,7 +313,7 @@ void main() {
 
     testWidgets('o detalhe tem Aprimorar para Façanha e Reduzir (1.3.78: sem "1/3" no cartão)', (tester) async {
       final c = await pump(tester, _character([_node('a', level: 1, unlocked: true, extra: {'rank': 1, 'rankTexts': ['', 'Dano 2d6', '']})]));
-      expect(find.text('Nível 1 • Desbloqueada'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('nível 1, Desbloqueada')), findsOneWidget);
       await openDetail(tester, 'Nó a');
       expect(find.text('Talento • próximo: Façanha'), findsOneWidget);
       expect(find.text('Próximo nível: Dano 2d6'), findsOneWidget);
@@ -348,7 +349,7 @@ void main() {
       expect(nodeRank(a), 1);
       expect(nodeClosedBy(c, b), same(a));
       expect(nodeRaiseBlock(_system(), c, b), 'Fechado pela escolha: Nó a');
-      expect(find.text('Nível 1 • Fechada'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('nível 1, Fechada')), findsOneWidget);
       await openDetail(tester, 'Nó b');
       expect(find.text('Fechado porque você escolheu: Nó a'), findsOneWidget);
       final unlock = tester.widget<FilledButton>(find.ancestor(of: find.text('Desbloquear'), matching: find.byWidgetPredicate((w) => w is FilledButton)).first);

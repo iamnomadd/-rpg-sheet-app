@@ -20,6 +20,7 @@ import 'initiative_tools.dart';
 import '../character/resource_quick_adjust.dart';
 import '../../widgets/confirm_delete_dialog.dart';
 import '../../widgets/card_spacing.dart';
+import '../../widgets/grimorio_notice.dart';
 
 part 'master_screen.dart';
 part 'master_summary.dart';

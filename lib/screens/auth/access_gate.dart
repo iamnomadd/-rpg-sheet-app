@@ -3,6 +3,7 @@ import '../../services/cloud_service.dart';
 import '../../services/password_recovery.dart';
 import '../../utils/error_message.dart';
 import '../../widgets/install_app_prompt.dart';
+import '../../widgets/grimorio_notice.dart';
 
 /// Mensagem clara para um erro do "Criar conta" (1.3.72).
 String createAccountErrorMessage(Object error) {
@@ -55,7 +56,7 @@ class _AccessGateState extends State<AccessGate>{
       return;
     }
     if(_allowed&&_recovery==null){
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content:Text(event.error??passwordRecoveryExpiredMessage)));
+      showGrimorioNotice(context, event.error??passwordRecoveryExpiredMessage, kind: GrimorioNoticeKind.error);
       return;
     }
     setState((){_recovery=null;_login=true;_info=null;_error=event.error;});
@@ -106,7 +107,7 @@ class _AccessGateState extends State<AccessGate>{
         _login=true;
         _error=ok?null:'Esta conta ainda não possui acesso ao Grimório.';
       });
-      if(ok)ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content:Text(passwordChangedMessage)));
+      if(ok)showGrimorioNotice(context, passwordChangedMessage, kind: GrimorioNoticeKind.success);
     }catch(e){
       if(mounted)setState(()=>_error=appErrorMessage(e)??genericErrorMessage);
     }

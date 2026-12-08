@@ -41,7 +41,7 @@ class _ActionsTabState extends State<_ActionsTab> with SingleTickerProviderState
     final deltas = ResourceDeltaScope.maybeOf(context);
     if (before != null) deltas?.reportChanges(before, widget.character.resourceValues);
     await context.read<AppState>().updateCharacter(widget.character);if(!mounted)return;setState((){});}
-  void _actionError(String message){if(!mounted)return;ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(message)));}
+  void _actionError(String message){if(!mounted)return;showGrimorioNotice(context, message, kind: GrimorioNoticeKind.warning);}
 
   Future<void> _useItem(String name) async {
     final before = Map<String, int>.from(widget.character.resourceValues);
@@ -241,6 +241,8 @@ class _ActionsTabState extends State<_ActionsTab> with SingleTickerProviderState
 
         var enabled = true;
         var actionLabel = 'Usar';
+        // 2.0.5: motivo mostrado ao tocar no botão apagado (título, detalhe).
+        var blockedTitle = '', blockedDetail = '';
         if (id == 'weapons') {
           actionLabel = 'Atacar';
           // 1.3.99: arma que não usa munição não mostra contagem nem reserva.
@@ -250,6 +252,8 @@ class _ActionsTabState extends State<_ActionsTab> with SingleTickerProviderState
           if (max > 0) {
             sub.add('Munição $ammo/$max');
             enabled = ammo > 0;
+            blockedTitle = 'Sem munição';
+            blockedDetail = 'Recarregue a $name.';
           }
           final linked = usesAmmo ? d['ammoItem']?.toString() ?? '' : '';
           if (linked.isNotEmpty) sub.add('Reserva ${c.inventoryDetails[linked]?['quantity'] ?? 0}');
@@ -258,6 +262,8 @@ class _ActionsTabState extends State<_ActionsTab> with SingleTickerProviderState
           final q = (d['quantity'] as num?)?.toInt() ?? 1;
           sub.add('Qtd. $q');
           enabled = q > 0;
+          blockedTitle = 'Sem unidades';
+          blockedDetail = 'Não há mais $name no inventário.';
         }
         if (id == 'spells' || id == 'abilities') {
           actionLabel = id == 'spells' ? 'Lançar' : 'Usar';
@@ -265,7 +271,10 @@ class _ActionsTabState extends State<_ActionsTab> with SingleTickerProviderState
           final resource = d['resource']?.toString().isNotEmpty == true ? d['resource'].toString() : 'Energia';
           if (cost > 0) {
             sub.add('$cost $resource');
-            enabled = (c.resourceValues[resource] ?? 0) >= cost;
+            final have = c.resourceValues[resource] ?? 0;
+            enabled = have >= cost;
+            blockedTitle = '$resource insuficiente';
+            blockedDetail = 'Precisa de $cost, você tem $have.';
           }
           // 1.3.100: depois do custo, a duração ("3 turnos", "Instantânea").
           final duration = abilityDurationText(d);
@@ -315,7 +324,7 @@ class _ActionsTabState extends State<_ActionsTab> with SingleTickerProviderState
                 tooltip: 'Recarregar',
                 icon: const Icon(Icons.refresh),
               );
-              final button = FilledButton.tonalIcon(
+              final actionButton = FilledButton.tonalIcon(
                 onPressed: enabled ? () => id == 'spells' || id == 'abilities' ? _cast(name) : _useItem(name) : null,
                 icon: Icon(
                   id == 'weapons'
@@ -327,6 +336,16 @@ class _ActionsTabState extends State<_ActionsTab> with SingleTickerProviderState
                 ),
                 label: Text(actionLabel),
               );
+              // 2.0.5: sem recurso, o botão continua apagado, mas o toque nele
+              // não abre a descrição: mostra o aviso com o motivo.
+              final Widget button = enabled
+                  ? actionButton
+                  : GestureDetector(
+                      key: ValueKey('action-blocked-$name'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => showGrimorioNotice(context, blockedTitle, detail: blockedDetail, kind: GrimorioNoticeKind.warning),
+                      child: actionButton,
+                    );
               final fits = actionButtonFits(context, label: actionLabel, maxWidth: constraints.maxWidth, leading: artSize + 9 + (hasReload ? 40 : 0));
               if (fits) {
                 return Row(children: [actionIcon, const SizedBox(width: 9), info, if (hasReload) reloadButton, button]);
