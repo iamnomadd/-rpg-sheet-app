@@ -16,6 +16,7 @@ import '../../services/web_platform.dart';
 import '../../widgets/attribute_dice.dart';
 import 'character_sprites.dart';
 import 'custom_sprite.dart';
+import '../../widgets/grimorio_notice.dart';
 
 /// Tamanho lógico do cartão (proporção 4:5).
 const shareCardSize = Size(360, 450);
@@ -276,9 +277,9 @@ class _CharacterShareImageScreenState extends State<CharacterShareImageScreen> {
 
   String get _fileName => shareImageFileName(widget.character.name);
 
-  void _message(String text) {
+  void _message(String text, {GrimorioNoticeKind kind = GrimorioNoticeKind.warning}) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    showGrimorioNotice(context, text, kind: kind);
   }
 
   Future<void> _run(Future<void> Function(Uint8List bytes) action) async {
@@ -289,7 +290,7 @@ class _CharacterShareImageScreenState extends State<CharacterShareImageScreen> {
       await action(bytes);
     } catch (e) {
       debugPrint('Imagem da ficha falhou: $e');
-      _message('Não foi possível gerar a imagem.');
+      _message('Não foi possível gerar a imagem.', kind: GrimorioNoticeKind.error);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -301,7 +302,7 @@ class _CharacterShareImageScreenState extends State<CharacterShareImageScreen> {
           final ok = WebPlatform.instance.download(bytes, _fileName, 'image/png');
           _message(ok
               ? 'Este navegador não compartilha imagens. A imagem foi baixada.'
-              : 'Este navegador não compartilha nem baixa imagens.');
+              : 'Este navegador não compartilha nem baixa imagens.', kind: ok ? GrimorioNoticeKind.warning : GrimorioNoticeKind.error);
           return;
         }
         await Share.shareXFiles(
@@ -313,7 +314,7 @@ class _CharacterShareImageScreenState extends State<CharacterShareImageScreen> {
   Future<void> _save() => _run((bytes) async {
         if (kIsWeb) {
           final ok = WebPlatform.instance.download(bytes, _fileName, 'image/png');
-          _message(ok ? 'Imagem salva.' : 'Não foi possível salvar a imagem.');
+          _message(ok ? 'Imagem salva.' : 'Não foi possível salvar a imagem.', kind: ok ? GrimorioNoticeKind.success : GrimorioNoticeKind.error);
           return;
         }
         // Fora do Web não há download sem dependência nova: usa o compartilhar

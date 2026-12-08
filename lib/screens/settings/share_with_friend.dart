@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../services/web_platform.dart';
 import '../../app/abyss_art_icon.dart';
 import '../../widgets/install_app_prompt.dart';
+import '../../widgets/grimorio_notice.dart';
 
 /// Endereço do próprio site (sem domínio fixo no código); vazio fora do Web.
 String currentSiteOrigin() => kIsWeb ? Uri.base.origin : '';
@@ -20,7 +21,7 @@ String friendShareMessage(String origin) => origin.isEmpty
 /// Não tem relação com o código de vínculo da ficha com o Mestre.
 Future<void> shareWithFriend(BuildContext context, {String? origin}) async {
   final message = friendShareMessage(origin ?? currentSiteOrigin());
-  final messenger = ScaffoldMessenger.maybeOf(context);
+  final notice = grimorioNoticeTarget(context);
   if (!kIsWeb || WebPlatform.instance.canShareText()) {
     try {
       await Share.share(message, subject: 'Grimório');
@@ -30,7 +31,7 @@ Future<void> shareWithFriend(BuildContext context, {String? origin}) async {
     }
   }
   await Clipboard.setData(ClipboardData(text: message));
-  messenger?.showSnackBar(const SnackBar(content: Text('Mensagem copiada')));
+  notice?.show('Mensagem copiada', kind: GrimorioNoticeKind.success);
 }
 
 /// Cartão "Compartilhar com um amigo" (com o "Instalar app"), o mesmo para

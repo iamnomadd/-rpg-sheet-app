@@ -197,8 +197,9 @@ void main() {
     testWidgets('tudo desligado: árvore como antes da 1.3.76 e editor sem "Mais opções" (dados guardados)', (tester) async {
       final c = await pump(tester, _system());
       final before = jsonEncode(c.toJson()['skillTree']);
-      expect(find.text('Nível 1 • Desbloqueada'), findsOneWidget, reason: 'sem "2/3"');
-      expect(find.text('Nível 1 • Disponível'), findsOneWidget, reason: 'nada fechado');
+      // 2.0.5: o texto "Nível N • Estado" saiu do cartão; nível e estado são lidos no anúncio (Semantics).
+      expect(find.bySemanticsLabel(RegExp('nível 1, Desbloqueada')), findsOneWidget, reason: 'sem "2/3"');
+      expect(find.bySemanticsLabel(RegExp('nível 1, Disponível')), findsOneWidget, reason: 'nada fechado');
       expect(find.textContaining('/3'), findsNothing);
       expect(find.text('Lenda'), findsNothing);
       expect(find.text('Geral'), findsNothing);
@@ -258,14 +259,14 @@ void main() {
 
       // Aprimoramento: selo pelo nível, sem "2/3".
       await setSystem(tester, _system(ranks: true));
-      expect(find.text('Nível 1 • Desbloqueada'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('nível 1, Desbloqueada')), findsOneWidget);
       expect(find.textContaining('/3'), findsNothing);
       expect(find.text('Façanha'), findsOneWidget);
       await editorShows({'ranks'});
 
       // Escolhas exclusivas: B fica fechada.
       await setSystem(tester, _system(exclusive: true));
-      expect(find.text('Nível 1 • Fechada'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('nível 1, Fechada')), findsOneWidget);
       await editorShows({'exclusive'});
 
       await setSystem(tester, _system(requirement: true));
@@ -276,7 +277,7 @@ void main() {
 
       // Desligar de novo: tudo volta a ficar escondido, e os dados continuam.
       await setSystem(tester, _system());
-      expect(find.text('Nível 1 • Disponível'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('nível 1, Disponível')), findsOneWidget);
       final a = state.characters.single.skillTree.first;
       expect([a['tier'], a['maxRank'], a['rank'], a['branchId'], a['exclusiveGroup']], ['lenda', 3, 2, 'r1', 'g']);
     });
@@ -300,7 +301,7 @@ void main() {
       final c = await pump(tester, _system(), tree: [
         {'id': 'a', 'name': 'Nó a', 'parentId': '', 'level': 1, 'unlocked': true, 'maxRank': 3, 'rank': 2},
       ]);
-      expect(find.text('Nível 1 • Desbloqueada'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('nível 1, Desbloqueada')), findsOneWidget);
       await tester.tap(find.text('Nó a'));
       await settle(tester);
       expect(find.text('Aprimorar'), findsNothing);

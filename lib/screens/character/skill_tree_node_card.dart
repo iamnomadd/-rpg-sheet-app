@@ -27,6 +27,10 @@ class _SkillNodeCard extends StatelessWidget {
   /// borrado, com "Libera no nível N" por cima; null = liberado.
   final int? lockedLevel;
 
+  /// 2.0.5: arte da habilidade ligada ao nó (null = ícone de sempre).
+  final String? artPath;
+  final String themeId;
+
   const _SkillNodeCard({
     required this.node,
     required this.state,
@@ -39,6 +43,8 @@ class _SkillNodeCard extends StatelessWidget {
     this.ranks = true,
     this.bonusLine,
     this.lockedLevel,
+    this.artPath,
+    this.themeId = '',
   });
 
   @override
@@ -94,33 +100,117 @@ class _SkillNodeCard extends StatelessWidget {
 
   Widget _card(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final palette = AbyssPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
     final unlocked = state == _NodeState.unlocked;
     final available = state == _NodeState.available;
     final closed = state == _NodeState.closed;
+    // 2.0.5: fechada (pela escolha) e bloqueada (pré-requisito) têm o mesmo
+    // visual: fundo um pouco mais escuro, borda apagada e cadeado pequeno.
+    final shut = !unlocked && !available;
     final borderColor = unlocked ? (accent ?? scheme.primary) : available ? (accent ?? scheme.secondary) : scheme.outlineVariant;
+    final markColor = accent ?? scheme.primary;
     final stateLabel = unlocked ? 'Desbloqueada' : available ? 'Disponível' : closed ? 'Fechada' : 'Bloqueada';
     final level = nodeShownLevel(node);
-    final label = skillNodeCardLabel(node, state, ranks: ranks, bonusLine: bonusLine);
     final name = node['name']?.toString() ?? 'Habilidade';
     final tier = tiers ? nodeTier(node) : 'talento';
+    final sealText = skillNodeSealText(node);
+    final rank = nodeRank(node), maxRank = nodeMaxRank(node);
+    final semanticsLabel = [
+      name,
+      if (level != null) 'nível $level',
+      stateLabel,
+      if (ranks) 'aprimoramento $rank de $maxRank',
+    ].join(', ');
     final badge = tier == 'talento'
         ? null
         : Container(
             key: ValueKey('skill-node-tier-${nodeId(node)}'),
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
             decoration: BoxDecoration(border: Border.all(color: borderColor.withValues(alpha: .8)), borderRadius: BorderRadius.circular(6)),
-            child: Text(skillTreeTierLabel(nodeRank(node)), style: Theme.of(context).textTheme.labelSmall?.copyWith(color: borderColor, fontSize: 10)),
+            child: Text(skillTreeTierLabel(rank), style: textTheme.labelSmall?.copyWith(color: borderColor, fontSize: 10)),
           );
+
+    // Selo do tier (I, II, III…) e, se fechada/bloqueada, o cadeado ao lado.
+    final sealColor = shut ? palette.creamMuted : palette.goldLight;
+    final lockTooltip = closed ? 'Fechada pela escolha' : 'Requer pré-requisito';
+    final corner = sealText == null && !shut
+        ? null
+        : Row(mainAxisSize: MainAxisSize.min, children: [
+            if (shut)
+              Tooltip(
+                message: lockTooltip,
+                child: Icon(Icons.lock_outline, key: ValueKey('skill-node-lock-${nodeId(node)}'), size: 12, color: palette.creamMuted),
+              ),
+            if (shut && sealText != null) const SizedBox(width: 3),
+            if (sealText != null)
+              Container(
+                key: ValueKey('skill-node-seal-${nodeId(node)}'),
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                decoration: BoxDecoration(
+                  color: palette.bar.withValues(alpha: .6),
+                  border: Border.all(color: palette.goldLine.withValues(alpha: shut ? .5 : .9)),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(sealText, style: textTheme.labelSmall?.copyWith(color: sealColor, fontSize: 9, fontFamily: abyssTitleFontFamily, fontWeight: FontWeight.w700, height: 1.1)),
+              ),
+          ]);
+
+    // Marcadores do aprimoramento (●●○): só nos nós com níveis.
+    Widget? markers() => !ranks
+        ? null
+        : Row(
+            key: ValueKey('skill-node-ranks-${nodeId(node)}'),
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < maxRank; i++)
+                Container(
+                  key: ValueKey('skill-node-rank-dot-${nodeId(node)}-$i-${i < rank ? 'on' : 'off'}'),
+                  width: _skillNodeDot,
+                  height: _skillNodeDot,
+                  margin: EdgeInsets.only(right: i + 1 < maxRank ? 3 : 0),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: i < rank ? markColor : Colors.transparent,
+                    border: Border.all(color: i < rank ? markColor : palette.creamMuted.withValues(alpha: .7)),
+                  ),
+                ),
+            ],
+          );
+
+    // Medalhão do ícone: a arte da habilidade ligada (a mesma de Em Cena e
+    // Habilidades) ou o ícone de sempre; apagado no cartão fechado.
+    Widget medallion(double diameter, double iconSize) {
+      final fallback = Icon(skillNodeIcon(node, icon), color: borderColor, size: iconSize);
+      return Container(
+        key: ValueKey('skill-node-medallion-${nodeId(node)}'),
+        width: diameter,
+        height: diameter,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: palette.bar.withValues(alpha: .5),
+          border: Border.all(color: palette.goldLine.withValues(alpha: shut ? .45 : .9)),
+        ),
+        alignment: Alignment.center,
+        child: Opacity(
+          opacity: shut ? .5 : 1,
+          child: artPath == null
+              ? fallback
+              : ActionIconSlot(themeId: themeId, artPath: artPath, size: diameter - 10, fallback: fallback),
+        ),
+      );
+    }
 
     Widget frame(Widget content, double radius) {
       // Talento: o cartão de sempre. Façanha: borda dupla. Lenda: borda dupla
       // na cor dourada da paleta e brilho suave estático (sem animação).
       final outerWidth = tier == 'lenda' ? 2.5 : (unlocked ? 2.0 : 1.0);
+      final cardColor = Theme.of(context).cardTheme.color ?? palette.card;
       Widget card = Material(
-        color: Theme.of(context).cardTheme.color,
+        color: shut ? Color.alphaBlend(Colors.black.withValues(alpha: .28), cardColor) : cardColor,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radius),
-          side: BorderSide(color: borderColor.withValues(alpha: unlocked ? .9 : .55), width: outerWidth),
+          side: BorderSide(color: borderColor.withValues(alpha: unlocked ? .9 : shut ? .4 : .55), width: outerWidth),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -132,7 +222,7 @@ class _SkillNodeCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(radius - 3),
                     border: Border.all(
-                      color: (tier == 'lenda' ? AbyssPalette.of(context).goldLight : borderColor).withValues(alpha: unlocked ? .75 : .4),
+                      color: (tier == 'lenda' ? palette.goldLight : borderColor).withValues(alpha: unlocked ? .75 : .4),
                     ),
                   ),
                   child: content,
@@ -144,26 +234,27 @@ class _SkillNodeCard extends StatelessWidget {
           key: ValueKey('skill-node-lenda-${nodeId(node)}'),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(radius),
-            boxShadow: [BoxShadow(color: (accent ?? AbyssPalette.of(context).gold).withValues(alpha: unlocked ? .35 : .15), blurRadius: 12)],
+            boxShadow: [BoxShadow(color: (accent ?? palette.gold).withValues(alpha: unlocked ? .35 : .15), blurRadius: 12)],
           ),
           child: card,
         );
       }
-      // Fechada pela escolha: aparência apagada.
-      return closed ? Opacity(opacity: .5, child: card) : card;
+      return card;
     }
 
+    final nameColor = shut ? palette.cream.withValues(alpha: .85) : null;
+    final dots = markers();
+
     if (compact) {
-      // Cartão estreito (várias colunas): sem cadeado; desbloquear/bloquear
+      // Cartão estreito (várias colunas): sem botão; desbloquear/bloquear
       // fica na folha de detalhes que abre ao tocar.
-      final small = skillNodeCompactLabel(node, ranks: ranks);
       // 1.3.88: linha curta do bônus (o cálculo de altura garante o espaço).
       final bonusShort = nodeStatBonusShort(node);
       return Semantics(
         container: true,
         button: true,
         excludeSemantics: true,
-        label: level == null ? '$name, $stateLabel' : '$name, nível $level, $stateLabel',
+        label: semanticsLabel,
         onTap: onTap,
         child: frame(
           Padding(
@@ -172,28 +263,22 @@ class _SkillNodeCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (badge != null) ...[badge, const SizedBox(height: 2)],
-                Icon(skillNodeIcon(node, icon), color: borderColor, size: 18),
+                if (corner != null) ...[FittedBox(fit: BoxFit.scaleDown, child: corner), const SizedBox(height: 2)],
+                medallion(_skillNodeCompactMedallion, 18),
                 const SizedBox(height: 3),
                 Flexible(
                   child: NoWordBreak(
                     text: name,
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11, height: 1.15),
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11, height: 1.15, color: nameColor),
                     builder: (style) => Text(name, maxLines: 3, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: style),
                   ),
                 ),
-                if (small != null) ...[
-                  const SizedBox(height: 2),
-                  NoWordBreak(
-                    text: small,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(color: borderColor, fontSize: 10),
-                    builder: (style) => Text(small, style: style),
-                  ),
-                ],
+                if (dots != null) ...[const SizedBox(height: 2), dots],
                 if (bonusShort != null) ...[
                   const SizedBox(height: 2),
                   NoWordBreak(
                     text: bonusShort,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(color: borderColor, fontSize: 10),
+                    style: textTheme.labelSmall?.copyWith(color: borderColor, fontSize: 10),
                     builder: (style) => Text(bonusShort, key: ValueKey('skill-node-bonus-${nodeId(node)}'), textAlign: TextAlign.center, style: style),
                   ),
                 ],
@@ -205,47 +290,75 @@ class _SkillNodeCard extends StatelessWidget {
       );
     }
 
-    return frame(
-      Padding(
-        padding: const EdgeInsets.fromLTRB(10, 8, 6, 7),
-        child: Row(
-          children: [
-            Icon(skillNodeIcon(node, icon), color: borderColor, size: 24),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (badge != null) ...[badge, const SizedBox(height: 3)],
-                  Flexible(
-                    child: NoWordBreak(
-                      text: name,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                      builder: (style) => Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: style),
+    final line = bonusLine;
+    return Semantics(
+      container: true,
+      label: semanticsLabel,
+      child: frame(
+        Stack(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, _skillNodePadTop, 4, _skillNodePadBottom),
+            child: Row(
+              children: [
+                ExcludeSemantics(child: medallion(_skillNodeMedallion, 24)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: ExcludeSemantics(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (badge != null) ...[badge, const SizedBox(height: 3)],
+                        Flexible(
+                          child: NoWordBreak(
+                            text: name,
+                            style: TextStyle(fontWeight: FontWeight.w700, color: nameColor),
+                            builder: (style) => Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: style),
+                          ),
+                        ),
+                        if (dots != null) ...[const SizedBox(height: 4), dots],
+                        if (line != null) ...[
+                          const SizedBox(height: 2),
+                          NoWordBreak(
+                            text: line,
+                            style: textTheme.labelSmall?.copyWith(color: borderColor),
+                            builder: (style) => Text(line, style: style),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  NoWordBreak(
-                    text: label,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(color: borderColor),
-                    builder: (style) => Text(label, style: style),
+                ),
+                // 2.0.5: o botão só nas desbloqueadas e disponíveis (check e
+                // "+"); fechada/bloqueada mostra só o cadeado junto ao selo.
+                if (shut)
+                  const SizedBox(width: _skillNodeButton)
+                else
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    // 1.3.101: o ramo "Início" das 8 classes não pode ser bloqueado.
+                    tooltip: lockedLevel != null ? 'Libera no nível $lockedLevel' : unlocked && nodeIsStartUnlocked(node) ? skillTreeStartNodeHint : unlocked ? (ranks && maxRank > 1 ? 'Aprimorar ou reduzir' : 'Bloquear') : 'Desbloquear',
+                    // 1.3.102: bloqueado pelo nível: aumentar desabilitado.
+                    onPressed: lockedLevel != null || (unlocked && nodeIsStartUnlocked(node)) ? null : onToggle,
+                    icon: Icon(unlocked ? Icons.check_circle_outline : Icons.add_circle_outline, size: 18, color: unlocked ? markColor : null),
                   ),
-                ],
+              ],
+            ),
+          ),
+          if (corner != null)
+            Positioned(
+              top: 4,
+              right: 5,
+              child: ExcludeSemantics(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: _skillNodeButton + 4),
+                  child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.topRight, child: corner),
+                ),
               ),
             ),
-            IconButton(
-              visualDensity: VisualDensity.compact,
-              // 1.3.101: o ramo "Início" das 8 classes não pode ser bloqueado.
-              tooltip: lockedLevel != null ? 'Libera no nível $lockedLevel' : unlocked && nodeIsStartUnlocked(node) ? skillTreeStartNodeHint : unlocked ? (ranks && nodeMaxRank(node) > 1 ? 'Aprimorar ou reduzir' : 'Bloquear') : available ? 'Desbloquear' : closed ? 'Fechada pela escolha' : 'Requer pré-requisito',
-              // 1.3.102: bloqueado pelo nível: aumentar desabilitado.
-              onPressed: lockedLevel != null || (unlocked && nodeIsStartUnlocked(node)) ? null : unlocked || available ? onToggle : (closed ? onTap : null),
-              icon: Icon(unlocked ? Icons.lock_open_rounded : Icons.lock_outline, size: 18),
-            ),
-          ],
-        ),
+        ]),
+        16,
       ),
-      16,
     );
   }
 }

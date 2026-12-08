@@ -201,10 +201,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
     } catch (e) {
       debugPrint('Compartilhar campanha falhou: $e');
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Não foi possível compartilhar. Tente de novo.')),
-      );
+      showGrimorioNotice(context, 'Não foi possível compartilhar. Tente de novo.', kind: GrimorioNoticeKind.error);
     }
   }
 

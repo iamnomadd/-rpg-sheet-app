@@ -18,6 +18,7 @@ import '../../widgets/attribute_dice.dart';
 import '../../widgets/card_spacing.dart';
 import '../../widgets/dispose_on_removed.dart';
 import '../../app/wide_layout.dart';
+import '../../widgets/grimorio_notice.dart';
 
 part 'npc_sheet_summary.dart';
 part 'npc_sheet_tabs.dart';

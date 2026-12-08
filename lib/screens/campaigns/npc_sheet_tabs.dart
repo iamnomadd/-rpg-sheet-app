@@ -208,8 +208,7 @@ extension _NpcSheetTabs on _NpcSheetScreenState {
             sheet.sectionNotes['npcNotes'] = ctrl.text;
             await _save(campaign, npc, sheet);
             if (mounted) {
-              ScaffoldMessenger.of(context)
-                  .showSnackBar(const SnackBar(content: Text('Notas salvas.')));
+              showGrimorioNotice(context, 'Notas salvas.', kind: GrimorioNoticeKind.success);
             }
           },
           icon: const Icon(Icons.save_outlined),

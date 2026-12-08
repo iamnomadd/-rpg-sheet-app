@@ -90,7 +90,9 @@ void main() {
       final c = await pumpTree(tester, rank: rank);
       final pv = _pv(c.skillTree);
       final id = nodeId(pv);
-      expect(find.descendant(of: card('PV'), matching: find.text('Nv $rank')), findsOneWidget);
+      // 2.0.5: "Nv N" virou marcadores do aprimoramento (N preenchidos).
+      final on = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('skill-node-rank-dot-$id-') && (w.key! as ValueKey<String>).value.endsWith('-on'));
+      expect(find.descendant(of: card('PV'), matching: on), findsNWidgets(rank));
       // Selo e borda: Façanha (2) e Lenda (3); Talento e bloqueado, sem selo.
       expect(find.byKey(ValueKey('skill-node-tier-$id')), rank >= 2 ? findsOneWidget : findsNothing);
       if (rank == 2) expect(find.descendant(of: find.byKey(ValueKey('skill-node-tier-$id')), matching: find.text('Façanha')), findsOneWidget);
@@ -111,12 +113,13 @@ void main() {
   testWidgets('cartão normal: "Nível 3 • Desbloqueada", selo de Lenda e a linha do bônus', (tester) async {
     final c = await pumpTree(tester, rank: 3, width: 800, branches: true);
     final id = nodeId(_pv(c.skillTree));
-    expect(find.textContaining('Nível 3 • Desbloqueada'), findsOneWidget);
+    // 2.0.5: o texto "Nível N • Estado" saiu do cartão; lido no anúncio (Semantics).
+    expect(find.bySemanticsLabel(RegExp('nível 3, Desbloqueada')), findsOneWidget);
     expect(find.textContaining('total +15 PV'), findsOneWidget);
     expect(find.byKey(ValueKey('skill-node-tier-$id')), findsOneWidget);
     expect(find.byKey(ValueKey('skill-node-lenda-$id')), findsOneWidget);
     // Os outros pontos (nível 0) mostram "Nível 0".
-    expect(find.textContaining('Nível 0 • '), findsNWidgets(3));
+    expect(find.bySemanticsLabel(RegExp(', nível 0, ')), findsNWidgets(3));
     await finish(tester);
   });
 
@@ -127,11 +130,10 @@ void main() {
     final first = c.skillTree.firstWhere((n) => n['name'] == guerreiro[0]['name']);
     expect(nodeRank(first), 2);
     expect(find.byKey(ValueKey('skill-node-tier-${nodeId(first)}')), findsNothing);
-    final firstCard = find.ancestor(of: find.text(nodeName(first)), matching: find.byType(Row)).first;
-    expect(find.descendant(of: firstCard, matching: find.textContaining('Nível 1 • ')), findsOneWidget);
+    // 2.0.5: nível lido no anúncio do cartão (Semantics).
+    expect(find.bySemanticsLabel(RegExp('^${RegExp.escape(nodeName(first))}, nível 1, ')), findsOneWidget);
     final second = c.skillTree.firstWhere((n) => n['name'] == guerreiro[1]['name']);
-    final secondCard = find.ancestor(of: find.text(nodeName(second)), matching: find.byType(Row)).first;
-    expect(find.descendant(of: secondCard, matching: find.textContaining('Nível 2 • ')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^${RegExp.escape(nodeName(second))}, nível 2, ')), findsOneWidget);
     await finish(tester);
   });
 

@@ -70,7 +70,7 @@ class _SkillTreeBranchesScreen extends StatelessWidget {
                     onPressed: () {
                       removeSkillTreeBranch(character, branch['id']?.toString() ?? '');
                       save();
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Ramo apagado. As habilidades dele foram para "Geral".')));
+                      showGrimorioNotice(context, 'Ramo apagado. As habilidades dele foram para "Geral".', kind: GrimorioNoticeKind.success);
                     },
                     icon: const Icon(Icons.delete_outline),
                   ),

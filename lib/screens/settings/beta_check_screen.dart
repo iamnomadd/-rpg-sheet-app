@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../services/app_state.dart';
 import '../../app/wide_layout.dart';
+import '../../widgets/grimorio_notice.dart';
 
 class BetaCheckScreen extends StatefulWidget {
   const BetaCheckScreen({super.key});
@@ -19,15 +20,9 @@ class _BetaCheckScreenState extends State<BetaCheckScreen> {
     final repaired = await context.read<AppState>().repairDataIntegrity();
     if (!mounted) return;
     setState(() => repairing = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          repaired == 0
+    showGrimorioNotice(context, repaired == 0
               ? 'Nenhuma correção necessária.'
-              : '$repaired ajuste(s) realizado(s).',
-        ),
-      ),
-    );
+              : '$repaired ajuste(s) realizado(s).', kind: GrimorioNoticeKind.success);
   }
 
   @override

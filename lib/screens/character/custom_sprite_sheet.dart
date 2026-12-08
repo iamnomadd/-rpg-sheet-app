@@ -9,6 +9,7 @@ import '../../models/character.dart';
 import '../../services/app_state.dart';
 import '../../widgets/confirm_delete_dialog.dart';
 import 'custom_sprite.dart';
+import '../../widgets/grimorio_notice.dart';
 
 /// Escolhe um arquivo de imagem e devolve os bytes (null se cancelado).
 typedef CustomSpritePicker = Future<Uint8List?> Function();
@@ -73,9 +74,9 @@ class _CustomSpriteSheetState extends State<_CustomSpriteSheet> {
   Character get _c => widget.character;
   bool get _hasImages => _c.customSpriteImages['normal']?.isNotEmpty ?? false;
 
-  void _message(String text) {
+  void _message(String text, {GrimorioNoticeKind kind = GrimorioNoticeKind.warning}) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    showGrimorioNotice(context, text, kind: kind);
   }
 
   /// Grava; se não der, volta ao que era e nada fica salvo pela metade.
@@ -92,7 +93,7 @@ class _CustomSpriteSheetState extends State<_CustomSpriteSheet> {
     if (after > customSpriteStorageLimitBytes && after > before) {
       _c.customSpriteImages = oldImages;
       _c.customSpriteEnabled = oldEnabled;
-      _message('Sem espaço para este personagem 2D. Remova outro personagem personalizado ou use imagens menores.');
+      _message('Sem espaço para este personagem 2D. Remova outro personagem personalizado ou use imagens menores.', kind: GrimorioNoticeKind.error);
       if (mounted) setState(() {});
       return;
     }
@@ -110,7 +111,7 @@ class _CustomSpriteSheetState extends State<_CustomSpriteSheet> {
       try {
         await state.updateCharacter(_c);
       } catch (_) {}
-      _message('Não foi possível salvar as imagens. O armazenamento pode estar cheio.');
+      _message('Não foi possível salvar as imagens. O armazenamento pode estar cheio.', kind: GrimorioNoticeKind.error);
     }
     if (mounted) setState(() {});
   }
@@ -119,7 +120,7 @@ class _CustomSpriteSheetState extends State<_CustomSpriteSheet> {
     try {
       return await widget.pick();
     } catch (_) {
-      _message('Não foi possível abrir a imagem.');
+      _message('Não foi possível abrir a imagem.', kind: GrimorioNoticeKind.error);
       return null;
     }
   }
@@ -159,7 +160,7 @@ class _CustomSpriteSheetState extends State<_CustomSpriteSheet> {
       if (!mounted) return;
       await _apply({..._c.customSpriteImages, pose: uri}, _c.customSpriteEnabled);
     } on CustomSpriteException catch (e) {
-      _message(e.message);
+      _message(e.message, kind: GrimorioNoticeKind.error);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

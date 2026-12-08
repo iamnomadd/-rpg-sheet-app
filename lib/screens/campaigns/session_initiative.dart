@@ -75,9 +75,7 @@ extension _SessionInitiative on SessionToolsScreen {
           .add({'id': 'legacyNpc:$i', 'name': campaign.npcs[i], 'type': 'npc'});
     }
     if (options.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content:
-              Text('Adicione jogadores ou NPCs antes de iniciar o combate.')));
+      showGrimorioNotice(context, 'Adicione jogadores ou NPCs antes de iniciar o combate.', kind: GrimorioNoticeKind.warning);
       return;
     }
 

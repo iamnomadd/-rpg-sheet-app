@@ -9,6 +9,7 @@ import '../../models/rpg_system.dart';
 import '../../services/app_state.dart';
 import '../../services/rpg_file_service.dart';
 import '../../app/wide_layout.dart';
+import '../../widgets/grimorio_notice.dart';
 
 class ImportExportScreen extends StatefulWidget {
   const ImportExportScreen({super.key});
@@ -28,9 +29,7 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
     } catch (e) {
       debugPrint('Importar/exportar falhou: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Não foi possível concluir. Tente de novo.')),
-        );
+        showGrimorioNotice(context, 'Não foi possível concluir. Tente de novo.', kind: GrimorioNoticeKind.error);
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -54,13 +53,11 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
       };
       // 1.3.95: itens com problema são ignorados e os válidos entram.
       final message = report.skipped > 0 ? '$done ${ignoredItemsMessage(report.skipped)}' : done;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      showGrimorioNotice(context, message, kind: GrimorioNoticeKind.success);
     } catch (e) {
       debugPrint('Importar arquivo falhou: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Arquivo inválido. Escolha um arquivo .rpg exportado pelo Grimório.')),
-        );
+        showGrimorioNotice(context, 'Arquivo inválido. Escolha um arquivo .rpg exportado pelo Grimório.', kind: GrimorioNoticeKind.error);
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -137,16 +134,12 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
             restorePreferences: restorePreferences,
           );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(skipped > 0 ? 'Backup restaurado. ${ignoredItemsMessage(skipped)}' : 'Backup restaurado com sucesso.')),
-        );
+        showGrimorioNotice(context, skipped > 0 ? 'Backup restaurado. ${ignoredItemsMessage(skipped)}' : 'Backup restaurado com sucesso.', kind: GrimorioNoticeKind.success);
       }
     } catch (e) {
       debugPrint('Restaurar backup falhou: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Não foi possível restaurar. Confira se o arquivo é um backup .rpg válido.')),
-        );
+        showGrimorioNotice(context, 'Não foi possível restaurar. Confira se o arquivo é um backup .rpg válido.', kind: GrimorioNoticeKind.error);
       }
     } finally {
       if (mounted) setState(() => busy = false);

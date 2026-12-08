@@ -123,8 +123,7 @@ extension _MasterNpcs on _MasterScreenState {
   Future<void> _copyCharacterAsNpc(BuildContext context, Campaign c) async {
     final state = context.read<AppState>();
     if (state.characters.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Nenhuma ficha criada para copiar.')));
+      showGrimorioNotice(context, 'Nenhuma ficha criada para copiar.', kind: GrimorioNoticeKind.warning);
       return;
     }
     final chosen = await showDialog<String>(

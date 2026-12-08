@@ -10,6 +10,7 @@ import '../character/character_screen.dart';
 import '../../widgets/card_spacing.dart';
 import '../../widgets/load_warning_banner.dart';
 import '../../app/wide_layout.dart';
+import '../../widgets/grimorio_notice.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -22,18 +23,18 @@ class HomeScreen extends StatelessWidget {
   Future<void> _importCharacter(BuildContext context) async {
     if (importBusy.value) return;
     importBusy.value = true;
-    final messenger = ScaffoldMessenger.of(context);
+    final notice = grimorioNoticeTarget(context);
     final state = context.read<AppState>();
     try {
       final character = await RpgFileService.importCharacterOnly(state);
       if (character != null) {
-        messenger.showSnackBar(SnackBar(content: Text('Ficha importada: ${character.name}.')));
+        notice?.show('Ficha importada: ${character.name}.', kind: GrimorioNoticeKind.success);
       }
     } on FormatException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+      notice?.show(e.message, kind: GrimorioNoticeKind.error);
     } catch (e) {
       debugPrint('Importar ficha falhou: $e');
-      messenger.showSnackBar(const SnackBar(content: Text(RpgFileService.importCharacterInvalidMessage)));
+      notice?.show(RpgFileService.importCharacterInvalidMessage, kind: GrimorioNoticeKind.error);
     } finally {
       importBusy.value = false;
     }
@@ -69,7 +70,7 @@ class HomeScreen extends StatelessWidget {
     final character = await createExampleCharacter(context.read<AppState>());
     if (!context.mounted) return;
     if (character == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('O sistema Tormenta20 não está disponível para a ficha de exemplo.')));
+      showGrimorioNotice(context, 'O sistema Tormenta20 não está disponível para a ficha de exemplo.', kind: GrimorioNoticeKind.warning);
       return;
     }
     Navigator.push(

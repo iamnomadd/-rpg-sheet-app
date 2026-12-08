@@ -42,6 +42,7 @@ import '../../widgets/dispose_on_removed.dart';
 import '../../widgets/text_growth.dart';
 import '../../widgets/page_ticker_mode.dart';
 import '../../widgets/detail_panel.dart';
+import '../../widgets/grimorio_notice.dart';
 
 part 'character_status_tab.dart';
 part 'character_em_cena.dart';
@@ -392,9 +393,7 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
               } catch (e) {
                 debugPrint('Compartilhar ficha falhou: $e');
                 if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Não foi possível compartilhar a ficha. Verifique a conexão.')),
-                );
+                showGrimorioNotice(context, 'Não foi possível compartilhar a ficha. Verifique a conexão.', kind: GrimorioNoticeKind.error);
               }
             },
             itemBuilder: (_) => const [
@@ -428,7 +427,8 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
           IconButton(onPressed: _editBasic, icon: const Icon(Icons.edit), tooltip: 'Editar dados'),
         ],
       ),
-      body: Builder(
+      // 2.0.5: as notificações aparecem logo abaixo da barra de abas.
+      body: GrimorioNoticeAnchor(anchorKey: _noticeAnchor, child: Builder(
         builder: (context) {
           // No modo dividido, a barra mostra as abas visíveis menos a do painel.
           final order = leftId == null ? visible : visible.where((id) => id != leftId).toList();
@@ -454,6 +454,7 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
             delegate: _CharacterTabsHeader(
               height: tabsHeight,
               child: Material(
+                key: _noticeAnchor,
                 color: AbyssPalette.of(context).bar,
                 child: Container(
                   decoration: BoxDecoration(
@@ -567,7 +568,7 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
             ],
           );
         },
-      ),
+      )),
     ));
     });
   }
@@ -594,6 +595,8 @@ abstract class _CharacterScreenStateBase extends State<CharacterScreen> {
   // selecionada quando ela MUDA (não a cada pixel do arrasto das páginas).
   final _tabBarController = ScrollController();
   final _tabKeys = <String, GlobalKey>{};
+  /// 2.0.5: barra de abas (as notificações aparecem logo abaixo dela).
+  final _noticeAnchor = GlobalKey(debugLabel: 'notice-anchor');
   int? _followedTab;
   // Destino de um TOQUE na aba (1.3.82): enquanto a animação passa pelas
   // páginas do meio, a marcação fica fixa no destino e a barra rola uma vez.

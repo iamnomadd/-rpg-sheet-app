@@ -286,9 +286,7 @@ class _GeneralTab extends StatelessWidget {
     final hiddenCard = character.hiddenGeneralCards.contains(cardId);
     final hiddenGroup = !isCondition && character.hiddenActionGroups.contains(section);
     if (hiddenCard || hiddenGroup) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('Esse grupo está oculto. Ative em Personalizar.')));
+      showGrimorioNotice(context, 'Esse grupo está oculto. Ative em Personalizar.');
       return;
     }
     final state = context.read<AppState>();

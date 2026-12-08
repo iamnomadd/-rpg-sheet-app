@@ -147,9 +147,7 @@ mixin _SystemEditorLists on _SystemEditorStateBase {
 
   Future<void> _pickSkillAttribute(int index) async {
     if (attributes.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Adicione atributos ao sistema para vincular perícias.')),
-      );
+      showGrimorioNotice(context, 'Adicione atributos ao sistema para vincular perícias.', kind: GrimorioNoticeKind.warning);
       return;
     }
     final skill = skills[index];
