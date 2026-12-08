@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.9
+
+- Imagem da ficha mostra só os recursos do sistema
+- Códice da árvore alinhado ao título
+
 ## 2.0.8
 
 - Códice da árvore com o significado de cada ramo

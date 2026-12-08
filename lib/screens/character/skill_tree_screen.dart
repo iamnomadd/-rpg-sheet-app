@@ -393,51 +393,54 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
           // 1.3.93: margem direita igual à das outras abas (16) e ações
           // encostadas nela. 2.0.8: AbyssTitleRow (como em Atributos): com
           // texto grande, as ações descem de linha e continuam à direita.
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-          child: AbyssTitleRow(
-            title: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+          // 2.0.9: a linha tem só o título (como em Atributos), então os
+          // botões ficam alinhados ao texto do título; o contador vai logo
+          // abaixo. Margem de cima 16, a mesma da aba Atributos.
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AbyssTitleRow(
                 // Título da aba (1.3.80): Cinzel com ornamento, sem ícone.
-                const AbyssTabTitle('Árvore de Habilidades'),
-                const SizedBox(height: 2),
-                Text('$unlocked de ${character.skillTree.length} desbloqueada(s) • role para ver toda a árvore', style: Theme.of(context).textTheme.bodySmall),
-              ],
-            ),
-            actions: [
-              // 2.0.8: com tela estreita e texto grande, os botões quebram de
-              // linha (alinhados à direita) em vez de estourar.
-              Flexible(
-                child: Wrap(
-                  alignment: WrapAlignment.end,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  runSpacing: 4,
-                  children: [
-                    if (features.branches)
-                      AbyssTitleIconButton(
-                        tooltip: 'Ramos',
-                        onPressed: () => _openBranches(character),
-                        icon: Icons.call_split,
-                      ),
-                    // 2.0.8: o "?" (Legenda) virou o Códice, com o botão do
-                    // Códice dos atributos.
-                    Padding(
-                      padding: const EdgeInsets.only(left: 8),
-                      child: OutlinedButton.icon(
-                        key: const ValueKey('skill-tree-codex-button'),
-                        onPressed: () => _showCodex(character, usesTiers, features),
-                        icon: const Icon(Icons.menu_book_outlined, size: 18),
-                        label: const Text('Códice'),
-                      ),
+                title: const AbyssTabTitle('Árvore de Habilidades'),
+                actions: [
+                  // 2.0.8: com tela estreita e texto grande, os botões quebram de
+                  // linha (alinhados à direita) em vez de estourar.
+                  Flexible(
+                    child: Wrap(
+                      alignment: WrapAlignment.end,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      runSpacing: 4,
+                      children: [
+                        if (features.branches)
+                          AbyssTitleIconButton(
+                            tooltip: 'Ramos',
+                            onPressed: () => _openBranches(character),
+                            icon: Icons.call_split,
+                          ),
+                        // 2.0.8: o "?" (Legenda) virou o Códice, com o botão do
+                        // Códice dos atributos.
+                        Padding(
+                          padding: const EdgeInsets.only(left: 8),
+                          child: OutlinedButton.icon(
+                            key: const ValueKey('skill-tree-codex-button'),
+                            onPressed: () => _showCodex(character, usesTiers, features),
+                            icon: const Icon(Icons.menu_book_outlined, size: 18),
+                            label: const Text('Códice'),
+                          ),
+                        ),
+                        AbyssTitleIconButton(
+                          tooltip: 'Nova habilidade',
+                          onPressed: () => _openEditor(character),
+                          icon: Icons.add_circle_outline,
+                        ),
+                      ],
                     ),
-                    AbyssTitleIconButton(
-                      tooltip: 'Nova habilidade',
-                      onPressed: () => _openEditor(character),
-                      icon: Icons.add_circle_outline,
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
+              const SizedBox(height: 2),
+              Text('$unlocked de ${character.skillTree.length} desbloqueada(s) • role para ver toda a árvore', style: Theme.of(context).textTheme.bodySmall),
             ],
           ),
         ),
