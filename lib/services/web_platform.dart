@@ -20,7 +20,8 @@ class WebPlatform {
   static WebPlatform instance = WebPlatform();
 
   /// Se o navegador consegue compartilhar arquivos de imagem (navigator.canShare).
-  bool canShareFiles() => impl.canShareFiles();
+  /// 2.0.8: [count] imagens no mesmo compartilhamento (páginas da imagem da ficha).
+  bool canShareFiles({int count = 1}) => impl.canShareFiles(count: count);
 
   /// Se o navegador tem o compartilhamento de texto (navigator.share).
   bool canShareText() => impl.canShareText();

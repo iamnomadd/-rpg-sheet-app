@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -19,18 +20,24 @@ import 'character_sprites.dart';
 import 'skill_tree_screen.dart' show skillTreeRoman;
 import 'custom_sprite.dart';
 import '../../widgets/grimorio_notice.dart';
+import '../../widgets/text_growth.dart';
 
-/// Tamanho lógico do cartão (2.0.7: proporção 2:3, com a seção Habilidades).
-const shareCardSize = Size(360, 540);
+part 'character_share_pages.dart';
+
+/// 2.0.8: largura lógica do cartão; a altura cresce com o conteúdo, de
+/// [shareCardMinHeight] (2:3) até [shareCardMaxHeight] (9:16). Acima disso, o
+/// conteúdo vai em páginas de 9:16.
+const shareCardWidth = 360.0;
+const shareCardMinHeight = 540.0;
+const shareCardMaxHeight = 640.0;
 
 /// Largura do PNG gerado (px).
 const shareImageWidth = 1080.0;
 
-/// Limites do cartão: acima deles, mostra os primeiros e um "+N".
-const shareCardMaxResources = 4;
+/// Limites do cartão: acima deles, mostra os primeiros e um "+N". 2.0.8:
+/// recursos e habilidades aparecem todos (sem limite).
 const shareCardMaxAttributes = 6;
 const shareCardMaxConditions = 4;
-const shareCardMaxAbilities = 6;
 
 /// 2.0.7: linha de baixo do nome: "Sistema · Classe · Nível N" (sem classe,
 /// sem o pedaço dela). A classe é a mesma usada para a árvore de classe.
@@ -45,7 +52,8 @@ String shareCardSubtitle(Character c, RpgSystem system) => [
 enum ShareAbilityKind { passive, start, tree, manual }
 
 /// Uma linha da seção Habilidades da imagem.
-typedef ShareAbility = ({String name, ShareAbilityKind kind, String detail, Map<String, dynamic>? node});
+/// 2.0.8: [description] = a descrição da habilidade (null sem descrição).
+typedef ShareAbility = ({String name, ShareAbilityKind kind, String detail, Map<String, dynamic>? node, String? description});
 
 /// 2.0.7: habilidades da imagem, na ordem: passivas, depois as do ramo Início
 /// da árvore ('startUnlocked'), depois as demais na ordem da lista de
@@ -72,7 +80,8 @@ List<ShareAbility> shareCardAbilities(Character c) {
       if (kind == ShareAbilityKind.tree && tier != null && tier > 0) 'Tier ${skillTreeRoman(tier)}',
       if (cost > 0) '$cost ${details['resource']?.toString() ?? ''}'.trim(),
     ].join(' · ');
-    all.add((name: name, kind: kind, detail: detail, node: node));
+    final description = (c.abilityDescriptions[name] ?? '').trim().replaceAll(RegExp(r'\s+'), ' ');
+    all.add((name: name, kind: kind, detail: detail, node: node, description: description.isEmpty ? null : description));
   }
   return [
     for (final kind in [ShareAbilityKind.passive, ShareAbilityKind.start])
@@ -81,10 +90,11 @@ List<ShareAbility> shareCardAbilities(Character c) {
   ];
 }
 
-/// Nome do arquivo da imagem: `<nome-do-personagem>.png`.
-String shareImageFileName(String characterName) {
+/// Nome do arquivo da imagem: `<nome-do-personagem>.png`; 2.0.8: com mais
+/// de uma página, `<nome-do-personagem>-<página>.png`.
+String shareImageFileName(String characterName, {int? page}) {
   final safe = characterName.trim().replaceAll(RegExp(r'[\\/:*?"<>|\n\r\t]'), '_');
-  return '${safe.isEmpty ? 'personagem' : safe}.png';
+  return '${safe.isEmpty ? 'personagem' : safe}${page == null ? '' : '-$page'}.png';
 }
 
 /// Os primeiros itens que cabem e quantos ficaram de fora ("+N"). Com mais
@@ -109,205 +119,6 @@ String characterSharePose(Character c) => characterPoseFor(
       lifeMax: _life(c, max: true),
       hasNegativeStatus: c.conditions.any((name) => conditionPresetFor(name)?.positive != true),
     );
-
-/// Cartão da ficha para compartilhar como imagem: nome, sistema, personagem
-/// 2D na pose atual, recursos, atributos e condições, nas cores do tema.
-class CharacterShareCard extends StatelessWidget {
-  final Character character;
-  final RpgSystem system;
-
-  const CharacterShareCard({super.key, required this.character, required this.system});
-
-  @override
-  Widget build(BuildContext context) {
-    final p = AbyssPalette.of(context);
-    final themeId = context.select<AppState, String>((s) => s.themeId);
-    final c = character;
-    final resourceNames = [
-      ...system.resources.where(c.resourceValues.containsKey),
-      ...c.resourceValues.keys.where((name) => !system.resources.contains(name)),
-    ];
-    final attributeNames = [
-      ...system.attributes.where(c.attributes.containsKey),
-      ...c.attributes.keys.where((name) => !system.attributes.contains(name)),
-    ];
-    final resources = shareCardLimit(resourceNames, shareCardMaxResources);
-    final attributes = shareCardLimit(attributeNames, shareCardMaxAttributes);
-    final conditions = shareCardLimit(c.conditions, shareCardMaxConditions);
-    final abilities = shareCardLimit(shareCardAbilities(c), shareCardMaxAbilities);
-    final branches = {for (final b in c.skillTreeBranches) b['id']?.toString() ?? '': b};
-
-    TextStyle style(double size, {Color? color, FontWeight weight = FontWeight.w600}) =>
-        TextStyle(fontSize: size, color: color ?? p.cream, fontWeight: weight, height: 1.2);
-
-    Widget sectionTitle(String text) => Text(text.toUpperCase(), style: style(10, color: p.gold, weight: FontWeight.w800).copyWith(letterSpacing: 1.2));
-
-    Widget cell(Widget child) => Container(
-          height: 30,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          decoration: BoxDecoration(color: p.raised, borderRadius: BorderRadius.circular(8), border: Border.all(color: p.goldLine)),
-          alignment: Alignment.centerLeft,
-          child: child,
-        );
-
-    // Números grandes encolhem (fonte menor) dentro de uma largura máxima.
-    Widget fitted(Widget child, double maxWidth) => ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: maxWidth),
-          child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: child),
-        );
-
-    Widget more(int hidden) => cell(Center(child: Text('+$hidden', style: style(12, color: p.goldLight, weight: FontWeight.w800))));
-
-    final attributeCells = <Widget>[
-      for (final name in attributes.shown)
-        cell(Row(children: [
-          Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: style(11, color: p.creamMuted))),
-          const SizedBox(width: 4),
-          // 1.3.91: no modo dados, "2d12" (no modo valor, o número).
-          fitted(Text(attributeBadgeText(system, c.attributes[name] ?? 0), style: style(13, weight: FontWeight.w800)), 40),
-        ])),
-      if (attributes.hidden > 0) more(attributes.hidden),
-    ];
-
-    Widget grid(List<Widget> cells, int columns) {
-      final rows = <Widget>[];
-      for (var i = 0; i < cells.length; i += columns) {
-        if (rows.isNotEmpty) rows.add(const SizedBox(height: 6));
-        rows.add(Row(children: [
-          for (var j = 0; j < columns; j++) ...[
-            if (j > 0) const SizedBox(width: 6),
-            Expanded(child: i + j < cells.length ? cells[i + j] : const SizedBox.shrink()),
-          ],
-        ]));
-      }
-      return Column(mainAxisSize: MainAxisSize.min, children: rows);
-    }
-
-    final conditionCells = <Widget>[
-      for (final name in conditions.shown)
-        cell(Row(children: [
-          ConditionIcon(name, size: 16, color: conditionPresetFor(name)?.positive == true ? p.goldLight : p.cream),
-          const SizedBox(width: 4),
-          Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: style(11))),
-        ])),
-      if (conditions.hidden > 0) more(conditions.hidden),
-    ];
-
-    // 2.0.7: filete dourado (passiva), na cor do ramo (árvore) ou do tema.
-    Color abilityColor(ShareAbility a) {
-      if (a.kind == ShareAbilityKind.passive) return p.gold;
-      final branch = a.node == null ? null : branches[nodeBranchId(a.node!)];
-      return branch == null ? Theme.of(context).colorScheme.primary : branchColor(branch);
-    }
-
-    final abilityRows = <Widget>[
-      for (final a in abilities.shown)
-        Padding(
-          key: ValueKey('share-ability-${a.name}'),
-          padding: const EdgeInsets.only(bottom: 1),
-          child: Row(children: [
-            Container(key: ValueKey('share-ability-stripe-${a.name}'), width: 3, height: 14, color: abilityColor(a)),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text.rich(
-                TextSpan(children: [
-                  TextSpan(text: a.name, style: style(11, weight: FontWeight.w500)),
-                  if (a.detail.isNotEmpty) TextSpan(text: ' · ${a.detail}', style: style(11, color: p.creamMuted, weight: FontWeight.w500)),
-                ]),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ]),
-        ),
-      if (abilities.hidden > 0) Text('+${abilities.hidden} habilidades', style: style(11, color: p.goldLight, weight: FontWeight.w800)),
-    ];
-
-    // O cartão é uma imagem de tamanho fixo: o texto não segue a escala do
-    // sistema (os limites "+N" e as reticências garantem que tudo caiba).
-    return MediaQuery(
-      data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
-      child: SizedBox.fromSize(
-        key: const ValueKey('share-card'),
-        size: shareCardSize,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: p.gold, width: 1.5),
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [p.backgroundTop, p.backgroundMiddle, p.backgroundBottom],
-            ),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(c.name.isEmpty ? 'Personagem' : c.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: style(22, weight: FontWeight.w800)),
-              const SizedBox(height: 2),
-              Text(shareCardSubtitle(c, system), key: const ValueKey('share-subtitle'), maxLines: 1, overflow: TextOverflow.ellipsis, style: style(13, color: p.creamMuted, weight: FontWeight.w500)),
-              // 2.0.7: espaços entre as seções menores para caber Habilidades
-              // (as fontes continuam do mesmo tamanho).
-              const SizedBox(height: 6),
-              SizedBox(
-                height: 160,
-                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Container(
-                    width: 140,
-                    decoration: BoxDecoration(color: p.card, borderRadius: BorderRadius.circular(12), border: Border.all(color: p.goldLine)),
-                    padding: const EdgeInsets.all(8),
-                    child: _ShareSprite(character: c, themeId: themeId),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      if (resourceNames.isEmpty) Text('Sem recursos', style: style(12, color: p.creamMuted)),
-                      for (final name in resources.shown)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                            Row(children: [
-                              Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: style(12))),
-                              const SizedBox(width: 6),
-                              fitted(Text('${c.resourceValues[name] ?? 0} / ${c.resourceMaxValues[name] ?? 0}', style: style(12, weight: FontWeight.w800)), 80),
-                            ]),
-                            const SizedBox(height: 3),
-                            AbyssResourceBar(
-                              value: (c.resourceMaxValues[name] ?? 0) <= 0 ? 0 : ((c.resourceValues[name] ?? 0) / c.resourceMaxValues[name]!).clamp(0.0, 1.0),
-                              secondary: name.toLowerCase() != 'vida',
-                              colors: abyssResourceBarColors(name),
-                            ),
-                          ]),
-                        ),
-                      if (resources.hidden > 0) Text('+${resources.hidden} recursos', style: style(11, color: p.goldLight, weight: FontWeight.w800)),
-                    ]),
-                  ),
-                ]),
-              ),
-              const SizedBox(height: 8),
-              sectionTitle('Atributos'),
-              const SizedBox(height: 4),
-              if (attributeCells.isEmpty) Text('Sem atributos', style: style(12, color: p.creamMuted)) else grid(attributeCells, 3),
-              // 2.0.7: Habilidades (sem nenhuma, a seção não aparece).
-              if (abilityRows.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                sectionTitle('Habilidades'),
-                const SizedBox(height: 4),
-                ...abilityRows,
-              ],
-              const SizedBox(height: 6),
-              sectionTitle('Condições'),
-              const SizedBox(height: 4),
-              if (conditionCells.isEmpty) Text('Nenhuma condição ativa', style: style(12, color: p.creamMuted)) else grid(conditionCells, 2),
-              const Spacer(),
-              Text('Grimório', textAlign: TextAlign.right, style: style(10, color: p.goldDim, weight: FontWeight.w700).copyWith(letterSpacing: 1)),
-            ]),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 /// Personagem 2D na pose atual: sprite do tema (pixel art: contain, sem
 /// filtro e sem anti-aliasing) ou a imagem própria, como no card de combate.
@@ -365,22 +176,26 @@ class CharacterShareImageScreen extends StatefulWidget {
 }
 
 class _CharacterShareImageScreenState extends State<CharacterShareImageScreen> {
-  final _boundary = GlobalKey();
+  /// 2.0.8: um RepaintBoundary por página.
+  final _boundaries = <GlobalKey>[];
   bool _busy = false;
 
-  String get _fileName => shareImageFileName(widget.character.name);
+  /// Nomes dos arquivos: uma página, o nome de hoje; mais, "nome-1.png", "nome-2.png"…
+  List<String> _fileNames(int count) => [
+        for (var i = 0; i < count; i++) shareImageFileName(widget.character.name, page: count == 1 ? null : i + 1),
+      ];
 
   void _message(String text, {GrimorioNoticeKind kind = GrimorioNoticeKind.warning}) {
     if (!mounted) return;
     showGrimorioNotice(context, text, kind: kind);
   }
 
-  Future<void> _run(Future<void> Function(Uint8List bytes) action) async {
+  Future<void> _run(Future<void> Function(List<Uint8List> pages, List<String> names) action) async {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final bytes = await renderShareImage(_boundary);
-      await action(bytes);
+      final pages = <Uint8List>[for (final key in _boundaries) await renderShareImage(key)];
+      await action(pages, _fileNames(pages.length));
     } catch (e) {
       debugPrint('Imagem da ficha falhou: $e');
       _message('Não foi possível gerar a imagem.', kind: GrimorioNoticeKind.error);
@@ -389,33 +204,53 @@ class _CharacterShareImageScreenState extends State<CharacterShareImageScreen> {
     }
   }
 
-  Future<void> _share() => _run((bytes) async {
-        if (kIsWeb && !WebPlatform.instance.canShareFiles()) {
-          // Navegador sem compartilhamento de arquivos: baixa a imagem.
-          final ok = WebPlatform.instance.download(bytes, _fileName, 'image/png');
+  List<XFile> _files(List<Uint8List> pages, List<String> names) => [
+        for (var i = 0; i < pages.length; i++) XFile.fromData(pages[i], mimeType: 'image/png', name: names[i]),
+      ];
+
+  /// Baixa todas as páginas; true se todas foram baixadas.
+  bool _downloadAll(List<Uint8List> pages, List<String> names) {
+    var ok = true;
+    for (var i = 0; i < pages.length; i++) {
+      ok = WebPlatform.instance.download(pages[i], names[i], 'image/png') && ok;
+    }
+    return ok;
+  }
+
+  Future<void> _share() => _run((pages, names) async {
+        final web = WebPlatform.instance;
+        if (kIsWeb && !web.canShareFiles(count: pages.length)) {
+          if (pages.length > 1 && web.canShareFiles()) {
+            // 2.0.8: o navegador não aceita várias imagens de uma vez: uma
+            // por vez, em sequência.
+            for (var i = 0; i < pages.length; i++) {
+              await Share.shareXFiles([XFile.fromData(pages[i], mimeType: 'image/png', name: names[i])], fileNameOverrides: [names[i]]);
+            }
+            return;
+          }
+          // Navegador sem compartilhamento de arquivos: baixa as imagens.
+          final ok = _downloadAll(pages, names);
+          final many = pages.length > 1;
           _message(ok
-              ? 'Este navegador não compartilha imagens. A imagem foi baixada.'
+              ? (many ? 'Este navegador não compartilha imagens. As imagens foram baixadas.' : 'Este navegador não compartilha imagens. A imagem foi baixada.')
               : 'Este navegador não compartilha nem baixa imagens.', kind: ok ? GrimorioNoticeKind.warning : GrimorioNoticeKind.error);
           return;
         }
-        await Share.shareXFiles(
-          [XFile.fromData(bytes, mimeType: 'image/png', name: _fileName)],
-          fileNameOverrides: [_fileName],
-        );
+        // Todas as páginas no mesmo compartilhamento.
+        await Share.shareXFiles(_files(pages, names), fileNameOverrides: names);
       });
 
-  Future<void> _save() => _run((bytes) async {
+  Future<void> _save() => _run((pages, names) async {
         if (kIsWeb) {
-          final ok = WebPlatform.instance.download(bytes, _fileName, 'image/png');
-          _message(ok ? 'Imagem salva.' : 'Não foi possível salvar a imagem.', kind: ok ? GrimorioNoticeKind.success : GrimorioNoticeKind.error);
+          final ok = _downloadAll(pages, names);
+          final many = pages.length > 1;
+          _message(ok ? (many ? 'Imagens salvas.' : 'Imagem salva.') : (many ? 'Não foi possível salvar as imagens.' : 'Não foi possível salvar a imagem.'),
+              kind: ok ? GrimorioNoticeKind.success : GrimorioNoticeKind.error);
           return;
         }
         // Fora do Web não há download sem dependência nova: usa o compartilhar
-        // do sistema, que oferece salvar o arquivo.
-        await Share.shareXFiles(
-          [XFile.fromData(bytes, mimeType: 'image/png', name: _fileName)],
-          fileNameOverrides: [_fileName],
-        );
+        // do sistema, que oferece salvar os arquivos.
+        await Share.shareXFiles(_files(pages, names), fileNameOverrides: names);
       });
 
   @override
@@ -425,18 +260,35 @@ class _CharacterShareImageScreenState extends State<CharacterShareImageScreen> {
       body: SafeArea(
         child: Column(children: [
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Center(
-                child: FittedBox(
-                  fit: BoxFit.contain,
-                  child: RepaintBoundary(
-                    key: _boundary,
-                    child: CharacterShareCard(character: widget.character, system: widget.system),
-                  ),
-                ),
-              ),
-            ),
+            // 2.0.8: as páginas uma embaixo da outra, com rolagem.
+            child: Builder(builder: (context) {
+              final count = shareCardPageCount(context, widget.character, widget.system);
+              while (_boundaries.length < count) {
+                _boundaries.add(GlobalKey(debugLabel: 'share-page-${_boundaries.length + 1}'));
+              }
+              if (_boundaries.length > count) _boundaries.removeRange(count, _boundaries.length);
+              return SingleChildScrollView(
+                key: const ValueKey('share-pages'),
+                padding: const EdgeInsets.all(16),
+                child: Column(children: [
+                  for (var i = 0; i < count; i++) ...[
+                    if (i > 0) const SizedBox(height: 16),
+                    Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: shareCardWidth),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: RepaintBoundary(
+                            key: _boundaries[i],
+                            child: CharacterShareCard(character: widget.character, system: widget.system, page: i),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ]),
+              );
+            }),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),

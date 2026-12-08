@@ -29,9 +29,9 @@ Character _character(List<Map<String, dynamic>> tree) => Character(
     );
 
 /// 1.3.96: a legenda saiu do topo da árvore e fica no "?" (diálogo
-/// "Legenda"). Abre, diz se "Talento → Façanha → Lenda" aparece e fecha.
+/// "Legenda"). 2.0.8: o "?" virou o botão "Códice". Abre, diz se "Talento → Façanha → Lenda" aparece e fecha.
 Future<bool> _tierLegendShown(WidgetTester tester) async {
-  await tester.tap(find.byTooltip('Legenda'));
+  await tester.tap(find.byKey(const ValueKey('skill-tree-codex-button')));
   for (var i = 0; i < 4; i++) {
     await tester.pump(const Duration(milliseconds: 100));
   }

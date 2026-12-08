@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 // Fora do Web: sem download nem instalação de PWA.
-bool canShareFiles() => false;
+bool canShareFiles({int count = 1}) => false;
 bool canShareText() => false;
 bool download(Uint8List bytes, String fileName, String mimeType) => false;
 String installState() => 'none';

@@ -47,9 +47,10 @@ void main() {
     await pumpPreview(tester, ana(), system);
     final card = find.byKey(const ValueKey('share-card'));
     expect(card, findsOneWidget);
-    expect(tester.getSize(card), shareCardSize);
     // 2.0.7: 2:3 (era 4:5), para caber a seção Habilidades (autorizado).
-    expect(shareCardSize.width / shareCardSize.height, 2 / 3);
+    // 2.0.8: largura 360 e altura pelo conteúdo, de 2:3 a 9:16 (autorizado).
+    expect(tester.getSize(card).width, shareCardWidth);
+    expect(tester.getSize(card).height, inInclusiveRange(shareCardMinHeight, shareCardMaxHeight));
     // 2.0.7: abaixo do nome, "Sistema · Classe · Nível N" (sem classe aqui).
     for (final text in ['Ana', 'Sistema da Mesa · Nível 1', 'Vida', '7 / 10', 'Mana', '3 / 5', 'FOR', '12', 'Envenenado', 'Minha condição', 'Grimório']) {
       expect(find.descendant(of: card, matching: find.text(text)), findsOneWidget, reason: text);
@@ -78,7 +79,10 @@ void main() {
     expect(header.getUint32(4), 1620); // 2.0.7: 1080x1620 (era 1350).
   });
 
-  testWidgets('ficha com muitos itens cabe no cartão (+N) sem estouro, até com texto grande', (tester) async {
+  // 2.0.8: todos os recursos aparecem (sem "+N recursos"), em páginas de
+  // 9:16 quando não cabem numa só (autorizado); atributos e condições
+  // continuam com o "+N".
+  testWidgets('ficha com muitos itens cabe nas páginas sem estouro, até com texto grande', (tester) async {
     final big = RpgSystem(
       id: 'big',
       name: 'Sistema com um nome muito muito comprido para caber',
@@ -97,10 +101,14 @@ void main() {
     await pumpPreview(tester, character, big, textScale: 2.0);
     expect(tester.takeException(), isNull);
     final card = find.byKey(const ValueKey('share-card'));
-    expect(tester.getSize(card), shareCardSize);
-    expect(find.descendant(of: card, matching: find.text('+9 recursos')), findsOneWidget);
-    expect(find.descendant(of: card, matching: find.text('+10')), findsOneWidget);
-    expect(find.descendant(of: card, matching: find.text('+5')), findsOneWidget);
+    expect(tester.getSize(card), const Size(shareCardWidth, shareCardMaxHeight));
+    for (final r in big.resources) {
+      expect(find.descendant(of: card, matching: find.byKey(ValueKey('share-resource-$r'))), findsOneWidget, reason: r);
+    }
+    expect(find.textContaining('recursos'), findsNothing);
+    final pages = find.byKey(const ValueKey('share-pages'));
+    expect(find.descendant(of: pages, matching: find.text('+10')), findsOneWidget);
+    expect(find.descendant(of: pages, matching: find.text('+5')), findsOneWidget);
   });
 
   test('nome do arquivo e limites', () {

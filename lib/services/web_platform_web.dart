@@ -5,15 +5,17 @@ import 'dart:typed_data';
 
 JSObject? get _navigator => globalContext.getProperty<JSObject?>('navigator'.toJS);
 
-bool canShareFiles() {
+bool canShareFiles({int count = 1}) {
   try {
     final navigator = _navigator;
     if (navigator == null || !navigator.has('share') || !navigator.has('canShare')) return false;
     final fileClass = globalContext.getProperty<JSFunction?>('File'.toJS);
     if (fileClass == null) return false;
     final options = JSObject()..setProperty('type'.toJS, 'image/png'.toJS);
-    final file = fileClass.callAsConstructor<JSObject>(<JSAny>[].toJS, 'grimorio.png'.toJS, options);
-    final data = JSObject()..setProperty('files'.toJS, <JSAny>[file].toJS);
+    final files = <JSAny>[
+      for (var i = 0; i < (count < 1 ? 1 : count); i++) fileClass.callAsConstructor<JSObject>(<JSAny>[].toJS, 'grimorio-$i.png'.toJS, options),
+    ];
+    final data = JSObject()..setProperty('files'.toJS, files.toJS);
     final result = navigator.callMethod<JSAny?>('canShare'.toJS, data);
     return result.isA<JSBoolean>() && (result as JSBoolean).toDart;
   } catch (_) {

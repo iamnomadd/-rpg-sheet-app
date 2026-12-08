@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.8
+
+- Códice da árvore com o significado de cada ramo
+- Imagem da ficha com descrições e várias páginas quando precisa
+
 ## 2.0.7
 
 - Árvore organizada por tier, com o ramo indicado em cada habilidade
