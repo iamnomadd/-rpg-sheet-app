@@ -41,6 +41,7 @@ import '../../widgets/card_spacing.dart';
 import '../../widgets/dispose_on_removed.dart';
 import '../../widgets/text_growth.dart';
 import '../../widgets/page_ticker_mode.dart';
+import '../../widgets/detail_panel.dart';
 
 part 'character_status_tab.dart';
 part 'character_em_cena.dart';

@@ -63,6 +63,21 @@ Future<void> _finish(WidgetTester tester) async {
 
 Finder get _quickActions => find.byKey(const ValueKey('general-item-quickActions'));
 
+/// 2.0.4: os dados viraram linhas do card de status (rótulo + valor); esta
+/// leitura monta o mesmo texto de antes ("Dano X • Custo N recurso • ...").
+String _data(WidgetTester tester, Finder panel) {
+  final rows = find.descendant(of: panel, matching: find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('item-details-row-')));
+  return [
+    for (final row in rows.evaluate())
+      () {
+        final texts = tester.widgetList<Text>(find.descendant(of: find.byWidget(row.widget), matching: find.byType(Text))).map((t) => t.data!).toList();
+        final (label, value) = (texts.first, texts.last);
+        if (label == 'Duração') return value == 'Instantânea' ? value : 'Duração: $value';
+        return '$label $value';
+      }(),
+  ].join(' • ');
+}
+
 /// Cartão de ação rápida de [name].
 Finder _card(String name) => find.ancestor(of: find.descendant(of: _quickActions, matching: find.text(name)), matching: find.byType(Card)).first;
 
@@ -111,14 +126,14 @@ void main() {
       await tester.tap(find.descendant(of: _quickActions, matching: find.text(name)));
       await _settle(tester);
       final panel = find.byKey(const ValueKey('item-details'));
-      expect(tester.widget<Text>(find.descendant(of: panel, matching: find.byKey(const ValueKey('item-details-data')))).data, data, reason: name);
+      expect(_data(tester, panel), data, reason: name);
       await tester.tap(find.descendant(of: panel, matching: find.widgetWithText(OutlinedButton, 'Fechar')));
       await _settle(tester);
     }
     // "Foco" (sem durationType): o painel mostra só o custo.
     await tester.tap(find.descendant(of: _quickActions, matching: find.text('Foco')));
     await _settle(tester);
-    expect(tester.widget<Text>(find.byKey(const ValueKey('item-details-data'))).data, 'Custo 1 Êxtase');
+    expect(_data(tester, find.byKey(const ValueKey('item-details'))), 'Custo 1 Êxtase');
     await _finish(tester);
   });
 
