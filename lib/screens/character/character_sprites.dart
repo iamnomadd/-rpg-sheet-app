@@ -2,14 +2,25 @@
 
 import 'dart:ui' show FilterQuality;
 
-/// Pose do personagem: 'incapacitated', 'critical', 'agony' ou 'normal'.
-String characterPoseFor({required int life, required int lifeMax, required bool hasNegativeStatus}) {
-  final lifeRatio = lifeMax > 0 ? (life / lifeMax).clamp(0.0, 1.0) : 1.0;
+/// 2.3.0: pose por vida em terços (conta inteira, sem arredondamento):
+/// - 'critical': vida em 1/3 do máximo ou menos (perdeu 2/3 ou mais);
+/// - 'agony' ("ferido"): vida em 2/3 do máximo ou menos (perdeu 1/3 ou mais).
+/// Com [lifeMax] <= 0, conta como vida cheia.
+String characterLifePose({required int life, required int lifeMax}) {
   if (life <= 0) return 'incapacitated';
-  if (lifeRatio <= .30) return 'critical';
-  if (lifeRatio <= .40) return 'agony';
-  if (hasNegativeStatus) return 'agony';
+  if (lifeMax <= 0) return 'normal';
+  if (life * 3 <= lifeMax) return 'critical';
+  if (life * 3 <= lifeMax * 2) return 'agony';
   return 'normal';
+}
+
+/// Pose do personagem: 'incapacitated', 'critical', 'agony' ou 'normal'.
+/// A vida decide primeiro ([characterLifePose]); condição negativa usa
+/// 'agony' quando a vida não pede outra pose.
+String characterPoseFor({required int life, required int lifeMax, required bool hasNegativeStatus}) {
+  final pose = characterLifePose(life: life, lifeMax: lifeMax);
+  if (pose == 'normal' && hasNegativeStatus) return 'agony';
+  return pose;
 }
 
 const _defaultCharacterSprites = <String, String>{
@@ -22,25 +33,38 @@ const _defaultCharacterSprites = <String, String>{
 /// Sprites próprios por tema (4 poses cada). Temas fora deste mapa usam
 /// [_defaultCharacterSprites].
 const _themeCharacterSprites = <String, Map<String, String>>{
+  // 2.3.0: personagens pintados novos. Os sprites antigos (vampiric_*.png,
+  // cyberpunk_*.png, pirate_skeleton_*.png e pirate_*.webp) ficam no
+  // repositório, sem uso.
+  'medieval': {
+    'incapacitated': 'assets/character2d/knight_incapacitated.png',
+    'critical': 'assets/character2d/knight_critical.png',
+    'agony': 'assets/character2d/knight_agony.png',
+    'normal': 'assets/character2d/knight_normal.png',
+  },
   'vampire': {
-    'incapacitated': 'assets/character2d/vampiric_incapacitated.png',
-    'critical': 'assets/character2d/vampiric_critical.png',
-    'agony': 'assets/character2d/vampiric_agony.png',
-    'normal': 'assets/character2d/vampiric_normal.png',
+    'incapacitated': 'assets/character2d/vampire_painted_incapacitated.png',
+    'critical': 'assets/character2d/vampire_painted_critical.png',
+    'agony': 'assets/character2d/vampire_painted_agony.png',
+    'normal': 'assets/character2d/vampire_painted_normal.png',
   },
   'cyberpunk': {
-    'incapacitated': 'assets/character2d/cyberpunk_incapacitated.png',
-    'critical': 'assets/character2d/cyberpunk_critical.png',
-    'agony': 'assets/character2d/cyberpunk_agony.png',
-    'normal': 'assets/character2d/cyberpunk_normal.png',
+    'incapacitated': 'assets/character2d/cyber_merc_incapacitated.png',
+    'critical': 'assets/character2d/cyber_merc_critical.png',
+    'agony': 'assets/character2d/cyber_merc_agony.png',
+    'normal': 'assets/character2d/cyber_merc_normal.png',
   },
-  // 2.2.0: Pirata = pirata esqueleto, em arte pintada. Os pirate_*.webp
-  // antigos ficam no repositório, sem uso.
   'parchment': {
-    'incapacitated': 'assets/character2d/pirate_skeleton_incapacitated.png',
-    'critical': 'assets/character2d/pirate_skeleton_critical.png',
-    'agony': 'assets/character2d/pirate_skeleton_agony.png',
-    'normal': 'assets/character2d/pirate_skeleton_normal.png',
+    'incapacitated': 'assets/character2d/pirate_captain_incapacitated.png',
+    'critical': 'assets/character2d/pirate_captain_critical.png',
+    'agony': 'assets/character2d/pirate_captain_agony.png',
+    'normal': 'assets/character2d/pirate_captain_normal.png',
+  },
+  'infernal': {
+    'incapacitated': 'assets/character2d/infernal_demon_incapacitated.png',
+    'critical': 'assets/character2d/infernal_demon_critical.png',
+    'agony': 'assets/character2d/infernal_demon_agony.png',
+    'normal': 'assets/character2d/infernal_demon_normal.png',
   },
   // 2.1.0: Arcano (mago), em arte pintada (ver [characterArtStyleFor]).
   'arcane': {
@@ -62,6 +86,10 @@ enum CharacterArtStyle { pixel, painted }
 const _themeCharacterArtStyles = <String, CharacterArtStyle>{
   'arcane': CharacterArtStyle.painted,
   'parchment': CharacterArtStyle.painted,
+  'medieval': CharacterArtStyle.painted,
+  'vampire': CharacterArtStyle.painted,
+  'cyberpunk': CharacterArtStyle.painted,
+  'infernal': CharacterArtStyle.painted,
 };
 
 /// Estilo da arte do personagem 2D no tema [themeId] (padrão: pixel).

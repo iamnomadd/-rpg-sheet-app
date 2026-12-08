@@ -101,17 +101,17 @@ Os arquivos estáticos usam cache primeiro, então sem subir a versão os usuár
 - Cada tema tem identidade própria e, quando aplicável, personagem próprio. IDs internos: Vampírico = 'vampire'; Cyberpunk = 'cyberpunk'; Pirata = 'parchment'; Arcano = 'arcane'. Os ids não são previsíveis: confirme em lib/app/theme.dart antes de usar.
 - O widget de combate é `_CombatCharacter2D`, em lib/screens/character/character_2d.dart (parte do character_screen.dart). Os sprites ficam em assets/character2d/ e o mapa tema → sprites é `_themeCharacterSprites`, em lib/screens/character/character_sprites.dart. Os temas sem personagem próprio usam normal.png, agony.png e incapacitated.png.
 - O tema Arcano ('arcane') usa arcane_normal.png, arcane_agony.png, arcane_critical.png e arcane_incapacitated.png.
-- O tema Pirata ('parchment') usa pirate_skeleton_normal.png, pirate_skeleton_agony.png, pirate_skeleton_critical.png e pirate_skeleton_incapacitated.png (pirata esqueleto, arte pintada). Os pirate_*.webp antigos ficam no repositório, sem uso.
+- Sprites por tema (arte pintada, 4 estados cada: normal, agony, critical, incapacitated): Pirata ('parchment') = pirate_captain_*.png; Vampírico ('vampire') = vampire_painted_*.png; Cyberpunk ('cyberpunk') = cyber_merc_*.png; Medieval ('medieval') = knight_*.png; Infernal ('infernal') = infernal_demon_*.png. Os antigos (vampiric_*.png, cyberpunk_*.png, pirate_skeleton_*.png e pirate_*.webp) ficam no repositório, sem uso.
 - Nunca altere o personagem de um tema ao mexer em outro.
-- Pose por vida (já implementada em `_pose`, não altere sem pedido): vida <= 0 incapacitado; vida > 0 e <= 30% crítico; 31% a 40% agony; condição negativa também usa agony quando não está crítico; demais normal.
-- Estilo da arte por tema: `CharacterArtStyle` (pixel ou painted), no mapa de estilo de character_sprites.dart (`characterArtStyleFor`). O padrão é pixel; hoje os temas painted são Arcano e Pirata. Para trocar o estilo de um tema no futuro, mude o mapa de estilo junto com os arquivos novos, sem mexer na renderização.
+- Pose por vida em terços (já implementada em `characterPoseFor`/`characterLifePose`, não altere sem pedido; conta inteira): vida <= 0 incapacitado; vida × 3 <= máximo crítico (perdeu 2/3 ou mais); vida × 3 <= máximo × 2 agony/"Ferido" (perdeu 1/3 ou mais); condição negativa também usa agony quando a vida está normal; demais normal. Máximo <= 0 conta como vida cheia.
+- Estilo da arte por tema: `CharacterArtStyle` (pixel ou painted), no mapa de estilo de character_sprites.dart (`characterArtStyleFor`). O padrão é pixel; hoje os temas painted são Arcano, Pirata, Medieval, Vampírico, Cyberpunk e Infernal. Para trocar o estilo de um tema no futuro, mude o mapa de estilo junto com os arquivos novos, sem mexer na renderização.
 - Área do sprite: a mesma em todos os temas (pixel ou pintada, com ou sem sprite próprio): 260 de largura (limitada pela largura do card) × 212 de altura (`characterSpriteAreaWidth`/`characterSpriteAreaHeight`), BoxFit.contain, alinhada embaixo no centro (pés na mesma linha). O card (altura 220) não pode mudar de altura entre estados.
 - Pixel art (padrão):
   - Renderização: FilterQuality.none e isAntiAlias false.
   - Animação do estado Crítico dos temas com sprite próprio: movimento SOMENTE em pixels inteiros (1 a 2 px), sem escala nem rotação no sprite, para não borrar o pixel art.
   - Com "reduzir movimento" ativado, X e Y ficam em 0.
   - Não altere a animação dos temas que já estão no ar sem pedido explícito.
-- Arte pintada (temas marcados como painted em character_sprites.dart; hoje Arcano e Pirata):
+- Arte pintada (temas marcados como painted em character_sprites.dart; hoje Arcano, Pirata, Medieval, Vampírico, Cyberpunk e Infernal):
   - Renderização: FilterQuality.medium e isAntiAlias true.
   - Crítico com respiração leve (`PaintedCriticalBreath`, com a altura 212 da área): até 2 px e até 1,5% de escala vertical, ancorada nos pés (alinhamento inferior), ciclo contínuo de ~2,4 s, sem rotação.
   - Com "reduzir movimento" ativado, sem animação (escala 1, deslocamento 0).

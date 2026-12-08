@@ -17,10 +17,12 @@ import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _ownSprite = <String, String>{
-  'vampire': 'assets/character2d/vampiric_normal.png',
-  'cyberpunk': 'assets/character2d/cyberpunk_normal.png',
-  // 2.2.0: o Pirata ganhou o pirata esqueleto (arte pintada).
-  'parchment': 'assets/character2d/pirate_skeleton_normal.png',
+  // 2.3.0: personagens pintados novos (pedido).
+  'vampire': 'assets/character2d/vampire_painted_normal.png',
+  'cyberpunk': 'assets/character2d/cyber_merc_normal.png',
+  'parchment': 'assets/character2d/pirate_captain_normal.png',
+  'medieval': 'assets/character2d/knight_normal.png',
+  'infernal': 'assets/character2d/infernal_demon_normal.png',
   // 2.1.0: o Arcano ganhou o mago (arte pintada).
   'arcane': 'assets/character2d/arcane_normal.png',
 };
