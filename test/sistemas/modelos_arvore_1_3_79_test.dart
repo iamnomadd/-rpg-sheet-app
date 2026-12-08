@@ -144,7 +144,8 @@ void main() {
       // Detalhe: só a descrição (sem textos de nível).
       await tester.tap(find.text('Passo Silencioso'));
       await settle(tester);
-      expect(find.text('Move-se sem fazer barulho.'), findsOneWidget);
+      // 2.0.6: a descrição também aparece no cartão; aqui, só no painel.
+      expect(find.descendant(of: find.byKey(const ValueKey('node-details')), matching: find.text('Move-se sem fazer barulho.')), findsOneWidget);
       expect(find.textContaining('Agora:'), findsNothing);
       // 1.3.101: a ligação vale sempre: desbloquear cria a habilidade.
       await tester.tap(find.text('Desbloquear'));

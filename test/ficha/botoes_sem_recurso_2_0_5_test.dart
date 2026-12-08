@@ -73,7 +73,7 @@ Finder _card(String name) => find.ancestor(of: find.descendant(of: _quickActions
 
 void main() {
   for (final (name, label, title, detail) in [
-    ('Pistola de pederneira', 'Atacar', 'Sem munição', 'Recarregue a Pistola de pederneira.'),
+    ('Pistola de pederneira', 'Atacar', 'Sem munição', 'Recarregue: Pistola de pederneira.'),
     ('Bola de Fogo', 'Lançar', 'PM insuficiente', 'Precisa de 2, você tem 1.'),
     ('Poção de cura', 'Usar', 'Sem unidades', 'Não há mais Poção de cura no inventário.'),
   ]) {

@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:rpg_sheet_app/app/app.dart';
-import 'package:rpg_sheet_app/app/theme.dart';
 import 'package:rpg_sheet_app/models/character.dart';
 import 'package:rpg_sheet_app/models/rpg_system.dart';
 import 'package:rpg_sheet_app/screens/character/skill_tree_screen.dart';
@@ -64,25 +63,27 @@ void main() {
     for (final entry in _expected.entries) {
       final icon = _cardIcon(tester, entry.key);
       expect(icon.icon, entry.value, reason: entry.key);
-      expect(icon.size, 18);
+      // 2.0.6: silhueta de 22 px no compacto (antes 18).
+      expect(icon.size, 22);
     }
     await _finish(tester);
   });
 
-  testWidgets('cartão normal (com ramos): os mesmos ícones, tamanho 24', (tester) async {
+  testWidgets('cartão normal (com ramos): os mesmos ícones, tamanho 28 (2.0.6; antes 24)', (tester) async {
     await _pump(tester, width: 800, branches: true);
     for (final entry in _expected.entries) {
       final icon = _cardIcon(tester, entry.key);
       expect(icon.icon, entry.value, reason: entry.key);
-      expect(icon.size, 24);
+      expect(icon.size, 28);
     }
     await _finish(tester);
   });
 
-  testWidgets('nó de outra classe na mesma árvore continua com o ícone de hoje', (tester) async {
+  testWidgets('nó de outra classe na mesma árvore usa a silhueta (2.0.6)', (tester) async {
     final other = Map<String, dynamic>.from(SkillTreeTemplates.forClass('Guerreiro').first);
     await _pump(tester, width: 800, branches: true, extra: [other]);
-    expect(_cardIcon(tester, other['name'] as String).icon, themedIcon('classic', 'skillTree'), reason: 'tema do AppState (padrão: Clássico)');
+    // 2.0.6: ícone em silhueta pelo nome/descrição/ramo, não mais o da aba.
+    expect(_cardIcon(tester, other['name'] as String).icon, skillNodeSilhouette(other, branch: null));
     // E a cor é a mesma dos outros cartões (a da borda).
     expect(_cardIcon(tester, 'PV').color, isNotNull);
     await _finish(tester);

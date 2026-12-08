@@ -289,7 +289,7 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
   };
 
   Widget _tabPage(String id, Character c, RpgSystem system) => switch (id) {
-    'general' => _GeneralTab(character: c, system: system, anchors: _emCenaAnchors, onSaveLayout: _saveGeneralLayout, onChangeResource: _changeResource, onEditResource: _editResource, onEditAttribute: _editAttribute),
+    'general' => _GeneralTab(character: c, system: system, onSaveLayout: _saveGeneralLayout, onChangeResource: _changeResource, onEditResource: _editResource, onEditAttribute: _editAttribute),
     'attributesResources' => _AttributesResourcesTab(character: c, system: system, onEditAttribute: _editAttribute, onChangeResource: _changeResource, onEditResource: _editResource),
     'abilities' => _CharacterItemsTab(character: c, items: c.abilities, descriptions: c.abilityDescriptions, details: c.abilityDetails, title: 'Habilidades', singular: 'habilidade', hint: 'Nome da habilidade', iconRole: 'abilities', isAbility: true),
     'skillTree' => SkillTreeScreen(characterId: c.id, embedded: true),
@@ -447,8 +447,6 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
           }
           // 72 com texto 1.0; com texto maior, cresce o mesmo que o rótulo.
           final tabsHeight = 72 + textGrowth(context, 'Ág', Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w800));
-          // Em Cena no painel esquerdo não tem barra fixa por cima.
-          _emCenaAnchors.pinnedHeight = leftId == 'general' ? 0 : tabsHeight;
           final tabsHeader = SliverPersistentHeader(
             pinned: true,
             delegate: _CharacterTabsHeader(
@@ -624,10 +622,6 @@ abstract class _CharacterScreenStateBase extends State<CharacterScreen> {
   bool _userPickedTab = false;
   /// Tela do monitoramento de erros antes de a ficha abrir.
   String? _screenBeforeSheet;
-
-  /// Âncoras do Em Cena (cards e cabeçalhos dos grupos), para as pílulas do
-  /// card Sessão rolarem até o lugar certo.
-  final _emCenaAnchors = _EmCenaAnchors();
 
   // Métodos usados de um arquivo `part` em outro (implementados na classe ou nos mixins).
   Character? _findCharacter(AppState state);

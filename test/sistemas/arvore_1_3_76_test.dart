@@ -330,7 +330,9 @@ void main() {
     testWidgets('bloquear um pai com filho desbloqueado mostra a mensagem e não bloqueia', (tester) async {
       // 1.3.78: com o Aprimoramento ligado o cadeado abre o detalhe; aqui, a árvore simples.
       final c = await pump(tester, _character([_node('a', level: 1, unlocked: true), _node('b', parent: 'a', level: 2, unlocked: true)]), system: _system(ranks: false));
-      await tester.tap(find.byTooltip('Bloquear').first);
+      // 2.0.6: o cartão não tem mais o botão de bloquear; bloquear fica no painel.
+      await openDetail(tester, 'Nó a');
+      await tester.tap(find.byKey(const ValueKey('node-primary-action')));
       await settle(tester);
       expect(find.text('Bloqueie primeiro as habilidades que dependem desta.'), findsOneWidget);
       expect(c.skillTree.first['unlocked'], isTrue);
@@ -443,7 +445,9 @@ void main() {
       expect(c.abilityDescriptions['Nó a'], 'Minha habilidade');
       expect(c.abilityDetails['Nó a'], {'category': 'Técnica'});
       // Voltar a 0 não remove a habilidade que não veio da árvore (e nem pergunta).
-      await tester.tap(find.byTooltip('Bloquear'));
+      // 2.0.6: o cartão não tem mais o botão de bloquear; bloquear fica no painel.
+      await openDetail(tester, 'Nó a');
+      await tester.tap(find.byKey(const ValueKey('node-primary-action')));
       await settle(tester);
       expect(find.byType(AlertDialog), findsNothing);
       expect(c.abilities, ['Nó a']);
