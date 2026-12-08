@@ -70,8 +70,6 @@ void main() {
     }
   }
 
-  double cardHeight(WidgetTester tester, String name) => tester.getSize(find.ancestor(of: find.text(name), matching: find.byType(Material)).first).height;
-
   test('skillTreeTierLabel recebe o nível: 1 Talento, 2 Façanha, 3 Lenda', () {
     expect([skillTreeTierLabel(1), skillTreeTierLabel(2), skillTreeTierLabel(3)], ['Talento', 'Façanha', 'Lenda']);
     expect(skillTreeRanksLegend, 'Cada habilidade sobe até 3 pontos: Talento → Façanha → Lenda.');
@@ -82,7 +80,8 @@ void main() {
       {'id': 'a', 'name': 'Nó a', 'parentId': '', 'level': 1, 'unlocked': true, 'rankTexts': ['Dano 1d6', 'Dano 2d6', 'Dano 3d6']},
     ]);
     final node = c.skillTree.single;
-    final talento = cardHeight(tester, 'Nó a');
+    // 2.0.7: no cartão em linha o tipo não muda a altura (autorizado); o
+    // visual do tipo é o selo e, na Lenda, a borda e o brilho.
     expect(find.text('Façanha'), findsNothing, reason: 'Talento não tem selo');
     expect(find.textContaining('/3'), findsNothing);
     expect(await _tierLegendShown(tester), isTrue);
@@ -95,8 +94,7 @@ void main() {
     await settle(tester);
     expect(nodeRank(node), 2);
     expect(find.text('Façanha'), findsOneWidget);
-    final facanha = cardHeight(tester, 'Nó a');
-    expect(facanha, greaterThan(talento));
+    expect(find.byKey(const ValueKey('skill-node-tier-a')), findsOneWidget);
 
     await tester.tap(find.text('Nó a'));
     await settle(tester);
@@ -106,7 +104,6 @@ void main() {
     expect(nodeRank(node), 3);
     expect(find.text('Lenda'), findsOneWidget);
     expect(find.byKey(const ValueKey('skill-node-lenda-a')), findsOneWidget);
-    expect(cardHeight(tester, 'Nó a'), greaterThan(facanha));
     expect(tester.binding.transientCallbackCount, 0);
 
     await tester.tap(find.text('Nó a'));
@@ -266,7 +263,9 @@ void main() {
       await tester.pumpWidget(ChangeNotifierProvider<AppState>.value(value: s, child: const MaterialApp(home: CharacterScreen(characterId: 'p1'))));
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('Árvore'), findsWidgets);
-      expect(File('lib/screens/character/character_screen.dart').readAsStringSync(), contains("'skillTree' => SkillTreeScreen(characterId: c.id, embedded: true)"));
+      // 2.0.7: as páginas das abas foram para character_screen_body.dart
+      // (divisão do character_screen.dart, só movendo código).
+      expect(File('lib/screens/character/character_screen_body.dart').readAsStringSync(), contains("'skillTree' => SkillTreeScreen(characterId: c.id, embedded: true)"));
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 1));
     });

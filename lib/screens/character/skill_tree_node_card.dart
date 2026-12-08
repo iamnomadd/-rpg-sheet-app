@@ -1,7 +1,8 @@
 part of 'skill_tree_screen.dart';
 
 // Cartões dos nós (inclusive o borrado de tier bloqueado), cabeçalho dos
-// tiers (2.0.6), linhas da árvore e NoWordBreak.
+// tiers (2.0.6) e NoWordBreak. 2.0.7: cartão em linha (filete do ramo à
+// esquerda) e sem as linhas entre os nós (a dependência fica no painel).
 
 class _SkillNodeCard extends StatelessWidget {
   final Map<String, dynamic> node;
@@ -14,6 +15,9 @@ class _SkillNodeCard extends StatelessWidget {
 
   /// Cor do ramo (vários ramos); null = cores de sempre.
   final Color? accent;
+
+  /// 2.0.7: nome do ramo (pequeno, em maiúsculas); null = árvore sem ramos.
+  final String? branchLabel;
 
   /// Funções ligadas no sistema: o Aprimoramento traz o visual por tipo
   /// (selo e tamanho pelo nível atual).
@@ -36,6 +40,7 @@ class _SkillNodeCard extends StatelessWidget {
     required this.onToggle,
     this.compact = false,
     this.accent,
+    this.branchLabel,
     this.tiers = true,
     this.ranks = true,
     this.bonusLine,
@@ -107,11 +112,12 @@ class _SkillNodeCard extends StatelessWidget {
     final stateLabel = unlocked ? 'Desbloqueada' : available ? 'Disponível' : closed ? 'Fechada' : 'Bloqueada';
     final level = nodeShownLevel(node);
     final name = node['name']?.toString() ?? 'Habilidade';
-    final description = skillNodeShortDescription(node);
+    final description = compact ? null : skillNodeShortDescription(node);
     final tier = tiers ? nodeTier(node) : 'talento';
     final tierText = skillNodeSealText(node);
     final rank = nodeRank(node), maxRank = nodeMaxRank(node);
-    final bonusShort = compact ? nodeStatBonusShort(node) : bonusLine;
+    final bonus = compact ? null : bonusLine;
+    final label = compact ? null : branchLabel;
     final semanticsLabel = [
       name,
       if (level != null) 'nível $level',
@@ -123,37 +129,26 @@ class _SkillNodeCard extends StatelessWidget {
     final iconSize = compact ? _skillNodeCompactIcon : _skillNodeIcon;
     final smallStyle = textTheme.labelSmall?.copyWith(fontSize: 10);
 
-    final badge = tier == 'talento'
+    final badge = tier == 'talento' || compact
         ? null
         : Container(
             key: ValueKey('skill-node-tier-${nodeId(node)}'),
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-            decoration: BoxDecoration(border: Border.all(color: borderColor.withValues(alpha: .8)), borderRadius: BorderRadius.circular(6)),
-            child: Text(skillTreeTierLabel(rank), style: smallStyle?.copyWith(color: borderColor)),
+            decoration: BoxDecoration(border: Border.all(color: (tier == 'lenda' ? palette.goldLight : borderColor).withValues(alpha: .8)), borderRadius: BorderRadius.circular(6)),
+            child: Text(skillTreeTierLabel(rank), maxLines: 1, style: smallStyle?.copyWith(color: tier == 'lenda' ? palette.goldLight : borderColor)),
           );
 
-    // Ícone em silhueta; fechada/bloqueada: cinza apagado e cadeado no canto.
+    // Ícone em silhueta: cor do ramo; fechada/bloqueada: cinza apagado.
     final grey = palette.creamMuted.withValues(alpha: .6);
     final iconWidget = SizedBox(
       key: ValueKey('skill-node-icon-${nodeId(node)}'),
-      width: iconSize + 8,
+      width: iconSize,
       height: iconSize,
-      child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-        Icon(icon, size: iconSize, color: shut ? grey : branchColor),
-        if (shut)
-          Positioned(
-            right: 0,
-            bottom: -2,
-            child: Tooltip(
-              message: closed ? 'Fechada pela escolha' : 'Requer pré-requisito',
-              child: Icon(Icons.lock_outline, key: ValueKey('skill-node-lock-${nodeId(node)}'), size: compact ? 11 : 13, color: palette.creamMuted),
-            ),
-          ),
-      ]),
+      child: Icon(icon, size: iconSize, color: shut ? grey : branchColor),
     );
 
-    // Marcadores do aprimoramento (●●○): só nos nós com níveis.
-    final dots = !ranks
+    // Marcadores do aprimoramento (●●○): só nos nós com níveis, abaixo do nome.
+    final dots = !ranks || compact
         ? null
         : Row(
             key: ValueKey('skill-node-ranks-${nodeId(node)}'),
@@ -174,10 +169,9 @@ class _SkillNodeCard extends StatelessWidget {
             ],
           );
 
-    // "+ Disponível": desbloqueia direto (o botão rápido da 2.0.5).
-    final availableChip = !available
-        ? null
-        : Tooltip(
+    // À direita: "+ Disponível" (desbloqueia direto) ou o cadeado da fechada.
+    final Widget? trailing = available
+        ? Tooltip(
             message: 'Desbloquear',
             child: Semantics(
               button: true,
@@ -188,7 +182,7 @@ class _SkillNodeCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(6),
                 onTap: lockedLevel != null ? null : onToggle,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                   // Uma linha só; em cartão estreito com texto grande, encolhe.
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
@@ -197,91 +191,114 @@ class _SkillNodeCard extends StatelessWidget {
                 ),
               ),
             ),
-          );
+          )
+        : shut
+            ? Tooltip(
+                message: closed ? 'Fechada pela escolha' : 'Requer pré-requisito',
+                child: Icon(Icons.lock_outline, key: ValueKey('skill-node-lock-${nodeId(node)}'), size: compact ? 14 : 16, color: palette.creamMuted),
+              )
+            : null;
 
-    final cardColor = Theme.of(context).cardTheme.color ?? palette.card;
-    final radius = compact ? 14.0 : 16.0;
-    final content = Padding(
-      padding: EdgeInsets.all(pad),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          if (badge != null) ...[badge, const SizedBox(height: 3)],
-          ExcludeSemantics(child: iconWidget),
-          const SizedBox(height: 4),
-          Flexible(
-            child: ExcludeSemantics(
-              child: NoWordBreak(
-                text: name,
-                style: _skillNodeNameStyle(compact).copyWith(color: shut ? palette.cream : null),
-                builder: (style) => Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: style),
-              ),
-            ),
-          ),
-          if (description != null) ...[
-            const SizedBox(height: 2),
-            ExcludeSemantics(
-              child: Text(
-                description,
-                key: ValueKey('skill-node-desc-${nodeId(node)}'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: smallStyle?.copyWith(color: palette.creamMuted),
-              ),
-            ),
-          ],
-          if (dots != null) ...[const SizedBox(height: 4), dots],
-          if (bonusShort != null) ...[
-            const SizedBox(height: 2),
-            NoWordBreak(
-              text: bonusShort,
-              style: smallStyle?.copyWith(color: borderColor),
-              builder: (style) => Text(bonusShort, key: ValueKey('skill-node-bonus-${nodeId(node)}'), textAlign: TextAlign.center, style: style),
-            ),
-          ],
-          if (availableChip != null) ...[const SizedBox(height: 2), availableChip],
-        ],
+    final nameText = ExcludeSemantics(
+      child: NoWordBreak(
+        text: name,
+        style: _skillNodeNameStyle(compact).copyWith(color: shut ? palette.cream : null),
+        builder: (style) => Text(name, maxLines: compact ? 1 : 2, overflow: TextOverflow.ellipsis, style: style),
       ),
     );
 
-    // Talento: o cartão de sempre. Façanha: borda dupla. Lenda: borda dupla
-    // na cor dourada da paleta e brilho suave estático (sem animação).
-    final outerWidth = tier == 'lenda' ? 2.5 : (unlocked ? 2.0 : 1.0);
+    final texts = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (label != null || badge != null) ...[
+          Row(children: [
+            if (label != null)
+              Flexible(
+                child: ExcludeSemantics(
+                  child: Text(
+                    label.toUpperCase(),
+                    key: ValueKey('skill-node-branch-${nodeId(node)}'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _skillNodeBranchStyle(smallStyle).copyWith(color: shut ? branchColor.withValues(alpha: .7) : branchColor),
+                  ),
+                ),
+              ),
+            if (label != null && badge != null) const SizedBox(width: 6),
+            if (badge != null) badge,
+          ]),
+          const SizedBox(height: 2),
+        ],
+        nameText,
+        if (dots != null) ...[const SizedBox(height: 4), dots],
+        if (description != null) ...[
+          const SizedBox(height: 2),
+          ExcludeSemantics(
+            child: Text(
+              description,
+              key: ValueKey('skill-node-desc-${nodeId(node)}'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: smallStyle?.copyWith(color: palette.creamMuted),
+            ),
+          ),
+        ],
+        if (bonus != null) ...[
+          const SizedBox(height: 2),
+          Text(bonus, key: ValueKey('skill-node-bonus-${nodeId(node)}'), style: smallStyle?.copyWith(color: borderColor)),
+        ],
+      ],
+    );
+
+    final cardColor = Theme.of(context).cardTheme.color ?? palette.card;
+    const radius = BorderRadius.horizontal(right: Radius.circular(10));
+    final content = Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Filete do ramo: sempre sólido, cantos retos; fechada: apagado.
+        Container(
+          key: ValueKey('skill-node-stripe-${nodeId(node)}'),
+          width: skillTreeStripeWidth,
+          color: shut ? branchColor.withValues(alpha: .4) : branchColor,
+        ),
+        SizedBox(width: pad),
+        Center(child: ExcludeSemantics(child: iconWidget)),
+        const SizedBox(width: _skillNodeIconGap),
+        Expanded(child: Padding(padding: EdgeInsets.symmetric(vertical: pad), child: Align(alignment: Alignment.centerLeft, child: texts))),
+        if (trailing != null) ...[
+          const SizedBox(width: 6),
+          Center(child: ConstrainedBox(constraints: BoxConstraints(maxWidth: _skillNodeTrailingMax), child: trailing)),
+        ],
+        SizedBox(width: pad),
+      ],
+    );
+
+    final outerWidth = tier == 'lenda' ? 2.5 : (unlocked ? 1.5 : 1.0);
     Widget card = Material(
       color: shut ? Color.alphaBlend(Colors.black.withValues(alpha: .28), cardColor) : cardColor,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(radius),
+        borderRadius: radius,
         // Disponível: a borda é tracejada (desenhada por cima).
         side: available ? BorderSide.none : BorderSide(color: borderColor.withValues(alpha: unlocked ? .9 : .4), width: outerWidth),
       ),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: tier == 'talento'
-            ? content
-            : Container(
-                margin: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(radius - 3),
-                  border: Border.all(color: (tier == 'lenda' ? palette.goldLight : borderColor).withValues(alpha: unlocked ? .75 : .4)),
-                ),
-                child: content,
-              ),
-      ),
+      child: InkWell(onTap: onTap, child: content),
     );
     if (available) {
       card = CustomPaint(
         key: ValueKey('skill-node-dashed-${nodeId(node)}'),
-        foregroundPainter: _DashedBorderPainter(color: branchColor.withValues(alpha: .85), radius: radius, width: tier == 'lenda' ? 2.5 : 1.5),
+        foregroundPainter: _DashedBorderPainter(color: branchColor.withValues(alpha: .85), radius: 10, width: tier == 'lenda' ? 2.5 : 1.5),
         child: card,
       );
     }
     if (tier == 'lenda') {
+      // Lenda: o brilho suave estático de antes (sem animação).
       card = DecoratedBox(
         key: ValueKey('skill-node-lenda-${nodeId(node)}'),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(radius),
+          borderRadius: radius,
           boxShadow: [BoxShadow(color: (accent ?? palette.gold).withValues(alpha: unlocked ? .35 : .15), blurRadius: 12)],
         ),
         child: card,
@@ -291,9 +308,15 @@ class _SkillNodeCard extends StatelessWidget {
   }
 }
 
-/// Estilo do nome no cartão (2.0.6: o mesmo para a medição da altura).
+/// Largura máxima do que fica à direita do cartão ("+ Disponível").
+const _skillNodeTrailingMax = 110.0;
+
+/// Estilo do nome no cartão (2.0.7: peso 500; o mesmo para a medição).
 TextStyle _skillNodeNameStyle(bool compact) =>
-    compact ? const TextStyle(fontWeight: FontWeight.w700, fontSize: 11, height: 1.15) : const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, height: 1.2);
+    compact ? const TextStyle(fontWeight: FontWeight.w500, fontSize: 13, height: 1.2) : const TextStyle(fontWeight: FontWeight.w500, fontSize: 14, height: 1.2);
+
+/// Rótulo do ramo no cartão (pequeno, em maiúsculas).
+TextStyle _skillNodeBranchStyle(TextStyle? small) => (small ?? const TextStyle(fontSize: 10)).copyWith(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: .8);
 
 /// Linha curta da descrição do cartão (a primeira linha da descrição do
 /// nó; o corte com "…" fica no Text); null sem descrição.
@@ -314,7 +337,8 @@ class _DashedBorderPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final rect = (Offset.zero & size).deflate(width / 2);
-    final path = Path()..addRRect(RRect.fromRectAndRadius(rect, Radius.circular(radius)));
+    // 2.0.7: cantos retos à esquerda (o filete do ramo) e arredondados à direita.
+    final path = Path()..addRRect(RRect.fromRectAndCorners(rect, topRight: Radius.circular(radius), bottomRight: Radius.circular(radius)));
     final paint = Paint()
       ..color = color
       ..strokeWidth = width
@@ -369,175 +393,6 @@ class _SkillTreeTierHeaderView extends StatelessWidget {
       }),
     );
   }
-}
-
-class _SkillTreePainter extends CustomPainter {
-  final List<Map<String, dynamic>> nodes;
-  final Map<String, Offset> positions;
-  final Map<String, double> heights;
-  final Map<String, _NodeState> states;
-  final double nodeWidth;
-  final double nodeHeight;
-  final Color activeColor;
-  final Color availableColor;
-  final Color lockedColor;
-  final Color orColor;
-  final bool showExclusive;
-
-  /// 2.0.6: faixas dos cabeçalhos de tier (as linhas não passam por cima) e
-  /// o modo lateral (tiers em colunas: linhas da direita para a esquerda).
-  final List<Rect> headers;
-  final bool lateral;
-
-  /// Cópia do que o desenho usa, tirada ao criar o pintor (2.0.0): os nós
-  /// podem ser alterados no lugar depois, então a comparação não depende
-  /// deles.
-  final List<String> _nodeLines;
-  final Map<String, Offset> _positionsAt;
-  final Map<String, double> _heightsAt;
-  final Map<String, _NodeState> _statesAt;
-
-  _SkillTreePainter({
-    required this.nodes,
-    required this.positions,
-    required this.heights,
-    required this.states,
-    required this.nodeWidth,
-    required this.nodeHeight,
-    required this.activeColor,
-    required this.availableColor,
-    required this.lockedColor,
-    required this.orColor,
-    this.showExclusive = true,
-    this.headers = const [],
-    this.lateral = false,
-  })  : _nodeLines = [for (final node in nodes) '${nodeId(node)}\u0000${node['parentId'] ?? ''}\u0000${nodeGroup(node)}'],
-        _positionsAt = Map.of(positions),
-        _heightsAt = Map.of(heights),
-        _statesAt = Map.of(states);
-
-  double _height(String id) => heights[id] ?? nodeHeight;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.save();
-    if (headers.isNotEmpty) {
-      final bands = Path();
-      for (final rect in headers) {
-        bands.addRect(Rect.fromLTRB(0, rect.top, size.width, rect.bottom));
-      }
-      canvas.clipPath(Path.combine(PathOperation.difference, Path()..addRect(Offset.zero & size), bands));
-    }
-    _paintLines(canvas, size);
-    canvas.restore();
-  }
-
-  void _paintLines(Canvas canvas, Size size) {
-    for (final node in nodes) {
-      final id = node['id']?.toString() ?? '';
-      final parentId = (node['parentId'] ?? '').toString();
-      if (parentId.isEmpty) continue;
-      final parent = positions[parentId];
-      final child = positions[id];
-      if (parent == null || child == null) continue;
-
-      final state = states[id] ?? _NodeState.locked;
-      final color = state == _NodeState.unlocked
-          ? activeColor
-          : state == _NodeState.available
-              ? availableColor
-              : lockedColor;
-      final paint = Paint()
-        ..color = color.withValues(alpha: state == _NodeState.locked || state == _NodeState.closed ? .38 : .75)
-        ..strokeWidth = state == _NodeState.unlocked ? 3 : 2
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round;
-
-      final Path path;
-      if (lateral && (child.dx - parent.dx).abs() > 1) {
-        // Tiers em colunas: da lateral do pai para a lateral do filho.
-        final toRight = child.dx > parent.dx;
-        final start = Offset(parent.dx + (toRight ? nodeWidth : 0), parent.dy + _height(parentId) / 2);
-        final end = Offset(child.dx + (toRight ? 0 : nodeWidth), child.dy + _height(id) / 2);
-        final middleX = (start.dx + end.dx) / 2;
-        path = Path()
-          ..moveTo(start.dx, start.dy)
-          ..cubicTo(middleX, start.dy, middleX, end.dy, end.dx, end.dy);
-      } else {
-        final start = Offset(parent.dx + nodeWidth / 2, parent.dy + _height(parentId));
-        final end = Offset(child.dx + nodeWidth / 2, child.dy);
-        final middleY = (start.dy + end.dy) / 2;
-        path = Path()
-          ..moveTo(start.dx, start.dy)
-          ..cubicTo(start.dx, middleY, end.dx, middleY, end.dx, end.dy);
-      }
-      canvas.drawPath(path, paint);
-    }
-
-    // Escolha exclusiva: um "OU" discreto entre os nós do mesmo grupo.
-    if (!showExclusive) return;
-    final groups = <String, List<String>>{};
-    for (final node in nodes) {
-      final group = nodeGroup(node);
-      final id = nodeId(node);
-      if (group.isNotEmpty && positions.containsKey(id)) groups.putIfAbsent(group, () => []).add(id);
-    }
-    final dash = Paint()
-      ..color = orColor.withValues(alpha: .5)
-      ..strokeWidth = 1
-      ..style = PaintingStyle.stroke;
-    for (final ids in groups.values) {
-      ids.sort((a, b) => positions[a]!.dx.compareTo(positions[b]!.dx));
-      for (var i = 0; i + 1 < ids.length; i++) {
-        var a = positions[ids[i]]!;
-        var b = positions[ids[i + 1]]!;
-        var aId = ids[i], bId = ids[i + 1];
-        final Offset from, to;
-        final stacked = (a.dx - b.dx).abs() < 1 && (a.dy - b.dy).abs() > 1;
-        if (stacked) {
-          // Empilhados (modo lateral): o "OU" no espaço entre os dois.
-          if (b.dy < a.dy) {
-            (a, b) = (b, a);
-            (aId, bId) = (bId, aId);
-          }
-          from = Offset(a.dx + nodeWidth / 2, a.dy + _height(aId));
-          to = Offset(b.dx + nodeWidth / 2, b.dy);
-        } else {
-          from = Offset(a.dx + nodeWidth / 2, a.dy + _height(aId) + 6);
-          to = Offset(b.dx + nodeWidth / 2, b.dy + _height(bId) + 6);
-        }
-        final distance = (to - from).distance;
-        final steps = (distance / 6).floor();
-        for (var s = 0; s < steps; s += 2) {
-          canvas.drawLine(Offset.lerp(from, to, s / steps)!, Offset.lerp(from, to, math.min(1.0, (s + 1) / steps))!, dash);
-        }
-        final painter = TextPainter(
-          text: TextSpan(text: 'OU', style: TextStyle(color: orColor, fontSize: 9, fontWeight: FontWeight.w700)),
-          textDirection: TextDirection.ltr,
-        )..layout();
-        final mid = Offset.lerp(from, to, .5)!;
-        painter.paint(canvas, mid - Offset(painter.width / 2, stacked ? painter.height / 2 : -1));
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _SkillTreePainter oldDelegate) =>
-      // 2.0.0: só quando algo desenhado mudou (nós, posições, alturas,
-      // estados, cores, tamanho dos cartões ou o "OU").
-      !listEquals(_nodeLines, oldDelegate._nodeLines) ||
-      !mapEquals(_positionsAt, oldDelegate._positionsAt) ||
-      !mapEquals(_heightsAt, oldDelegate._heightsAt) ||
-      !mapEquals(_statesAt, oldDelegate._statesAt) ||
-      nodeWidth != oldDelegate.nodeWidth ||
-      nodeHeight != oldDelegate.nodeHeight ||
-      activeColor != oldDelegate.activeColor ||
-      availableColor != oldDelegate.availableColor ||
-      lockedColor != oldDelegate.lockedColor ||
-      orColor != oldDelegate.orColor ||
-      showExclusive != oldDelegate.showExclusive ||
-      lateral != oldDelegate.lateral ||
-      !listEquals(headers, oldDelegate.headers);
 }
 
 /// Texto que nunca parte uma palavra no meio (1.3.92): se a maior palavra

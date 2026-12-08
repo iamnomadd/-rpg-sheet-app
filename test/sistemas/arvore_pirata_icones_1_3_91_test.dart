@@ -13,11 +13,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const _expected = {'PV': Icons.favorite, 'PM': Icons.water_drop, 'Vigor': Icons.bolt, 'Resistência': Icons.shield};
 
-Future<void> _pump(WidgetTester tester, {required double width, required bool branches, List<Map<String, dynamic>> extra = const []}) async {
+Future<void> _pump(WidgetTester tester, {required double width, required bool branches, List<Map<String, dynamic>> extra = const [], bool compact = false}) async {
   tester.view.physicalSize = Size(width, 2400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  SharedPreferences.setMockInitialValues({'auto_sync': false, 'reduce_animations': true});
+  SharedPreferences.setMockInitialValues({'auto_sync': false, 'reduce_animations': true, 'compact_mode': compact});
   final state = AppState();
   await state.load();
   final system = RpgSystem(id: 'sys', name: 'S', resources: ['PV', 'PM'], treeBranches: branches);
@@ -58,8 +58,10 @@ void main() {
     expect(skillNodeIcon(noBonus, Icons.account_tree), Icons.account_tree);
   });
 
-  testWidgets('cartão compacto (320 px, sem ramos): coração, gota, raio e escudo', (tester) async {
-    await _pump(tester, width: 320, branches: false);
+  // 2.0.7: o cartão compacto é o do modo compacto do app (antes, o cartão
+  // estreito de 320 px); autorizado.
+  testWidgets('cartão compacto (modo compacto, 320 px, sem ramos): coração, gota, raio e escudo', (tester) async {
+    await _pump(tester, width: 320, branches: false, compact: true);
     for (final entry in _expected.entries) {
       final icon = _cardIcon(tester, entry.key);
       expect(icon.icon, entry.value, reason: entry.key);

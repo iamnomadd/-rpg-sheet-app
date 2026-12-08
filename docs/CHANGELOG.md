@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.7
+
+- Árvore organizada por tier, com o ramo indicado em cada habilidade
+- Imagem da ficha com classe, nível e habilidades
+
 ## 2.0.6
 
 - Árvore com ícones em silhueta e tiers organizados

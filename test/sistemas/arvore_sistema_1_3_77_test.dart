@@ -240,11 +240,12 @@ void main() {
         await settle(tester);
       }
 
-      // Ramos: seções e gerenciador; o campo Ramo fica no editor principal.
+      // Ramos: rótulo do ramo nos cartões (2.0.7: sem seções por ramo) e
+      // gerenciador; o campo Ramo fica no editor principal.
       await setSystem(tester, _system(branches: true));
       expect(find.byTooltip('Ramos'), findsOneWidget);
-      expect(find.text('Fúria'), findsOneWidget);
-      expect(find.text('Geral'), findsOneWidget);
+      expect(find.text('FÚRIA'), findsWidgets);
+      expect(find.text('Geral'), findsNothing);
       expect(find.text('Lenda'), findsNothing);
       await editorShows({'branches'});
 

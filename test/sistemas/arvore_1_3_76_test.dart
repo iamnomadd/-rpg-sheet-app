@@ -191,7 +191,7 @@ void main() {
       }
     });
 
-    testWidgets('tela de ramos: criar, renomear e apagar sem diálogos; árvore em seções com a cor do ramo', (tester) async {
+    testWidgets('tela de ramos: criar, renomear e apagar sem diálogos; rótulo do ramo no cartão com a cor do ramo', (tester) async {
       final c = await pump(tester, _character([_node('a', level: 1), _node('b', level: 1)]));
       await tester.tap(find.byTooltip('Ramos'));
       await settle(tester);
@@ -202,14 +202,15 @@ void main() {
       await tester.pump();
       expect(c.skillTreeBranches.single['name'], 'Fúria');
       expect(find.byType(AlertDialog), findsNothing);
-      // Um nó no ramo: a árvore ganha as seções "Geral" e "Fúria".
+      // Um nó no ramo: 2.0.7 — sem seções por ramo; o cartão do nó mostra o
+      // rótulo "FÚRIA" na cor do ramo (o outro, sem ramo, não tem rótulo).
       c.skillTree.first['branchId'] = c.skillTreeBranches.single['id'];
       await state.updateCharacter(c);
       await tester.pageBack();
       await settle(tester);
-      expect(find.text('Geral'), findsOneWidget);
-      expect(find.text('Fúria'), findsOneWidget);
-      final title = tester.widget<Text>(find.text('Fúria'));
+      expect(find.text('Geral'), findsNothing);
+      expect(find.text('FÚRIA'), findsOneWidget);
+      final title = tester.widget<Text>(find.text('FÚRIA'));
       expect(title.style?.color, branchColor(c.skillTreeBranches.single));
       // Apagar o ramo: o nó volta para "Geral" e a árvore fica como antes.
       await tester.tap(find.byTooltip('Ramos'));
@@ -223,7 +224,7 @@ void main() {
   });
 
   group('tipos', () {
-    testWidgets('Talento, Façanha e Lenda têm tamanhos diferentes; Lenda sem animação com "reduzir movimento"', (tester) async {
+    testWidgets('Talento, Façanha e Lenda têm o selo e a moldura do tipo; Lenda sem animação com "reduzir movimento"', (tester) async {
       await pump(
         tester,
         _character([
@@ -234,9 +235,11 @@ void main() {
         ]),
         reduceAnimations: true,
       );
-      double height(String name) => tester.getSize(find.ancestor(of: find.text(name), matching: find.byType(Material)).first).height;
-      expect(height('Nó t'), lessThan(height('Nó f')));
-      expect(height('Nó f'), lessThan(height('Nó l')));
+      // 2.0.7: no cartão em linha o tipo não muda a altura (autorizado); o
+      // tipo aparece no selo e a Lenda mantém a borda e o brilho.
+      double border(String name) => ((tester.widget<Material>(find.ancestor(of: find.text(name), matching: find.byType(Material)).first).shape! as RoundedRectangleBorder).side.width);
+      expect(border('Nó l'), greaterThan(border('Nó f')));
+      expect(find.text('Talento'), findsNothing);
       expect(find.text('Façanha'), findsOneWidget);
       expect(find.text('Lenda'), findsOneWidget);
       expect(find.byKey(const ValueKey('skill-node-lenda-l')), findsOneWidget);

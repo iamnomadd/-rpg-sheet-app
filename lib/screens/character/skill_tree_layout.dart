@@ -132,21 +132,13 @@ String? skillNodeCompactLabel(Map<String, dynamic> node, {bool ranks = true}) {
   return level == null ? null : 'Nv $level';
 }
 
-/// Altura a mais por tipo: Façanha um pouco maior, Lenda a maior.
-const skillTreeFacanhaExtra = 38.0;
-const skillTreeLendaExtra = 48.0;
-
-/// Com [features] (1.3.88), só os nós que usam os níveis ([nodeUsesRanks]).
-Map<String, double> skillTreeTierExtraHeights(List<Map<String, dynamic>> nodes, {SkillTreeFeatures? features}) => {
-      for (final node in nodes)
-        if (nodeTier(node) != 'talento' && (features == null || nodeUsesRanks(node, features)))
-          nodeId(node): nodeTier(node) == 'lenda' ? skillTreeLendaExtra : skillTreeFacanhaExtra,
-    };
-
 /// 2.0.6: cabeçalho de um tier na árvore (retângulo no desenho).
 typedef SkillTreeTierHeader = ({int tier, Rect rect});
 
 /// Posições calculadas da árvore (nada disso é gravado na ficha).
+///
+/// 2.0.7: lista por tier — cada tier tem o cabeçalho e, abaixo, os cartões
+/// em linha (um por linha, na largura toda), de todos os ramos.
 class SkillTreeLayout {
   final double width;
   final double height;
@@ -155,14 +147,17 @@ class SkillTreeLayout {
   final int columns;
   final Map<String, Offset> positions;
 
-  /// Altura de cada cartão (Talento = [nodeHeight]; Façanha e Lenda, maiores).
+  /// Altura de cada cartão ([nodeHeight] + o que o texto dele pede).
   final Map<String, double> nodeHeights;
 
   /// 2.0.6: cabeçalhos dos tiers (I, II, III…), na ordem.
   final List<SkillTreeTierHeader> headers;
 
-  /// 2.0.6: tela larga: tiers em colunas (lado a lado), cartões empilhados.
+  /// 2.0.6: tela larga: tiers em colunas (lado a lado), cartões em lista.
   final bool lateral;
+
+  /// 2.0.7: modo compacto do app (cartões de uma linha: ícone + nome).
+  final bool compact;
 
   const SkillTreeLayout({
     required this.width,
@@ -174,46 +169,36 @@ class SkillTreeLayout {
     this.nodeHeights = const {},
     this.headers = const [],
     this.lateral = false,
+    this.compact = false,
   });
-
-  /// Cartão estreito: versão compacta (textos menores).
-  bool get compact => nodeWidth < skillTreeCompactBelow;
 }
 
-const skillTreeMaxColumns = 4;
-const skillTreeCardMinWidth = 72.0;
-const skillTreeCardMaxWidth = 154.0;
-
-/// Largura máxima do cartão quando há 1 por linha (1.3.92).
-const skillTreeSingleCardMaxWidth = 420.0;
-const skillTreeCompactBelow = 120.0;
-// Altura mínima do cartão; a medição do texto ([_SkillTreeScreenState._cardGrowth])
-// faz o cartão crescer quando falta espaço.
-const skillTreeCardHeight = 80.0;
-const skillTreeCompactCardHeight = 92.0;
+// Altura mínima do cartão em linha; a medição do texto
+// ([_SkillTreeScreenState._cardGrowth]) faz o cartão crescer quando falta espaço.
+const skillTreeCardHeight = 56.0;
+const skillTreeCompactCardHeight = 40.0;
 
 /// 2.0.6: a partir desta largura (da área da árvore), tiers em colunas.
 const skillTreeLateralMinWidth = 1100.0;
 
-/// Coluna mínima no modo lateral; abaixo disso, volta para o vertical.
-const skillTreeLateralMinColumn = 180.0;
-
-/// Cartão mais largo no modo lateral (centralizado na coluna).
-const skillTreeLateralCardMaxWidth = 260.0;
+/// 2.0.7: coluna mínima no modo lateral; abaixo disso, volta para o vertical.
+const skillTreeLateralMinColumn = 220.0;
 
 /// Altura do cabeçalho do tier com texto 1.0 (cresce com o texto).
 const skillTreeTierHeaderHeight = 30.0;
 
-const _skillNodePad = 8.0;
-const _skillNodeCompactPad = 6.0;
+/// Filete do ramo, à esquerda do cartão (2.0.7).
+const skillTreeStripeWidth = 4.0;
+
+const _skillNodePad = 10.0;
+const _skillNodeCompactPad = 8.0;
 const _skillNodeIcon = 28.0;
 const _skillNodeCompactIcon = 22.0;
+const _skillNodeIconGap = 10.0;
 const _skillNodeDot = 7.0;
 const _treePaddingX = 16.0;
 const _treePaddingY = 24.0;
-const _treeGapX = 10.0;
-const _treeRowGap = 14.0;
-const _treeLevelGap = 52.0;
+const _treeRowGap = 8.0;
 const _treeGroupGap = 18.0;
 const _treeHeaderGap = 10.0;
 const _treeLateralGap = 24.0;
@@ -223,9 +208,9 @@ const _treeLateralGap = 24.0;
 int skillTreeLayoutComputations = 0;
 
 /// 2.0.2: layouts já calculados (os mais recentes). Recalcula quando mudam
-/// os nós (ids, pais, ramo, nome e a ordem), a largura ou as alturas a mais
-/// (que vêm da medição dos textos, com a escala do texto e o tema); trocar de
-/// aba, desbloquear um nó ou mudar o nível não o recalcula.
+/// os nós (ids, ramo, nome, tier e a ordem), a largura, o modo ou as alturas
+/// a mais (que vêm da medição dos textos, com a escala do texto e o tema);
+/// trocar de aba, desbloquear um nó ou mudar o nível não o recalcula.
 final List<(List<Object?>, SkillTreeLayout)> _layoutCache = [];
 const _layoutCacheMax = 16;
 
@@ -251,10 +236,10 @@ int get skillTreeMeasureCacheSize => _layoutCache.length + _SkillTreeScreenState
 SkillTreeLayout _layoutFor(
   List<Map<String, dynamic>> nodes,
   double viewportWidth, {
-  double extraNodeHeight = 0,
   Map<String, double> extraHeightById = const {},
   double minHeight = 250,
   double headerHeight = skillTreeTierHeaderHeight,
+  bool compact = false,
 }) {
   _watchSystemFonts();
   // 2.0.6: o modo (vertical/lateral) e os tiers também entram na chave.
@@ -262,10 +247,10 @@ SkillTreeLayout _layoutFor(
   final key = <Object?>[
     viewportWidth,
     lateral,
-    extraNodeHeight,
+    compact,
     minHeight,
     headerHeight,
-    for (final node in nodes) ...[node['id']?.toString(), node['parentId']?.toString(), node['branchId']?.toString(), node['name']?.toString(), _tierOf(node)],
+    for (final node in nodes) ...[node['id']?.toString(), node['branchId']?.toString(), node['name']?.toString(), _tierOf(node)],
     '\u0000',
     for (final entry in extraHeightById.entries) ...[entry.key, entry.value],
   ];
@@ -276,7 +261,7 @@ SkillTreeLayout _layoutFor(
       return layout;
     }
   }
-  final layout = computeSkillTreeLayout(nodes, viewportWidth, extraNodeHeight: extraNodeHeight, extraHeightById: extraHeightById, minHeight: minHeight, headerHeight: headerHeight);
+  final layout = computeSkillTreeLayout(nodes, viewportWidth, extraHeightById: extraHeightById, minHeight: minHeight, headerHeight: headerHeight, compact: compact);
   _layoutCache.add((key, layout));
   if (_layoutCache.length > _layoutCacheMax) _layoutCache.removeAt(0);
   return layout;
@@ -289,6 +274,8 @@ int? _tierOf(Map<String, dynamic> node) {
 }
 
 /// Grupos de tier na ordem: primeiro os nós sem tier, depois I, II, III…
+/// Dentro do grupo, a ordem de [nodes] (a tela passa os nós na ordem dos
+/// ramos e, dentro do ramo, na ordem da árvore).
 List<(int?, List<Map<String, dynamic>>)> _tierGroups(List<Map<String, dynamic>> nodes) {
   final byTier = <int?, List<Map<String, dynamic>>>{};
   for (final node in nodes) {
@@ -300,7 +287,7 @@ List<(int?, List<Map<String, dynamic>>)> _tierGroups(List<Map<String, dynamic>> 
 }
 
 /// 2.0.6: tiers em colunas? Só com largura ≥ [skillTreeLateralMinWidth], ao
-/// menos 2 grupos e coluna ≥ [skillTreeLateralMinColumn].
+/// menos 2 grupos e coluna ≥ [skillTreeLateralMinColumn] (2.0.7: 220).
 bool skillTreeUsesLateral(List<Map<String, dynamic>> nodes, double viewportWidth) {
   if (viewportWidth < skillTreeLateralMinWidth) return false;
   final count = _tierGroups(nodes).length;
@@ -309,153 +296,83 @@ bool skillTreeUsesLateral(List<Map<String, dynamic>> nodes, double viewportWidth
   return (usable - (count - 1) * _treeLateralGap) / count >= skillTreeLateralMinColumn;
 }
 
-/// Layout da árvore para a largura disponível.
+/// 2.0.7: ordem da árvore por tier: os ramos na ordem da árvore ("Geral"
+/// primeiro) e, dentro do ramo, a ordem atual dos nós.
+List<Map<String, dynamic>> skillTreeOrderedNodes(Character character, {bool branches = true}) => [
+      for (final section in skillTreeSections(character, enabled: branches)) ...section.nodes,
+    ];
+
+/// Layout da árvore para a largura disponível (2.0.7: lista por tier).
 ///
-/// Vertical (padrão): os cartões ficam agrupados por tier (`level`), cada
-/// grupo com o seu cabeçalho; dentro do grupo, as linhas seguem a
-/// profundidade (`parentId`), no máximo [skillTreeMaxColumns] cartões lado a
-/// lado e nós a mais descem para a linha seguinte (centralizada). Ciclo ou
-/// pai inexistente contam como raiz. Com [extraHeightById] (Façanha/Lenda), a
-/// linha cresce o do maior cartão e os menores ficam centralizados nela.
+/// Vertical (padrão): os grupos de tier um embaixo do outro, cada um com o
+/// cabeçalho e os cartões em linha (um por linha, na largura toda), na
+/// ordem de [nodes]. Nós sem tier ficam no começo, sem cabeçalho.
 ///
-/// Lateral (2.0.6, ver [skillTreeUsesLateral]): os tiers viram colunas que
-/// dividem a largura (sem rolagem lateral), com os cartões empilhados.
+/// Lateral (ver [skillTreeUsesLateral]): os tiers viram colunas que dividem a
+/// largura (sem rolagem lateral), com os cartões em lista dentro de cada uma.
+///
+/// [extraHeightById]: o que cada cartão cresce pelo texto (medição).
 SkillTreeLayout computeSkillTreeLayout(
   List<Map<String, dynamic>> nodes,
   double viewportWidth, {
-  double extraNodeHeight = 0,
   Map<String, double> extraHeightById = const {},
   double minHeight = 250,
   double headerHeight = skillTreeTierHeaderHeight,
+  bool compact = false,
 }) {
   skillTreeLayoutComputations++;
   final width = math.max(0.0, viewportWidth);
-  final byId = <String, Map<String, dynamic>>{
-    for (final node in nodes)
-      if ((node['id']?.toString() ?? '').isNotEmpty) node['id'].toString(): node,
-  };
-  final depthCache = <String, int>{};
-
-  int depthOf(Map<String, dynamic> node, Set<String> visiting) {
-    final id = node['id']?.toString() ?? '';
-    if (depthCache.containsKey(id)) return depthCache[id]!;
-    if (!visiting.add(id)) return 0;
-    final parentId = (node['parentId'] ?? '').toString();
-    final parent = byId[parentId];
-    final depth = parent == null ? 0 : depthOf(parent, visiting) + 1;
-    visiting.remove(id);
-    depthCache[id] = depth;
-    return depth;
-  }
-
   final groups = _tierGroups(nodes);
   final usable = math.max(0.0, width - _treePaddingX * 2);
+  final nodeHeight = compact ? skillTreeCompactCardHeight : skillTreeCardHeight;
   final positions = <String, Offset>{};
   final heights = <String, double>{};
   final headers = <SkillTreeTierHeader>[];
+  final lateral = skillTreeUsesLateral(nodes, width);
+  final count = groups.length;
+  final columnWidth = lateral ? (usable - (count - 1) * _treeLateralGap) / count : usable;
 
-  if (skillTreeUsesLateral(nodes, width)) {
-    final count = groups.length;
-    final column = (usable - (count - 1) * _treeLateralGap) / count;
-    final nodeWidth = math.min(skillTreeLateralCardMaxWidth, column);
-    final nodeHeight = (nodeWidth < skillTreeCompactBelow ? skillTreeCompactCardHeight : skillTreeCardHeight) + math.max(0.0, extraNodeHeight);
-    var bottom = _treePaddingY;
-    for (var g = 0; g < count; g++) {
-      final (tier, members) = groups[g];
-      final x = _treePaddingX + g * (column + _treeLateralGap);
-      if (tier != null) headers.add((tier: tier, rect: Rect.fromLTWH(x, _treePaddingY, column, headerHeight)));
-      var y = _treePaddingY + headerHeight + _treeHeaderGap;
-      final ordered = [...members]..sort((a, b) => depthOf(a, <String>{}).compareTo(depthOf(b, <String>{})));
-      for (var i = 0; i < ordered.length; i++) {
-        if (i > 0) y += _treeRowGap;
-        final id = ordered[i]['id'].toString();
-        final h = nodeHeight + (extraHeightById[id] ?? 0);
-        heights[id] = h;
-        positions[id] = Offset(x + (column - nodeWidth) / 2, y);
-        y += h;
-      }
-      bottom = math.max(bottom, y);
-    }
-    return SkillTreeLayout(
-      width: width,
-      height: math.max(bottom + _treePaddingY, minHeight).toDouble(),
-      nodeWidth: nodeWidth,
-      nodeHeight: nodeHeight,
-      columns: count,
-      positions: positions,
-      nodeHeights: heights,
-      headers: headers,
-      lateral: true,
-    );
-  }
-
-  // Linhas por (tier, profundidade).
-  final rowsByGroup = <List<List<Map<String, dynamic>>>>[];
-  var maxCount = 1;
-  for (final (_, members) in groups) {
-    final byDepth = <int, List<Map<String, dynamic>>>{};
-    for (final node in members) {
-      byDepth.putIfAbsent(depthOf(node, <String>{}), () => []).add(node);
-    }
-    final depths = byDepth.keys.toList()..sort();
-    rowsByGroup.add([for (final d in depths) byDepth[d]!]);
-    for (final level in byDepth.values) {
-      maxCount = math.max(maxCount, level.length);
-    }
-  }
-
-  var fit = 1;
-  for (var c = skillTreeMaxColumns; c > 1; c--) {
-    if ((usable - (c - 1) * _treeGapX) / c >= skillTreeCardMinWidth) {
-      fit = c;
-      break;
-    }
-  }
-  final columns = math.min(skillTreeMaxColumns, math.min(maxCount, fit));
-  // 1.3.92: com 1 cartão por linha, o cartão usa a largura do conteúdo (até
-  // [skillTreeSingleCardMaxWidth]) para as palavras não partirem.
-  final maxCard = columns == 1 ? skillTreeSingleCardMaxWidth : skillTreeCardMaxWidth;
-  final nodeWidth = math.min(maxCard, (usable - (columns - 1) * _treeGapX) / columns).clamp(0.0, maxCard).toDouble();
-  // Altura de sempre; com texto maior, [extraNodeHeight] acompanha o texto.
-  final nodeHeight = (nodeWidth < skillTreeCompactBelow ? skillTreeCompactCardHeight : skillTreeCardHeight) + math.max(0.0, extraNodeHeight);
-
-  var y = _treePaddingY;
-  for (var g = 0; g < groups.length; g++) {
-    final tier = groups[g].$1;
-    if (g > 0) y += _treeGroupGap;
+  /// Cabeçalho (se houver tier) e cartões do grupo a partir de [top].
+  double place(int? tier, List<Map<String, dynamic>> members, double x, double top) {
+    var y = top;
     if (tier != null) {
-      headers.add((tier: tier, rect: Rect.fromLTWH(_treePaddingX, y, usable, headerHeight)));
+      headers.add((tier: tier, rect: Rect.fromLTWH(x, y, columnWidth, headerHeight)));
       y += headerHeight + _treeHeaderGap;
     }
-    final levels = rowsByGroup[g];
-    for (var d = 0; d < levels.length; d++) {
-      if (d > 0) y += _treeLevelGap;
-      final levelNodes = levels[d];
-      for (var start = 0; start < levelNodes.length; start += columns) {
-        if (start > 0) y += _treeRowGap;
-        final row = levelNodes.sublist(start, math.min(start + columns, levelNodes.length));
-        final rowWidth = row.length * nodeWidth + (row.length - 1) * _treeGapX;
-        final startX = (width - rowWidth) / 2;
-        final rowExtra = row.fold<double>(0, (value, node) => math.max(value, extraHeightById[node['id']?.toString() ?? ''] ?? 0));
-        for (var i = 0; i < row.length; i++) {
-          final id = row[i]['id']?.toString() ?? '';
-          final ownExtra = extraHeightById[id] ?? 0;
-          heights[id] = nodeHeight + ownExtra;
-          positions[id] = Offset(startX + i * (nodeWidth + _treeGapX), y + (rowExtra - ownExtra) / 2);
-        }
-        y += nodeHeight + rowExtra;
-      }
+    for (var i = 0; i < members.length; i++) {
+      if (i > 0) y += _treeRowGap;
+      final id = members[i]['id'].toString();
+      final h = nodeHeight + math.max(0.0, extraHeightById[id] ?? 0);
+      heights[id] = h;
+      positions[id] = Offset(x, y);
+      y += h;
+    }
+    return y;
+  }
+
+  var bottom = _treePaddingY;
+  if (lateral) {
+    for (var g = 0; g < count; g++) {
+      final (tier, members) = groups[g];
+      bottom = math.max(bottom, place(tier, members, _treePaddingX + g * (columnWidth + _treeLateralGap), _treePaddingY));
+    }
+  } else {
+    for (var g = 0; g < count; g++) {
+      final (tier, members) = groups[g];
+      bottom = place(tier, members, _treePaddingX, g == 0 ? bottom : bottom + _treeGroupGap);
     }
   }
 
   return SkillTreeLayout(
     width: width,
-    height: math.max(y + _treePaddingY, minHeight).toDouble(),
-    nodeWidth: nodeWidth,
+    height: math.max(bottom + _treePaddingY, minHeight).toDouble(),
+    nodeWidth: math.max(0.0, columnWidth),
     nodeHeight: nodeHeight,
-    columns: columns,
+    columns: lateral ? count : 1,
     positions: positions,
     nodeHeights: heights,
     headers: headers,
+    lateral: lateral,
+    compact: compact,
   );
 }

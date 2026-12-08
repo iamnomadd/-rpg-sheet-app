@@ -172,7 +172,8 @@ void main() {
       final c = await pump(tester, system);
       await tester.tap(find.text('Gerar árvore de Ladino'));
       await settle(tester);
-      expect(find.text('Sombra'), findsOneWidget, reason: 'com Ramos ligado, as seções aparecem');
+      // 2.0.7: sem seções por ramo; o rótulo do ramo aparece nos cartões.
+      expect(find.text('SOMBRA'), findsWidgets, reason: 'com Ramos ligado, o rótulo do ramo aparece');
       await tester.tap(find.text('Passo Silencioso'));
       await settle(tester);
       await tester.tap(find.text('Desbloquear'));
