@@ -93,10 +93,13 @@ double _codexOffset(WidgetTester tester, Key button, String title) {
 void main() {
   group('estilo da arte por tema', () {
     // 2.2.0: o Pirata ('parchment') passou a ser arte pintada (pedido).
-    test("'arcane' e 'parchment' = painted; 'vampire', 'cyberpunk' e o padrão = pixel", () {
+    // 2.3.0: Vampírico e Cyberpunk também passaram a arte pintada (pedido).
+    test("'arcane', 'parchment', 'vampire' e 'cyberpunk' = painted; o padrão = pixel", () {
       expect(characterArtStyleFor('arcane'), CharacterArtStyle.painted);
       expect(characterArtStyleFor('parchment'), CharacterArtStyle.painted);
-      for (final theme in ['vampire', 'cyberpunk', 'classic', 'abyss', 'tema-desconhecido']) {
+      expect(characterArtStyleFor('vampire'), CharacterArtStyle.painted);
+      expect(characterArtStyleFor('cyberpunk'), CharacterArtStyle.painted);
+      for (final theme in ['classic', 'abyss', 'tema-desconhecido']) {
         expect(characterArtStyleFor(theme), CharacterArtStyle.pixel, reason: theme);
       }
       expect(characterSpriteFilterQuality(CharacterArtStyle.pixel), FilterQuality.none);
@@ -110,10 +113,11 @@ void main() {
         expect(characterSpritePath(themeId: 'arcane', pose: pose), 'assets/character2d/arcane_$pose.png');
       }
       expect(characterUsesSpecialSprite('arcane'), isTrue);
-      expect(characterSpritePath(themeId: 'vampire', pose: 'critical'), 'assets/character2d/vampiric_critical.png');
-      expect(characterSpritePath(themeId: 'cyberpunk', pose: 'normal'), 'assets/character2d/cyberpunk_normal.png');
+      // 2.3.0: personagens pintados novos (pedido).
+      expect(characterSpritePath(themeId: 'vampire', pose: 'critical'), 'assets/character2d/vampire_painted_critical.png');
+      expect(characterSpritePath(themeId: 'cyberpunk', pose: 'normal'), 'assets/character2d/cyber_merc_normal.png');
       // 2.2.0: o Pirata usa o pirata esqueleto (pedido).
-      expect(characterSpritePath(themeId: 'parchment', pose: 'critical'), 'assets/character2d/pirate_skeleton_critical.png');
+      expect(characterSpritePath(themeId: 'parchment', pose: 'critical'), 'assets/character2d/pirate_captain_critical.png');
       expect(characterSpritePath(themeId: 'classic', pose: 'agony'), 'assets/character2d/agony.png');
     });
 
@@ -133,7 +137,9 @@ void main() {
   });
 
   group('card de combate', () {
-    testWidgets('Arcano: FilterQuality.medium e isAntiAlias true; Vampírico: none e false', (tester) async {
+    // 2.3.0: o Vampírico virou arte pintada; o exemplo de pixel passa a ser
+    // o tema padrão.
+    testWidgets('Arcano: FilterQuality.medium e isAntiAlias true; padrão (pixel): none e false', (tester) async {
       await _pumpSheet(tester, theme: 'arcane');
       final arcane = tester.widget<Image>(_sprite('arcane_normal.png'));
       expect(arcane.filterQuality, FilterQuality.medium);
@@ -141,10 +147,10 @@ void main() {
       expect(arcane.fit, BoxFit.contain);
       await _finish(tester);
 
-      await _pumpSheet(tester, theme: 'vampire');
-      final vampire = tester.widget<Image>(_sprite('vampiric_normal.png'));
-      expect(vampire.filterQuality, FilterQuality.none);
-      expect(vampire.isAntiAlias, isFalse);
+      await _pumpSheet(tester, theme: 'classic');
+      final pixel = tester.widget<Image>(_sprite('assets/character2d/normal.png'));
+      expect(pixel.filterQuality, FilterQuality.none);
+      expect(pixel.isAntiAlias, isFalse);
       await _finish(tester);
     });
 
@@ -188,9 +194,9 @@ void main() {
       await _finish(tester);
     });
 
-    testWidgets('Vampírico no Crítico continua sem a respiração da arte pintada', (tester) async {
-      await _pumpSheet(tester, theme: 'vampire', life: 2);
-      expect(_sprite('vampiric_critical.png'), findsOneWidget);
+    testWidgets('tema pixel (padrão) no Crítico continua sem a respiração da arte pintada', (tester) async {
+      await _pumpSheet(tester, theme: 'classic', life: 2);
+      expect(_sprite('assets/character2d/critical.png'), findsOneWidget);
       expect(find.byKey(const ValueKey('painted-breath')), findsNothing);
       await _finish(tester);
     });

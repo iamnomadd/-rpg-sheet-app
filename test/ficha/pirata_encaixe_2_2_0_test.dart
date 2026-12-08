@@ -102,17 +102,21 @@ void main() {
   });
 
   group('estilo e sprites', () {
-    test("'parchment' e 'arcane' = painted; 'vampire', 'cyberpunk' e o padrão = pixel", () {
+    // 2.3.0: Vampírico e Cyberpunk também passaram a arte pintada (pedido).
+    test("'parchment', 'arcane', 'vampire' e 'cyberpunk' = painted; o padrão = pixel", () {
       expect(characterArtStyleFor('parchment'), CharacterArtStyle.painted);
       expect(characterArtStyleFor('arcane'), CharacterArtStyle.painted);
-      for (final theme in ['vampire', 'cyberpunk', 'classic', 'abyss']) {
+      expect(characterArtStyleFor('vampire'), CharacterArtStyle.painted);
+      expect(characterArtStyleFor('cyberpunk'), CharacterArtStyle.painted);
+      for (final theme in ['classic', 'abyss']) {
         expect(characterArtStyleFor(theme), CharacterArtStyle.pixel, reason: theme);
       }
     });
 
-    test('os 4 estados do Pirata apontam para pirate_skeleton_*.png', () {
+    // 2.3.0: o Pirata passou ao capitão pirata (pedido).
+    test('os 4 estados do Pirata apontam para pirate_captain_*.png', () {
       for (final pose in _poses) {
-        expect(characterSpritePath(themeId: 'parchment', pose: pose), 'assets/character2d/pirate_skeleton_$pose.png');
+        expect(characterSpritePath(themeId: 'parchment', pose: pose), 'assets/character2d/pirate_captain_$pose.png');
       }
       expect(characterSpriteAreaWidth, 260);
       expect(characterSpriteAreaHeight, 212);
@@ -121,7 +125,8 @@ void main() {
 
   group('card de combate', () {
     testWidgets('todos os temas: sprite com altura 212 e card de 220 nos 4 estados; filtro pelo estilo', (tester) async {
-      const themes = {'vampire': 'vampiric_', 'cyberpunk': 'cyberpunk_', 'parchment': 'pirate_skeleton_', 'arcane': 'arcane_', 'classic': 'assets/character2d/'};
+      // 2.3.0: sprites pintados novos (pedido).
+      const themes = {'vampire': 'vampire_painted_', 'cyberpunk': 'cyber_merc_', 'parchment': 'pirate_captain_', 'arcane': 'arcane_', 'classic': 'assets/character2d/'};
       for (final entry in themes.entries) {
         final heights = <double>{};
         for (final pose in _poses) {

@@ -37,14 +37,16 @@ class _CombatCharacter2D extends StatelessWidget {
   bool _statusContains(String fragment) =>
       _negativeStatuses.any((s) => s.toLowerCase().contains(fragment));
 
-  double get _lifeRatio => _lifeMax > 0 ? (_life / _lifeMax).clamp(0.0, 1.0) : 1.0;
+  /// 2.3.0: pose só pela vida, em terços (mesma regra de [characterPoseFor]).
+  String get _lifePose => characterLifePose(life: _life, lifeMax: _lifeMax);
 
   String get _pose => characterPoseFor(life: _life, lifeMax: _lifeMax, hasNegativeStatus: _negativeStatuses.isNotEmpty);
 
   String get _healthLabel {
     if (_life <= 0) return 'Incapacitado';
-    if (_lifeRatio <= .30) return 'Crítico';
-    if (_lifeRatio <= .60) return 'Ferido';
+    final lifePose = _lifePose;
+    if (lifePose == 'critical') return 'Crítico';
+    if (lifePose == 'agony') return 'Ferido';
     if (_negativeStatuses.isNotEmpty) return 'Afetado';
     return 'Estável';
   }
@@ -223,7 +225,7 @@ class _CombatCharacter2D extends StatelessWidget {
             animation: idle,
             builder: (context, _) {
               final phase = idle.value;
-              final wounded = !incapacitated && !critical && _lifeRatio <= .60;
+              final wounded = _lifePose == 'agony';
               final criticalPixelSway = phase < .25 ? -1.0 : phase < .50 ? 0.0 : phase < .75 ? 1.0 : 0.0;
               final criticalPixelBreath = phase < .25 || (phase >= .50 && phase < .75) ? 0.0 : -1.0;
               final breath = reduceMotion || incapacitated || paintedCritical ? 0.0 : critical ? (vampiricTheme ? criticalPixelBreath : (phase - .5) * 2.0) : agony ? (phase - .5) * 2.0 : wounded ? (phase - .5) * 2.7 : (phase - .5) * 3.6;
