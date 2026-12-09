@@ -191,7 +191,6 @@ class _CombatCharacter2D extends StatelessWidget {
     final state = context.watch<AppState>();
     final themeId = state.themeId;
     final reduceMotion = state.reduceAnimations || MediaQuery.maybeOf(context)?.disableAnimations == true;
-    final vampiricTheme = themeId == 'vampire';
     // 2.1.0: estilo da arte do tema (pixel ou pintada). O crítico da arte
     // pintada usa a respiração leve ([PaintedCriticalBreath]) no lugar do
     // balanço; os outros estados não mudam.
@@ -226,12 +225,10 @@ class _CombatCharacter2D extends StatelessWidget {
             builder: (context, _) {
               final phase = idle.value;
               final wounded = _lifePose == 'agony';
-              final criticalPixelSway = phase < .25 ? -1.0 : phase < .50 ? 0.0 : phase < .75 ? 1.0 : 0.0;
-              final criticalPixelBreath = phase < .25 || (phase >= .50 && phase < .75) ? 0.0 : -1.0;
-              final breath = reduceMotion || incapacitated || paintedCritical ? 0.0 : critical ? (vampiricTheme ? criticalPixelBreath : (phase - .5) * 2.0) : agony ? (phase - .5) * 2.0 : wounded ? (phase - .5) * 2.7 : (phase - .5) * 3.6;
+              final breath = reduceMotion || incapacitated || paintedCritical ? 0.0 : critical ? (phase - .5) * 2.0 : agony ? (phase - .5) * 2.0 : wounded ? (phase - .5) * 2.7 : (phase - .5) * 3.6;
               final lean = reduceMotion || incapacitated || critical ? 0.0 : agony ? -.018 + (phase - .5) * .034 : wounded ? -.009 + (phase - .5) * .016 : (phase - .5) * .008;
               final scale = reduceMotion || incapacitated || critical ? 1.0 : 1.0 + (agony ? phase * .005 : wounded ? phase * .006 : phase * .009);
-              final sideSway = reduceMotion || incapacitated || paintedCritical ? 0.0 : critical ? (vampiricTheme ? criticalPixelSway : (phase - .5) * 2.0) : agony ? (phase - .5) * 2.0 : wounded ? (phase - .5) * 1.2 : (phase - .5) * .6;
+              final sideSway = reduceMotion || incapacitated || paintedCritical ? 0.0 : critical ? (phase - .5) * 2.0 : agony ? (phase - .5) * 2.0 : wounded ? (phase - .5) * 1.2 : (phase - .5) * .6;
               return SizedBox(
                 height: 220,
                 child: Stack(alignment: Alignment.center, children: [

@@ -34,7 +34,8 @@ void main() {
   test('(c) buildTheme(abyss) devolve ThemeData escuro com as molduras', () {
     final theme = buildTheme('abyss');
     expect(theme.brightness, Brightness.dark);
-    expect(theme.colorScheme.primary, AbyssColors.gold);
+    // 2.4.0: o destaque do Abissal é o azul-petróleo da paleta.
+    expect(theme.colorScheme.primary, AbyssPalette.abyss.gold);
     expect(theme.scaffoldBackgroundColor, Colors.transparent);
     expect(theme.cardTheme.margin, EdgeInsets.zero);
     expect(theme.cardTheme.shape, isA<AbyssFrameBorder>());
@@ -153,7 +154,8 @@ void main() {
     ));
     final paint = tester.widget<CustomPaint>(find.descendant(of: find.byType(AbyssBackground), matching: find.byType(CustomPaint)).first);
     expect(paint.painter, isA<AbyssSmokePainter>());
-    expect(paint.painter!.shouldRepaint(const AbyssSmokePainter()), isFalse);
+    // 2.4.0: a fumaça do Abissal vem da paleta (azul-petróleo).
+    expect(paint.painter!.shouldRepaint(AbyssSmokePainter(color: AbyssPalette.abyss.smoke)), isFalse);
     expect(find.ancestor(of: find.byWidget(paint), matching: find.byType(IgnorePointer)), findsWidgets);
     await tester.tap(find.text('ok'));
     expect(taps, 1);

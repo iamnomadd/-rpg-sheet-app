@@ -31,7 +31,8 @@ extension _CharacterScreenBody on _CharacterScreenState {
     _ => const SizedBox.shrink(),
   };
 
-  /// O corpo da ficha abaixo da AppBar (o `Builder` do build).
+  /// O corpo da ficha (o `Builder` do build; 2.4.0: [wide] e [split] para
+  /// as ações do cabeçalho).
   Widget _sheetBody(
     BuildContext context, {
     required Character c,
@@ -42,6 +43,8 @@ extension _CharacterScreenBody on _CharacterScreenState {
     required bool centered,
     required bool reduceMotion,
     required double width,
+    required bool wide,
+    required bool split,
   }) {
     // No modo dividido, a barra mostra as abas visíveis menos a do painel.
     final order = leftId == null ? visible : visible.where((id) => id != leftId).toList();
@@ -128,7 +131,14 @@ extension _CharacterScreenBody on _CharacterScreenState {
       ),
       ),
     );
-    final header = _Header(key: _headerKey, character: c, system: system, onEditLevel: _editLevel);
+    final header = _Header(
+      key: _headerKey,
+      character: c,
+      system: system,
+      onEditLevel: _editLevel,
+      onEdit: _editBasic,
+      actions: _SheetHeaderActions(character: c, system: system, wide: wide, split: split, onToggleSplit: _toggleSplitMode, onMasterRequests: _manageMasterRequests),
+    );
     if (leftId == null) {
       return NestedScrollView(
         controller: _outerScroll,

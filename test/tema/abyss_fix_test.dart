@@ -37,7 +37,7 @@ void main() {
           expect(style.shape!.resolve({}), isA<AbyssFrameBorder>());
           // 1.3.97: o botão leve (OutlinedButton) tem o contorno no destaque do
           // tema a 45%; o principal continua com o contorno da moldura.
-          expect(style.side!.resolve({})!.color, identical(style, theme.outlinedButtonTheme.style) ? AbyssColors.gold.withValues(alpha: .45) : AbyssColors.outline);
+          expect(style.side!.resolve({})!.color, identical(style, theme.outlinedButtonTheme.style) ? AbyssPalette.abyss.gold.withValues(alpha: .45) : AbyssColors.outline); // 2.4.0: destaque da paleta (azul-petróleo)
           expect(style.padding!.resolve({}), EdgeInsets.symmetric(horizontal: compact ? 14 : 16, vertical: compact ? 8 : 10));
           expect(style.minimumSize!.resolve({}), Size(44, compact ? 40 : 44));
           expect(style.textStyle!.resolve({})!.fontSize, isNotNull, reason: 'herda o labelLarge');

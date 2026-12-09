@@ -55,6 +55,7 @@ part 'character_items_tab.dart';
 part 'character_screen_split.dart';
 part 'character_screen_actions.dart';
 part 'character_screen_body.dart';
+part 'character_header.dart';
 
 
 class CharacterScreen extends StatefulWidget {
@@ -320,95 +321,29 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
     final centered = split || width > kContentMaxWidth;
 
     // Canal do número flutuante dos recursos (só mudanças feitas nesta tela).
-    return ResourceDeltaScope(events: _resourceDeltas, child: Scaffold(
-      bottomNavigationBar: PlayerTurnBanner(character: c),
-      appBar: AppBar(
-        // 1.3.97: com o cabeçalho visível, sem título (o nome já está nele).
-        title: ValueListenableBuilder<bool>(
-          valueListenable: _showTitle,
-          builder: (context, show, _) => AnimatedSwitcher(
-            duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 180),
-            child: show ? Text(c.name, key: const ValueKey('appbar-name')) : const SizedBox.shrink(key: ValueKey('appbar-empty')),
-          ),
-        ),
-        actions: [
-          if (wide)
-            IconButton(
-              key: const ValueKey('sheet-split-toggle'),
-              tooltip: split ? 'Tela única' : 'Dividir tela',
-              isSelected: split,
-              icon: const Icon(Icons.vertical_split_outlined),
-              onPressed: _toggleSplitMode,
-            ),
-          IconButton(
-            tooltip: 'Solicitações de Mestre',
-            icon: const Icon(Icons.how_to_reg_outlined),
-            onPressed: () => _manageMasterRequests(context),
-          ),
-          PopupMenuButton<String>(
-            tooltip: 'Compartilhar',
-            icon: const Icon(Icons.ios_share),
-            onSelected: (value) async {
-              try {
-                if (value == 'master') {
-                  final state = context.read<AppState>();
-                  if (c.shareCode.isEmpty) {
-                    final raw = c.id.replaceAll('-', '').toUpperCase();
-                    c.shareCode = '${raw.substring(0, 4)}-${raw.substring(4, 8)}';
-                    await state.updateCharacter(c);
-                  }
-                  final session = await CloudService.ensureSession();
-                  await CloudService.publishCharacter(session, c.toJson(), c.shareCode);
-                  if (!context.mounted) return;
-                  await showDialog<void>(context: context, builder: (_) => AlertDialog(actionsOverflowDirection: VerticalDirection.up, title: const Text('Código da ficha'), content: Column(mainAxisSize: MainAxisSize.min, children: [const Text('Passe este código ao Mestre. O vínculo só será concluído após sua aprovação.'), const SizedBox(height: 16), SelectableText(c.shareCode, style: Theme.of(context).textTheme.headlineMedium)]), actions: [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Fechar'))]));
-                } else if (value == 'file') {
-                  await RpgFileService.exportCharacter(c, system);
-                } else if (value == 'summary') {
-                  await RpgFileService.shareCharacterSummary(c, system);
-                } else if (value == 'image') {
-                  await Navigator.push(context, MaterialPageRoute(fullscreenDialog: true, builder: (_) => CharacterShareImageScreen(character: c, system: system)));
-                }
-              } catch (e) {
-                debugPrint('Compartilhar ficha falhou: $e');
-                if (!context.mounted) return;
-                showGrimorioNotice(context, 'Não foi possível compartilhar a ficha. Verifique a conexão.', kind: GrimorioNoticeKind.error);
-              }
-            },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'master', child: ListTile(leading: Icon(Icons.link), title: Text('Compartilhar com Mestre'), subtitle: Text('Gera o código único desta ficha.'))),
-              PopupMenuItem(
-                value: 'file',
-                child: ListTile(
-                  leading: Icon(Icons.file_upload_outlined),
-                  title: Text('Compartilhar ficha .rpg'),
-                  subtitle: Text('Outra pessoa pode importar e editar uma cópia.'),
-                ),
-              ),
-              PopupMenuItem(
-                value: 'summary',
-                child: ListTile(
-                  leading: Icon(Icons.text_snippet_outlined),
-                  title: Text('Compartilhar resumo'),
-                  subtitle: Text('Envia uma versão em texto para consulta.'),
-                ),
-              ),
-              PopupMenuItem(
-                value: 'image',
-                child: ListTile(
-                  leading: Icon(Icons.image_outlined),
-                  title: Text('Compartilhar como imagem'),
-                  subtitle: Text('Cartão da ficha para enviar ou salvar.'),
-                ),
-              ),
-            ],
-          ),
-          IconButton(onPressed: _editBasic, icon: const Icon(Icons.edit), tooltip: 'Editar dados'),
-        ],
-      ),
+    // 2.4.0: sem a barra do topo enquanto o cabeçalho está visível (a seta
+    // de voltar e as ações ficam nele); quando ele sai da tela ao rolar,
+    // aparece uma barra compacta com a seta e o nome.
+    final body = SafeArea(
+      bottom: false,
       // 2.0.5: as notificações aparecem logo abaixo da barra de abas.
-      body: GrimorioNoticeAnchor(anchorKey: _noticeAnchor, child: Builder(
-        builder: (context) => _sheetBody(context, c: c, system: system, state: state, visible: visible, leftId: leftId, centered: centered, reduceMotion: reduceMotion, width: width),
+      child: GrimorioNoticeAnchor(anchorKey: _noticeAnchor, child: Builder(
+        builder: (context) => _sheetBody(context, c: c, system: system, state: state, visible: visible, leftId: leftId, centered: centered, reduceMotion: reduceMotion, width: width, wide: wide, split: split),
       )),
+    );
+    return ResourceDeltaScope(events: _resourceDeltas, child: ValueListenableBuilder<bool>(
+      valueListenable: _showTitle,
+      child: body,
+      builder: (context, show, body) => Scaffold(
+        bottomNavigationBar: PlayerTurnBanner(character: c),
+        appBar: show
+            ? AppBar(
+                key: const ValueKey('sheet-compact-bar'),
+                title: Text(c.name, key: const ValueKey('appbar-name'), maxLines: 1, overflow: TextOverflow.ellipsis),
+              )
+            : null,
+        body: body,
+      ),
     ));
     });
   }
