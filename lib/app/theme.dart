@@ -28,18 +28,18 @@ class AppThemePreset {
 }
 
 const appThemes = <AppThemePreset>[
-  AppThemePreset(id: 'classic', name: 'Clássico Escuro', description: 'Roxo discreto, preto e superfícies neutras.', icon: Icons.dark_mode, seed: Color(0xFF7C4DFF), background: Color(0xFF0C0C10), card: Color(0xFF17171D)),
+  AppThemePreset(id: 'classic', name: 'Clássico Escuro', description: 'Verde-esmeralda discreto, preto e superfícies neutras.', icon: Icons.dark_mode, seed: Color(0xFF3DBE7A), background: Color(0xFF0C0C10), card: Color(0xFF17171D)),
   AppThemePreset(id: 'parchment', name: 'Sombrio Pirata', description: 'Azul-marinho, preto azulado e cinza escuro com detalhes em ouro envelhecido.', icon: Icons.anchor, seed: Color(0xFFB08A4B), background: Color(0xFF050A12), card: Color(0xFF151A20)),
   AppThemePreset(id: 'medieval', name: 'Medieval', description: 'Bronze e ferro em superfícies escuras e sóbrias.', icon: Icons.shield, seed: Color(0xFFD9A441), background: Color(0xFF0F0E0B), card: Color(0xFF1C1912)),
   AppThemePreset(id: 'arcane', name: 'Arcano', description: 'Violeta místico com profundidade sem excesso de brilho.', icon: Icons.auto_awesome, seed: Color(0xFF9C6CFF), background: Color(0xFF0E0B14), card: Color(0xFF1A1523)),
-  AppThemePreset(id: 'vampire', name: 'Vampírico', description: 'Preto absoluto, cinza escuro e vermelho sangue intenso como identidade visual.', icon: Icons.nightlight_round, seed: Color(0xFFB70F00), background: Color(0xFF000000), card: Color(0xFF1A1A1D)),
+  AppThemePreset(id: 'vampire', name: 'Vampírico', description: 'Preto absoluto, cinza escuro e vermelho sangue intenso como identidade visual.', icon: Icons.nightlight_round, seed: Color(0xFFB70F00), background: Color(0xFF000000), card: Color(0xFF121214)),
   AppThemePreset(id: 'forest', name: 'Elemento Terra', description: 'Terra, pedra e cobre em uma base escura natural.', icon: Icons.landscape, seed: Color(0xFFB97945), background: Color(0xFF0F0B08), card: Color(0xFF1B1511)),
   AppThemePreset(id: 'ocean', name: 'Elemento Ar', description: 'Cinza frio e branco suave com sensação leve.', icon: Icons.air, seed: Color(0xFFDDE6F0), background: Color(0xFF0C0E11), card: Color(0xFF171A1D)),
   AppThemePreset(id: 'cyberpunk', name: 'Cyberpunk', description: 'Azul elétrico pontual sobre superfícies tecnológicas escuras.', icon: Icons.memory, seed: Color(0xFF1755FF), background: Color(0xFF08090E), card: Color(0xFF12141B)),
-  AppThemePreset(id: 'infernal', name: 'Infernal', description: 'Vermelho e brasa usados como acento em uma base carbonizada.', icon: Icons.local_fire_department, seed: Color(0xFFFD0F04), background: Color(0xFF100605), card: Color(0xFF1D0D0A)),
+  AppThemePreset(id: 'infernal', name: 'Infernal', description: 'Laranja-brasa como acento em uma base carbonizada.', icon: Icons.local_fire_department, seed: Color(0xFFFF6A1A), background: Color(0xFF0B0807), card: Color(0xFF1A120E)),
   AppThemePreset(id: 'ice', name: 'Gelo', description: 'Azul glacial em superfícies frias e minimalistas.', icon: Icons.ac_unit, seed: Color(0xFF62D8F2), background: Color(0xFF071014), card: Color(0xFF0E1B20)),
   // Paleta do design do Abissal (lib/app/abyss_theme.dart), que desde a 1.3.62 é o design de todos os temas.
-  AppThemePreset(id: 'abyss', name: 'Abissal', description: 'Ardósia escura, molduras douradas e fumaça roxa.', icon: Icons.diamond_outlined, seed: Color(0xFFC9A24A), background: Color(0xFF05080D), card: Color(0xFF10171C)),
+  AppThemePreset(id: 'abyss', name: 'Abissal', description: 'Ardósia escura, molduras em azul-petróleo e fumaça abissal.', icon: Icons.diamond_outlined, seed: Color(0xFF2A8FA8), background: Color(0xFF05080D), card: Color(0xFF10171C)),
 ];
 
 AppThemePreset themePreset(String id) => appThemes.firstWhere(

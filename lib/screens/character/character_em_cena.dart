@@ -436,51 +436,30 @@ class _Header extends StatelessWidget {
   final Character character;
   final RpgSystem system;
   final VoidCallback onEditLevel;
-  const _Header({super.key, required this.character, required this.system, required this.onEditLevel});
+  /// 2.4.0: toque no bloco do nome ("Editar dados").
+  final VoidCallback onEdit;
+  /// 2.4.0: ações à direita do nome (antes na barra do topo).
+  final Widget actions;
+  const _Header({super.key, required this.character, required this.system, required this.onEditLevel, required this.onEdit, required this.actions});
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final palette = AbyssPalette.of(context);
-    final movement = displayedMovement(character);
-    final details = [
-      if (character.race.trim().isNotEmpty) character.race.trim(),
-      if (character.className.trim().isNotEmpty) character.className.trim(),
-      // 1.3.87: deslocamento com o bônus da árvore.
-      if (movement != null) 'Desloc. ${formatMeters(movement)} m',
-    ];
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 14, 18, 12),
+      // 2.4.0: com a seta de voltar no topo, menos espaço em cima.
+      padding: EdgeInsets.fromLTRB(18, canPop ? 4 : 14, 18, 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const _HeaderBackButton(),
         LayoutBuilder(builder: (context, constraints) {
           // 64 px; em tela estreita, até 52.
           final crest = (constraints.maxWidth * .2).clamp(52.0, 64.0);
           return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
             LevelCrest(level: character.level, diameter: crest, onTap: onEditLevel),
-            const SizedBox(width: 14),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text(
-                character.name,
-                key: const ValueKey('sheet-header-name'),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleLarge?.copyWith(fontFamily: abyssTitleFontFamily, fontWeight: FontWeight.w700, color: palette.goldLight),
-              ),
-              if (details.isNotEmpty) ...[
-                const SizedBox(height: 2),
-                Text(
-                  details.join(' • '),
-                  key: const ValueKey('sheet-header-details'),
-                  style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                ),
-              ],
-              const SizedBox(height: 4),
-              Row(key: const ValueKey('sheet-header-system'), mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.auto_awesome, size: 12, color: palette.creamMuted),
-                const SizedBox(width: 4),
-                Flexible(child: Text(system.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.labelSmall?.copyWith(color: palette.creamMuted))),
-              ]),
-            ])),
+            const SizedBox(width: 10),
+            Expanded(child: _HeaderNameBlock(character: character, system: system, onEdit: onEdit)),
+            const SizedBox(width: 4),
+            actions,
           ]);
         }),
         const SizedBox(height: 12),

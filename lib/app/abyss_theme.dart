@@ -18,7 +18,10 @@ part 'abyss_borders.dart';
 part 'abyss_widgets.dart';
 part 'abyss_titles.dart';
 
-/// Paleta do tema Abissal.
+/// Paleta original do tema Abissal (dourado). 2.4.0: o Abissal passou ao
+/// azul-petróleo em [AbyssPalette.abyss]; estes valores continuam iguais
+/// porque são os padrões de bordas e pintores (abyss_borders.dart e
+/// abyss_widgets.dart) e não devem mudar a aparência dos outros temas.
 abstract final class AbyssColors {
   static const backgroundTop = Color(0xFF05080D);
   static const backgroundMiddle = Color(0xFF0A1118);
@@ -90,7 +93,8 @@ class AbyssPalette extends ThemeExtension<AbyssPalette> {
     required this.energy,
   });
 
-  /// A paleta do Abissal: exatamente os valores de [AbyssColors].
+  /// A paleta do Abissal: os fundos e cards de [AbyssColors]; 2.4.0: o
+  /// destaque, o texto e a fumaça em azul-petróleo.
   static const abyss = AbyssPalette(
     backgroundTop: AbyssColors.backgroundTop,
     backgroundMiddle: AbyssColors.backgroundMiddle,
@@ -98,15 +102,17 @@ class AbyssPalette extends ThemeExtension<AbyssPalette> {
     bar: AbyssColors.bar,
     card: AbyssColors.card,
     raised: AbyssColors.raised,
-    gold: AbyssColors.gold,
-    goldLight: AbyssColors.goldLight,
-    goldDim: AbyssColors.goldDim,
-    goldLine: AbyssColors.goldLine,
-    cream: AbyssColors.cream,
-    creamMuted: AbyssColors.creamMuted,
+    gold: Color(0xFF2A8FA8),
+    goldLight: Color(0xFF7FC7D9),
+    goldDim: Color(0xFF163F4A),
+    // O destaque a 80% (nos outros temas, 70%): com o azul-petróleo, a 70% a
+    // linha das molduras, campos e divisores ficava abaixo de 3:1.
+    goldLine: Color(0xCC2A8FA8),
+    cream: Color(0xFFE6EEF0),
+    creamMuted: Color(0xFFA8B4B8),
     outline: AbyssColors.outline,
     track: AbyssColors.track,
-    smoke: AbyssColors.smoke,
+    smoke: Color(0xFF1E5A6A),
     life: AbyssColors.life,
     energy: AbyssColors.energy,
   );
@@ -243,15 +249,15 @@ AbyssPalette _palette({
 /// Paletas dos temas (ids desconhecidos → a do 'classic').
 final Map<String, AbyssPalette> abyssPalettes = {
   'abyss': AbyssPalette.abyss,
-  'classic': _palette(gold: 0xFF9C7CFF, goldLight: 0xFFC8B6FF, goldDim: 0xFF3E2A7A, cream: 0xFFECE8F5, creamMuted: 0xFFA9A3B8, bgTop: 0xFF0C0C10, bgMiddle: 0xFF111118, bgBottom: 0xFF15151D, bar: 0xFF09090C, card: 0xFF17171D, raised: 0xFF1E1E26, track: 0xFF0B0B0F, smoke: 0xFF5A3FA0),
+  'classic': _palette(gold: 0xFF3DBE7A, goldLight: 0xFF8FE0B5, goldDim: 0xFF1E5A3D, cream: 0xFFE8F0EC, creamMuted: 0xFFA6B2AC, bgTop: 0xFF0C0C10, bgMiddle: 0xFF111118, bgBottom: 0xFF15151D, bar: 0xFF09090C, card: 0xFF17171D, raised: 0xFF1E1E26, track: 0xFF0B0B0F, smoke: 0xFF2A6B4A),
   'parchment': _palette(gold: 0xFFB08A4B, goldLight: 0xFFE3C68A, goldDim: 0xFF4F3E22, cream: 0xFFF1E6C8, creamMuted: 0xFFB5AE9A, bgTop: 0xFF050A12, bgMiddle: 0xFF0A1220, bgBottom: 0xFF0E1826, bar: 0xFF04080E, card: 0xFF151A20, raised: 0xFF1B222A, track: 0xFF070C12, smoke: 0xFF2E4A66),
   'medieval': _palette(gold: 0xFFD9A441, goldLight: 0xFFF0CD82, goldDim: 0xFF5E4620, cream: 0xFFF2E8D2, creamMuted: 0xFFB8AC92, bgTop: 0xFF0F0E0B, bgMiddle: 0xFF15130F, bgBottom: 0xFF1A1813, bar: 0xFF0B0A08, card: 0xFF1C1912, raised: 0xFF241F17, track: 0xFF0D0C09, smoke: 0xFF5A4630),
   'arcane': _palette(gold: 0xFF9C6CFF, goldLight: 0xFFCDB3FF, goldDim: 0xFF43307A, cream: 0xFFEEE6FF, creamMuted: 0xFFACA3C2, bgTop: 0xFF0E0B14, bgMiddle: 0xFF130F1B, bgBottom: 0xFF181322, bar: 0xFF0A0810, card: 0xFF1A1523, raised: 0xFF221C2D, track: 0xFF0C0A11, smoke: 0xFF6B3FA0),
-  'vampire': _palette(gold: 0xFFE84941, goldLight: 0xFFFF5C5C, goldDim: 0xFF4A0A06, cream: 0xFFF2E6E6, creamMuted: 0xFFB3A3A3, bgTop: 0xFF000000, bgMiddle: 0xFF07070A, bgBottom: 0xFF0C0C10, bar: 0xFF000000, card: 0xFF1A1A1D, raised: 0xFF222226, track: 0xFF08080A, smoke: 0xFF5A0A10),
+  'vampire': _palette(gold: 0xFFE84941, goldLight: 0xFFFF5C5C, goldDim: 0xFF4A0A06, cream: 0xFFF2E6E6, creamMuted: 0xFFB3A3A3, bgTop: 0xFF000000, bgMiddle: 0xFF050506, bgBottom: 0xFF08080A, bar: 0xFF000000, card: 0xFF121214, raised: 0xFF19191C, track: 0xFF060607, smoke: 0xFF5A0A10),
   'forest': _palette(gold: 0xFFB97945, goldLight: 0xFFE0AE80, goldDim: 0xFF4F3320, cream: 0xFFF0E4D6, creamMuted: 0xFFB3A594, bgTop: 0xFF0F0B08, bgMiddle: 0xFF15100C, bgBottom: 0xFF1A1410, bar: 0xFF0B0806, card: 0xFF1B1511, raised: 0xFF231C16, track: 0xFF0D0A07, smoke: 0xFF4A3A22),
   'ocean': _palette(gold: 0xFFDDE6F0, goldLight: 0xFFF5F9FC, goldDim: 0xFF4A5560, cream: 0xFFF2F5F8, creamMuted: 0xFFA9B2BC, bgTop: 0xFF0C0E11, bgMiddle: 0xFF111418, bgBottom: 0xFF161A1F, bar: 0xFF090B0D, card: 0xFF171A1D, raised: 0xFF1E2226, track: 0xFF0B0D0F, smoke: 0xFF5A6B80),
   'cyberpunk': _palette(gold: 0xFF4174FF, goldLight: 0xFF6E93FF, goldDim: 0xFF0E2A70, cream: 0xFFE6ECFF, creamMuted: 0xFF9EA8C2, bgTop: 0xFF08090E, bgMiddle: 0xFF0C0E15, bgBottom: 0xFF10131C, bar: 0xFF06070B, card: 0xFF12141B, raised: 0xFF191C25, track: 0xFF090A0F, smoke: 0xFF1A3A8F),
-  'infernal': _palette(gold: 0xFFFD0F04, goldLight: 0xFFFF7A4D, goldDim: 0xFF5E1008, cream: 0xFFF5E6DE, creamMuted: 0xFFB8A39A, bgTop: 0xFF100605, bgMiddle: 0xFF160907, bgBottom: 0xFF1C0C09, bar: 0xFF0C0504, card: 0xFF1D0D0A, raised: 0xFF26120E, track: 0xFF0E0605, smoke: 0xFF7A1A0A),
+  'infernal': _palette(gold: 0xFFFF6A1A, goldLight: 0xFFFFA266, goldDim: 0xFF5A260E, cream: 0xFFF5E6DE, creamMuted: 0xFFB8A39A, bgTop: 0xFF0B0807, bgMiddle: 0xFF0F0A08, bgBottom: 0xFF130D0A, bar: 0xFF090605, card: 0xFF1A120E, raised: 0xFF221811, track: 0xFF0C0807, smoke: 0xFF6A2E12),
   'ice': _palette(gold: 0xFF62D8F2, goldLight: 0xFFB3EEFA, goldDim: 0xFF1E5260, cream: 0xFFE8F7FB, creamMuted: 0xFF9FB6BD, bgTop: 0xFF071014, bgMiddle: 0xFF0B171C, bgBottom: 0xFF0F1D23, bar: 0xFF050C0F, card: 0xFF0E1B20, raised: 0xFF142429, track: 0xFF081115, smoke: 0xFF2A6A80),
 };
 
@@ -311,12 +317,12 @@ AbyssFrameBorder abyssLightButtonShape(AbyssPalette p) => AbyssFrameBorder(chamf
 /// ThemeData do design do Abissal com a paleta [p] (a do Abissal por padrão).
 /// Anexa a extensão [AbyssPalette] ao tema.
 ThemeData buildAbyssTheme([AbyssPalette p = AbyssPalette.abyss]) {
-  final isAbyss = p == AbyssPalette.abyss;
   final scheme = ColorScheme.fromSeed(seedColor: p.gold, brightness: Brightness.dark).copyWith(
     primary: p.gold,
     onPrimary: const Color(0xFF0A0F14),
-    // O Abissal mantém o valor de sempre; os outros temas, o destaque sobre a barra.
-    primaryContainer: isAbyss ? const Color(0xFF1E1A10) : Color.alphaBlend(p.gold.withValues(alpha: .12), p.bar),
+    // O destaque a 12% sobre a barra (2.4.0: o Abissal também; antes ele tinha
+    // um dourado-escuro fixo).
+    primaryContainer: Color.alphaBlend(p.gold.withValues(alpha: .12), p.bar),
     onPrimaryContainer: p.goldLight,
     secondary: p.energy.last,
     onSecondary: const Color(0xFF06101A),

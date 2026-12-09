@@ -61,7 +61,8 @@ void main() {
       expect(await opacityOf(tester, themedCharacterTabIcon('abyss', 'general', size: 22, color: AbyssColors.goldLight, selected: false)), abyssTabArtUnselectedOpacity);
     });
     testWidgets('sem selected, segue a dedução pela cor', (tester) async {
-      expect(await opacityOf(tester, themedCharacterTabIcon('abyss', 'general', size: 22, color: AbyssColors.goldLight)), 1.0);
+      // 2.4.0: o goldLight do Abissal é o da paleta (azul-petróleo).
+      expect(await opacityOf(tester, themedCharacterTabIcon('abyss', 'general', size: 22, color: AbyssPalette.abyss.goldLight)), 1.0);
       expect(await opacityOf(tester, themedCharacterTabIcon('abyss', 'general', size: 22, color: Colors.red)), abyssTabArtUnselectedOpacity);
     });
     test('outros temas ignoram selected (mesmo widget de antes)', () {
