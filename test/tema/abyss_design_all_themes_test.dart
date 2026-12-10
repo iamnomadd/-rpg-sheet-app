@@ -53,7 +53,7 @@ void _expectFramedCards(WidgetTester tester, String themeId, String where) {
     final material = tester.widget<Material>(find.descendant(of: find.byWidget(card.widget), matching: find.byType(Material)).first);
     expect(material.shape, isA<AbyssFrameBorder>(), reason: '$themeId/$where');
     final frame = material.shape! as AbyssFrameBorder;
-    expect(frame.innerColor, palette.goldLine, reason: '$themeId/$where');
+    expect(frame.innerColor, palette.frameLine, reason: '$themeId/$where');
     expect(material.color, palette.card, reason: '$themeId/$where');
   }
 }

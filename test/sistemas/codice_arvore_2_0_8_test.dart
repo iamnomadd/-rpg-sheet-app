@@ -12,6 +12,7 @@ import 'package:rpg_sheet_app/models/rpg_system.dart';
 import 'package:rpg_sheet_app/screens/character/skill_tree_screen.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:rpg_sheet_app/widgets/tarot_card.dart';
 
 const _red = 0xFFE05A5A;
 const _blue = 0xFF5A8FE0;
@@ -117,7 +118,7 @@ void main() {
   testWidgets('RAMOS: cor, nome e resumo (padrão para Ataque, salvo para Fogo)', (tester) async {
     await _pump(tester);
     await _openCodex(tester);
-    final dialog = find.byType(AlertDialog);
+    final dialog = find.byType(TarotDialog);
     expect(find.descendant(of: dialog, matching: find.text('Codex')), findsOneWidget);
     expect(_key('codex-branches'), findsOneWidget);
 
@@ -166,7 +167,7 @@ void main() {
   testWidgets('ESTADOS: um mini-cartão por estado; sem "Progressão"; Aprimoramento só com tiers', (tester) async {
     await _pump(tester, ranks: true);
     await _openCodex(tester);
-    final dialog = find.byType(AlertDialog);
+    final dialog = find.byType(TarotDialog);
     for (final id in ['unlocked', 'available', 'closed', 'level']) {
       expect(_key('codex-state-$id'), findsOneWidget, reason: id);
     }

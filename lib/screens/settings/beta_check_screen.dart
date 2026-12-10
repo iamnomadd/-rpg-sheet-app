@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../services/app_state.dart';
 import '../../app/wide_layout.dart';
 import '../../widgets/grimorio_notice.dart';
+import '../../widgets/wide_button.dart';
 
 class BetaCheckScreen extends StatefulWidget {
   const BetaCheckScreen({super.key});
@@ -109,7 +110,9 @@ class _BetaCheckScreenState extends State<BetaCheckScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          FilledButton.icon(
+          // 2.6.0: botão largo (ícone em coluna fixa, texto centralizado).
+          WideButton(
+            kind: WideButtonKind.primary,
             onPressed: repairing || issues.isEmpty ? null : _repair,
             icon: repairing
                 ? const SizedBox(
@@ -118,7 +121,7 @@ class _BetaCheckScreenState extends State<BetaCheckScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.build_circle_outlined),
-            label: Text(repairing ? 'Verificando...' : 'Corrigir automaticamente'),
+            label: repairing ? 'Verificando...' : 'Corrigir automaticamente',
           ),
           const SizedBox(height: 8),
           const Text(

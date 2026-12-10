@@ -79,6 +79,9 @@ Future<void> _finish(WidgetTester tester) async {
 Finder _key(String key) => find.byKey(ValueKey(key));
 Finder _card(String id) => _key('skill-node-stripe-$id');
 
+/// 2.6.0: o filete perto da cor de alerta leva contorno (cor na decoração).
+Color? _stripeColor(Container c) => c.color ?? (c.decoration as BoxDecoration?)?.color;
+
 Rect _rect(WidgetTester tester, String id) => tester.getRect(find.ancestor(of: _card(id), matching: find.byType(Material)).first);
 
 void main() {
@@ -112,8 +115,8 @@ void main() {
     await _pump(tester, _twoBranches());
     final stripe = tester.widget<Container>(_card('f1'));
     expect(tester.getSize(_card('f1')).width, 4);
-    expect(stripe.color, const Color(_fire));
-    expect(tester.widget<Container>(_card('g1')).color, const Color(_ice));
+    expect(_stripeColor(stripe), const Color(_fire));
+    expect(_stripeColor(tester.widget<Container>(_card('g1'))), const Color(_ice));
     final label = tester.widget<Text>(_key('skill-node-branch-f1'));
     expect(label.data, 'FOGO');
     expect(label.style?.color, const Color(_fire));
@@ -134,7 +137,7 @@ void main() {
     await _pump(tester, branches: false, [_node('a', level: 1, unlocked: true), _node('b', parent: 'a', level: 2)]);
     expect(find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('skill-node-branch-')), findsNothing);
     final context = tester.element(_card('a'));
-    expect(tester.widget<Container>(_card('a')).color, Theme.of(context).colorScheme.primary);
+    expect(_stripeColor(tester.widget<Container>(_card('a'))), Theme.of(context).colorScheme.primary);
     expect(_key('skill-tree-tier-1'), findsOneWidget);
     expect(_key('skill-tree-tier-2'), findsOneWidget);
     await _finish(tester);
@@ -150,7 +153,7 @@ void main() {
     // Fechada (pela escolha): cadeado à direita do nome e filete apagado (ainda sólido).
     expect(_key('skill-node-lock-y'), findsOneWidget);
     expect(tester.getRect(_key('skill-node-lock-y')).left, greaterThan(tester.getRect(find.text('Nó y')).right));
-    final stripe = tester.widget<Container>(_card('y')).color!;
+    final stripe = _stripeColor(tester.widget<Container>(_card('y')))!;
     expect(stripe.a, lessThan(1));
     expect(stripe.withValues(alpha: 1), const Color(_fire));
     expect(_key('skill-node-available-y'), findsNothing);

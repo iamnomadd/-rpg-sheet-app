@@ -19,6 +19,7 @@ import 'package:rpg_sheet_app/screens/character/resource_quick_adjust.dart';
 import 'package:rpg_sheet_app/screens/home/home_screen.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:rpg_sheet_app/widgets/danger_button.dart';
 
 /// FNV-1a de 64 bits (só para conferir que o arquivo é o esperado).
 String _fnv(Uint8List bytes) {
@@ -215,7 +216,7 @@ void main() {
     testWidgets('sem chevron; lixeira com "Excluir ficha"; cancelar não exclui; confirmar exclui', (tester) async {
       final state = await pumpHome(tester);
       expect(find.descendant(of: card(), matching: find.byIcon(Icons.chevron_right)), findsNothing);
-      final trash = find.descendant(of: card(), matching: find.widgetWithIcon(IconButton, Icons.delete_outline));
+      final trash = find.descendant(of: card(), matching: find.ancestor(of: find.byType(TrashIcon), matching: find.byType(IconButton)));
       expect(tester.widget<IconButton>(trash).tooltip, 'Excluir ficha');
       final tile = tester.widget<ListTile>(find.descendant(of: card(), matching: find.byType(ListTile)));
       expect(tile.onLongPress, isNull);

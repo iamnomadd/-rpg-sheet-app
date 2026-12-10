@@ -11,6 +11,7 @@ import '../../services/rpg_file_service.dart';
 import '../../app/wide_layout.dart';
 import '../../widgets/grimorio_notice.dart';
 import '../../widgets/danger_button.dart';
+import '../../widgets/wide_button.dart';
 
 class ImportExportScreen extends StatefulWidget {
   const ImportExportScreen({super.key});
@@ -122,6 +123,7 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
                     ? () => Navigator.pop(dialogContext, true)
                     : null,
                 label: 'Restaurar selecionados',
+                icon: const Icon(Icons.restore),
               ),
             ],
           ),
@@ -186,24 +188,26 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          FilledButton.icon(
+          // 2.6.0: botões largos (ícone em coluna fixa, texto centralizado).
+          WideButton(
+            kind: WideButtonKind.primary,
             onPressed: busy ? null : () => _import(context),
             icon: const Icon(Icons.file_open),
-            label: const Text('Importar arquivo .rpg'),
+            label: 'Importar arquivo .rpg',
           ),
           const SizedBox(height: 8),
-          OutlinedButton.icon(
+          WideButton(
             onPressed: busy ? null : () => _restoreBackup(context),
             icon: const Icon(Icons.restore),
-            label: const Text('Restaurar backup seletivamente'),
+            label: 'Restaurar backup seletivamente',
           ),
           const SizedBox(height: 24),
           const AbyssTabTitle('Exportar backup', compact: true),
           const SizedBox(height: 8),
-          OutlinedButton.icon(
+          WideButton(
             onPressed: busy ? null : () => _run(() => RpgFileService.exportBackup(state)),
             icon: const Icon(Icons.backup),
-            label: const Text('Criar backup completo'),
+            label: 'Criar backup completo',
           ),
           const SizedBox(height: 24),
           const AbyssTabTitle('Exportar sistemas', compact: true),

@@ -107,7 +107,7 @@ class _SystemEditorScreenState extends _SystemEditorStateBase with _SystemEditor
         content: const Text('As mudanças neste sistema ainda não foram salvas.'),
         actions: [
           OutlinedButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Continuar editando')),
-          DangerButton(onPressed: () => Navigator.pop(dialogContext, true), label: 'Sair sem salvar'),
+          DangerButton(onPressed: () => Navigator.pop(dialogContext, true), label: 'Sair sem salvar', icon: const Icon(Icons.logout)),
         ],
       ),
     );

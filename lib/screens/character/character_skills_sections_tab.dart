@@ -90,19 +90,21 @@ class _SectionsTab extends StatelessWidget {
   Future<void> _showSectionsCodex(BuildContext context) async {
     final openEditor = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        actionsOverflowDirection: VerticalDirection.up,
+      // 2.6.0: o conteúdo de antes dentro da carta de tarô (selo do Codex).
+      builder: (dialogContext) => TarotDialog(
         key: const ValueKey('sections-codex-dialog'),
-        insetPadding: kCodexInsetPadding,
-        actionsOverflowButtonSpacing: 8,
-        title: const Text('Codex'),
-        content: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            for (final (i, text) in sectionsCodexTexts.indexed) ...[
-              if (i > 0) const SizedBox(height: 10),
-              Text(text, key: ValueKey('sections-codex-text-$i')),
-            ],
-          ]),
+        reduceMotion: context.read<AppState>().reduceAnimations,
+        card: TarotCard(
+          seal: TarotSeal.codex,
+          title: 'Codex',
+          children: [
+            Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              for (final (i, text) in sectionsCodexTexts.indexed) ...[
+                if (i > 0) const SizedBox(height: 10),
+                Text(text, key: ValueKey('sections-codex-text-$i')),
+              ],
+            ]),
+          ],
         ),
         actions: [
           if (_canEditSystem)

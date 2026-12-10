@@ -299,8 +299,9 @@ class GrimorioNoticeCard extends StatelessWidget {
   const GrimorioNoticeCard({super.key, required this.title, this.detail, this.kind = GrimorioNoticeKind.warning, this.actionLabel, this.onAction, this.onClose});
 
   static Color colorFor(BuildContext context, GrimorioNoticeKind kind) => switch (kind) {
-        GrimorioNoticeKind.warning => AbyssPalette.of(context).goldLine,
-        GrimorioNoticeKind.error => Theme.of(context).colorScheme.error,
+        // 2.6.0: aviso em âmbar fixo; erro na cor de alerta do tema.
+        GrimorioNoticeKind.warning => kWarningColor,
+        GrimorioNoticeKind.error => abyssDangerColor(context),
         GrimorioNoticeKind.success => grimorioSuccessColor,
       };
 

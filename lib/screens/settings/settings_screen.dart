@@ -15,6 +15,7 @@ import '../../core/app_version.dart';
 import '../../app/wide_layout.dart';
 import '../../widgets/grimorio_notice.dart';
 import '../../widgets/danger_button.dart';
+import '../../widgets/wide_button.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -131,9 +132,12 @@ class SettingsScreen extends StatelessWidget {
             const SizedBox(height: 20),
             const Center(child: Text(appVersionDisplay)),
             const SizedBox(height: 12),
-            DangerButton(
+            // 2.6.0: botão largo de alerta com a arte de volta.
+            WideButton(
               key: const ValueKey('settings-clear-data'),
+              kind: WideButtonKind.danger,
               onPressed: () => _clear(context),
+              icon: AbyssArtIcon(abyssSettingsArt('cfg_delete_data'), size: 24),
               label: 'Apagar todos os dados locais',
             ),
             const SizedBox(height: 20),

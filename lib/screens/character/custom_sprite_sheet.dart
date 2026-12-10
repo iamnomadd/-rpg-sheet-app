@@ -11,6 +11,7 @@ import '../../widgets/confirm_delete_dialog.dart';
 import 'custom_sprite.dart';
 import '../../widgets/grimorio_notice.dart';
 import '../../widgets/danger_button.dart';
+import '../../widgets/wide_button.dart';
 
 /// Escolhe um arquivo de imagem e devolve os bytes (null se cancelado).
 typedef CustomSpritePicker = Future<Uint8List?> Function();
@@ -232,22 +233,28 @@ class _CustomSpriteSheetState extends State<_CustomSpriteSheet> {
           if (_busy) const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Center(child: CircularProgressIndicator())),
           if (!widget.readOnly) ...[
             const SizedBox(height: 12),
-            FilledButton.icon(
+            // 2.6.0: os três na largura toda, com o ícone em coluna fixa.
+            WideButton(
+              kind: WideButtonKind.primary,
               onPressed: editable ? _singleImage : null,
               icon: const Icon(Icons.add_photo_alternate_outlined),
-              label: Text(_hasImages ? 'Trocar por imagem única' : 'Adicionar imagem própria'),
+              label: _hasImages ? 'Trocar por imagem única' : 'Adicionar imagem própria',
             ),
             const SizedBox(height: 8),
-            OutlinedButton.icon(
+            WideButton(
               onPressed: editable ? _separateImages : null,
               icon: const Icon(Icons.collections_outlined),
-              label: const Text('Imagens separadas'),
+              label: 'Imagens separadas',
             ),
-            if (_hasImages)
-              DangerButton(
+            if (_hasImages) ...[
+              const SizedBox(height: 8),
+              WideButton(
+                kind: WideButtonKind.danger,
                 onPressed: editable ? _remove : null,
+                icon: const TrashIcon(inheritColor: true),
                 label: 'Remover imagens próprias',
               ),
+            ],
           ],
         ]),
       ),

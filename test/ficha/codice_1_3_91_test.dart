@@ -13,6 +13,7 @@ import 'package:rpg_sheet_app/screens/campaigns/npc_sheet_screen.dart';
 import 'package:rpg_sheet_app/screens/character/character_screen.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:rpg_sheet_app/widgets/tarot_card.dart';
 
 const _pirate = ['Têmpera', 'Engenharia', 'Malícia'];
 
@@ -65,7 +66,7 @@ Future<void> _openSheetCodex(WidgetTester tester, RpgSystem system, {double widt
   await tester.pump();
   await tester.tap(button);
   await _settle(tester);
-  expect(find.descendant(of: find.byType(AlertDialog), matching: find.text('Codex')), findsOneWidget);
+  expect(find.descendant(of: find.byType(TarotDialog), matching: find.text('Codex')), findsOneWidget);
 }
 
 void main() {
@@ -166,7 +167,7 @@ void main() {
           textScale: 2.0,
         );
         // O diálogo rola.
-        expect(find.descendant(of: find.byType(AlertDialog), matching: find.byType(SingleChildScrollView)), findsOneWidget);
+        expect(find.descendant(of: find.byType(TarotDialog), matching: find.byType(SingleChildScrollView)), findsOneWidget);
         await _finish(tester);
         FlutterError.onError = previous;
         expect(overflows.where((o) => o.contains('attribute_dice.dart') || o.contains('character_status_tab.dart') || o.contains('AlertDialog')), isEmpty);
@@ -194,7 +195,7 @@ void main() {
     await tester.pump();
     await tester.tap(button);
     await _settle(tester);
-    expect(find.descendant(of: find.byType(AlertDialog), matching: find.text('Codex')), findsOneWidget);
+    expect(find.descendant(of: find.byType(TarotDialog), matching: find.text('Codex')), findsOneWidget);
     expect(find.text(attributeDescription('Malícia')!), findsOneWidget);
     expect(find.byKey(const ValueKey('codex-dice')), findsNothing);
     await _finish(tester);

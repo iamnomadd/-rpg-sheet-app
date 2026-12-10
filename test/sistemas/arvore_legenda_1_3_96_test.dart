@@ -12,6 +12,7 @@ import 'package:rpg_sheet_app/screens/character/skill_tree_screen.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:rpg_sheet_app/services/skill_tree_rules.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:rpg_sheet_app/widgets/tarot_card.dart';
 
 Future<void> _pump(WidgetTester tester, {required bool ranks, double width = 600, double textScale = 1.0}) async {
   tester.view.physicalSize = Size(width, 1600);
@@ -62,7 +63,7 @@ void main() {
     expect(_codexButton, findsOneWidget);
     expect(find.descendant(of: _codexButton, matching: find.byIcon(Icons.menu_book_outlined)), findsOneWidget);
     await _openLegend(tester);
-    final dialog = find.byType(AlertDialog);
+    final dialog = find.byType(TarotDialog);
     expect(find.descendant(of: dialog, matching: find.text('Codex')), findsOneWidget);
     // 2.5.0: a legenda do Aprimoramento virou a caixa com as 3 linhas.
     for (final text in ['Desbloqueada', 'Disponível', 'Fechada', 'Talento', 'Façanha', 'Lenda', '1º ponto: a habilidade como foi aprendida.']) {
@@ -81,7 +82,7 @@ void main() {
   testWidgets('sem Aprimoramento: a legenda não mostra "Talento → Façanha → Lenda"', (tester) async {
     await _pump(tester, ranks: false);
     await _openLegend(tester);
-    final dialog = find.byType(AlertDialog);
+    final dialog = find.byType(TarotDialog);
     expect(find.byKey(const ValueKey('codex-states')), findsOneWidget);
     expect(find.descendant(of: dialog, matching: find.text('Talento → Façanha → Lenda')), findsNothing);
     expect(find.descendant(of: dialog, matching: find.text(skillTreeRanksLegend)), findsNothing);
@@ -103,7 +104,7 @@ void main() {
     await _pump(tester, ranks: true, width: 320, textScale: 2.0);
     expect(tester.getRect(_codexButton).right, lessThanOrEqualTo(320));
     await _openLegend(tester);
-    expect(find.descendant(of: find.byType(AlertDialog), matching: find.byType(SingleChildScrollView)), findsOneWidget);
+    expect(find.descendant(of: find.byType(TarotDialog), matching: find.byType(SingleChildScrollView)), findsOneWidget);
     await _finish(tester);
     FlutterError.onError = previous;
     expect(overflows.where((o) => o.contains('skill_tree_screen.dart')), isEmpty);

@@ -73,6 +73,16 @@ class AbyssPalette extends ThemeExtension<AbyssPalette> {
   final List<Color> life;
   final List<Color> energy;
 
+  /// 2.6.0 — cor de alerta do tema (ações perigosas, lixeira e erro):
+  /// [kAlertRed] em todos os temas, exceto Vampírico e Infernal
+  /// ([kAlertViolet]), em que o destaque já é vermelho/laranja.
+  final Color danger;
+
+  /// 2.6.0 — linha e cantos das molduras decorativas dos cards: o destaque
+  /// a 50% (antes, [goldLine] a 70%). O destaque cheio fica só nos botões,
+  /// seleção, itens ativos e na moldura da carta de tarô.
+  Color get frameLine => gold.withValues(alpha: .5);
+
   const AbyssPalette({
     required this.backgroundTop,
     required this.backgroundMiddle,
@@ -91,6 +101,7 @@ class AbyssPalette extends ThemeExtension<AbyssPalette> {
     required this.smoke,
     required this.life,
     required this.energy,
+    this.danger = kAlertRed,
   });
 
   /// A paleta do Abissal: os fundos e cards de [AbyssColors]; 2.4.0: o
@@ -139,6 +150,7 @@ class AbyssPalette extends ThemeExtension<AbyssPalette> {
     Color? smoke,
     List<Color>? life,
     List<Color>? energy,
+    Color? danger,
   }) =>
       AbyssPalette(
         backgroundTop: backgroundTop ?? this.backgroundTop,
@@ -158,6 +170,7 @@ class AbyssPalette extends ThemeExtension<AbyssPalette> {
         smoke: smoke ?? this.smoke,
         life: life ?? this.life,
         energy: energy ?? this.energy,
+        danger: danger ?? this.danger,
       );
 
   @override
@@ -183,6 +196,7 @@ class AbyssPalette extends ThemeExtension<AbyssPalette> {
       smoke: c(smoke, other.smoke),
       life: l(life, other.life),
       energy: l(energy, other.energy),
+      danger: c(danger, other.danger),
     );
   }
 
@@ -205,10 +219,11 @@ class AbyssPalette extends ThemeExtension<AbyssPalette> {
       other.track == track &&
       other.smoke == smoke &&
       listEquals(other.life, life) &&
-      listEquals(other.energy, energy);
+      listEquals(other.energy, energy) &&
+      other.danger == danger;
 
   @override
-  int get hashCode => Object.hashAll([backgroundTop, backgroundMiddle, backgroundBottom, bar, card, raised, gold, goldLight, goldDim, goldLine, cream, creamMuted, outline, track, smoke, ...life, ...energy]);
+  int get hashCode => Object.hashAll([backgroundTop, backgroundMiddle, backgroundBottom, bar, card, raised, gold, goldLight, goldDim, goldLine, cream, creamMuted, outline, track, smoke, danger, ...life, ...energy]);
 }
 
 AbyssPalette _palette({
@@ -225,6 +240,7 @@ AbyssPalette _palette({
   required int raised,
   required int track,
   required int smoke,
+  Color danger = kAlertRed,
 }) =>
     AbyssPalette(
       backgroundTop: Color(bgTop),
@@ -244,6 +260,7 @@ AbyssPalette _palette({
       smoke: Color(smoke),
       life: AbyssColors.life,
       energy: AbyssColors.energy,
+      danger: danger,
     );
 
 /// Paletas dos temas (ids desconhecidos → a do 'classic').
@@ -253,11 +270,11 @@ final Map<String, AbyssPalette> abyssPalettes = {
   'parchment': _palette(gold: 0xFFB08A4B, goldLight: 0xFFE3C68A, goldDim: 0xFF4F3E22, cream: 0xFFF1E6C8, creamMuted: 0xFFB5AE9A, bgTop: 0xFF050A12, bgMiddle: 0xFF0A1220, bgBottom: 0xFF0E1826, bar: 0xFF04080E, card: 0xFF151A20, raised: 0xFF1B222A, track: 0xFF070C12, smoke: 0xFF2E4A66),
   'medieval': _palette(gold: 0xFFD9A441, goldLight: 0xFFF0CD82, goldDim: 0xFF5E4620, cream: 0xFFF2E8D2, creamMuted: 0xFFB8AC92, bgTop: 0xFF0F0E0B, bgMiddle: 0xFF15130F, bgBottom: 0xFF1A1813, bar: 0xFF0B0A08, card: 0xFF1C1912, raised: 0xFF241F17, track: 0xFF0D0C09, smoke: 0xFF5A4630),
   'arcane': _palette(gold: 0xFF9C6CFF, goldLight: 0xFFCDB3FF, goldDim: 0xFF43307A, cream: 0xFFEEE6FF, creamMuted: 0xFFACA3C2, bgTop: 0xFF0E0B14, bgMiddle: 0xFF130F1B, bgBottom: 0xFF181322, bar: 0xFF0A0810, card: 0xFF1A1523, raised: 0xFF221C2D, track: 0xFF0C0A11, smoke: 0xFF6B3FA0),
-  'vampire': _palette(gold: 0xFFE84941, goldLight: 0xFFFF5C5C, goldDim: 0xFF4A0A06, cream: 0xFFF2E6E6, creamMuted: 0xFFB3A3A3, bgTop: 0xFF000000, bgMiddle: 0xFF050506, bgBottom: 0xFF08080A, bar: 0xFF000000, card: 0xFF121214, raised: 0xFF19191C, track: 0xFF060607, smoke: 0xFF5A0A10),
+  'vampire': _palette(gold: 0xFFE84941, goldLight: 0xFFFF5C5C, goldDim: 0xFF4A0A06, cream: 0xFFF2E6E6, creamMuted: 0xFFB3A3A3, bgTop: 0xFF000000, bgMiddle: 0xFF050506, bgBottom: 0xFF08080A, bar: 0xFF000000, card: 0xFF121214, raised: 0xFF19191C, track: 0xFF060607, smoke: 0xFF5A0A10, danger: kAlertViolet),
   'forest': _palette(gold: 0xFFB97945, goldLight: 0xFFE0AE80, goldDim: 0xFF4F3320, cream: 0xFFF0E4D6, creamMuted: 0xFFB3A594, bgTop: 0xFF0F0B08, bgMiddle: 0xFF15100C, bgBottom: 0xFF1A1410, bar: 0xFF0B0806, card: 0xFF1B1511, raised: 0xFF231C16, track: 0xFF0D0A07, smoke: 0xFF4A3A22),
-  'ocean': _palette(gold: 0xFFDDE6F0, goldLight: 0xFFF5F9FC, goldDim: 0xFF4A5560, cream: 0xFFF2F5F8, creamMuted: 0xFFA9B2BC, bgTop: 0xFF0C0E11, bgMiddle: 0xFF111418, bgBottom: 0xFF161A1F, bar: 0xFF090B0D, card: 0xFF171A1D, raised: 0xFF1E2226, track: 0xFF0B0D0F, smoke: 0xFF5A6B80),
+  'ocean': _palette(gold: 0xFF9FB8D0, goldLight: 0xFFF5F9FC, goldDim: 0xFF4A5560, cream: 0xFFF2F5F8, creamMuted: 0xFFA9B2BC, bgTop: 0xFF0C0E11, bgMiddle: 0xFF111418, bgBottom: 0xFF161A1F, bar: 0xFF090B0D, card: 0xFF171A1D, raised: 0xFF1E2226, track: 0xFF0B0D0F, smoke: 0xFF5A6B80),
   'cyberpunk': _palette(gold: 0xFF4174FF, goldLight: 0xFF6E93FF, goldDim: 0xFF0E2A70, cream: 0xFFE6ECFF, creamMuted: 0xFF9EA8C2, bgTop: 0xFF08090E, bgMiddle: 0xFF0C0E15, bgBottom: 0xFF10131C, bar: 0xFF06070B, card: 0xFF12141B, raised: 0xFF191C25, track: 0xFF090A0F, smoke: 0xFF1A3A8F),
-  'infernal': _palette(gold: 0xFFFF6A1A, goldLight: 0xFFFFA266, goldDim: 0xFF5A260E, cream: 0xFFF5E6DE, creamMuted: 0xFFB8A39A, bgTop: 0xFF0B0807, bgMiddle: 0xFF0F0A08, bgBottom: 0xFF130D0A, bar: 0xFF090605, card: 0xFF1A120E, raised: 0xFF221811, track: 0xFF0C0807, smoke: 0xFF6A2E12),
+  'infernal': _palette(gold: 0xFFFF6A1A, goldLight: 0xFFFFA266, goldDim: 0xFF5A260E, cream: 0xFFF5E6DE, creamMuted: 0xFFB8A39A, bgTop: 0xFF0B0807, bgMiddle: 0xFF0F0A08, bgBottom: 0xFF130D0A, bar: 0xFF090605, card: 0xFF1A120E, raised: 0xFF221811, track: 0xFF0C0807, smoke: 0xFF6A2E12, danger: kAlertViolet),
   'ice': _palette(gold: 0xFF62D8F2, goldLight: 0xFFB3EEFA, goldDim: 0xFF1E5260, cream: 0xFFE8F7FB, creamMuted: 0xFF9FB6BD, bgTop: 0xFF071014, bgMiddle: 0xFF0B171C, bgBottom: 0xFF0F1D23, bar: 0xFF050C0F, card: 0xFF0E1B20, raised: 0xFF142429, track: 0xFF081115, smoke: 0xFF2A6A80),
 };
 
@@ -277,9 +294,18 @@ double abyssButtonPaddingV(bool compact) => compact ? 8 : 10;
 /// Altura mínima do botão: a lateral reta da moldura comporta texto e ícone.
 double abyssButtonMinHeight(bool compact) => compact ? 40 : 44;
 
-/// 2.5.0 — cor de alerta das ações perigosas (excluir, remover, apagar):
-/// botões e ícones de lixeira, em todos os temas.
-const kDangerColor = Color(0xFFE24B4A);
+/// 2.6.0 — cores de alerta (ações perigosas, lixeira e erro). Cada tema usa a
+/// sua em [AbyssPalette.danger]; leia com [abyssDangerColor].
+const kAlertRed = Color(0xFFE24B4A);
+
+/// Alerta do Vampírico e do Infernal (o vermelho se confundiria com o destaque).
+const kAlertViolet = Color(0xFFB57BFF);
+
+/// 2.6.0 — aviso (âmbar fixo em todos os temas).
+const kWarningColor = Color(0xFFF2B33D);
+
+/// 2.6.0 — cor de alerta do tema atual.
+Color abyssDangerColor(BuildContext context) => AbyssPalette.of(context).danger;
 
 /// 2.5.0 — botões com texto (Filled, Elevated e Outlined, principais e
 /// secundários) no mesmo esquema: fundo com 10% de [accent], borda cheia de
@@ -312,6 +338,9 @@ ButtonStyle abyssButtonStyle(AbyssPalette p, {Color? accent, Color? content, Tex
   );
 }
 
+/// 2.6.0 — espaço entre chips nas barras horizontais de filtro.
+const double abyssChipGap = 8;
+
 /// 2.5.0 — altura mínima dos campos de uma linha (inclusive listas suspensas).
 const double abyssFieldMinHeight = 52;
 
@@ -332,11 +361,11 @@ ButtonStyle _framedButton(AbyssPalette p, {TextStyle? label}) => abyssButtonStyl
 ButtonStyle _lightButton(AbyssPalette p, {TextStyle? label}) => abyssButtonStyle(p, label: label);
 
 /// 2.5.0 — estilo da ação perigosa: o do botão do tema ([context]) com a cor
-/// de alerta [kDangerColor] no fundo (10%), na borda e no texto.
+/// de alerta do tema ([AbyssPalette.danger]) no fundo (10%), na borda e no texto.
 ButtonStyle abyssDangerButtonStyle(BuildContext context) {
   final p = AbyssPalette.of(context);
   final base = Theme.of(context).outlinedButtonTheme.style;
-  final danger = abyssButtonStyle(p, accent: kDangerColor, content: kDangerColor);
+  final danger = abyssButtonStyle(p, accent: p.danger, content: p.danger);
   return base == null
       ? danger
       : base.copyWith(
@@ -379,8 +408,13 @@ ThemeData buildAbyssTheme([AbyssPalette p = AbyssPalette.abyss]) {
     surfaceContainerHighest: p.raised,
     outline: p.gold,
     outlineVariant: p.goldDim,
+    // 2.6.0: erro na cor de alerta do tema.
+    error: p.danger,
   );
-  final cardFrame = AbyssFrameBorder(side: BorderSide(color: p.outline, width: 2), innerColor: p.goldLine);
+  // 2.6.0: a moldura dos cards a 50% do destaque (linha e cantos); os
+  // diálogos continuam com o filete em goldLine.
+  final cardFrame = AbyssFrameBorder(side: BorderSide(color: p.outline, width: 2), innerColor: p.frameLine);
+  final dialogFrame = AbyssFrameBorder(side: BorderSide(color: p.outline, width: 2), innerColor: p.goldLine);
   final inputBorder = AbyssInputBorder(borderSide: BorderSide(color: p.goldLine));
 
   final base = ThemeData(
@@ -466,7 +500,7 @@ ThemeData buildAbyssTheme([AbyssPalette p = AbyssPalette.abyss]) {
     dialogTheme: DialogThemeData(
       backgroundColor: p.raised,
       surfaceTintColor: Colors.transparent,
-      shape: cardFrame,
+      shape: dialogFrame,
       // 1.3.103: em tela larga o diálogo não passa de 560 (no celular ele já
       // é mais estreito; nada muda).
       constraints: const BoxConstraints(minWidth: 280, maxWidth: kDialogMaxWidth),
@@ -485,14 +519,15 @@ ThemeData buildAbyssTheme([AbyssPalette p = AbyssPalette.abyss]) {
       shape: AbyssFrameBorder(chamfer: 8, side: BorderSide(color: p.outline, width: 2), innerColor: p.goldLine, ornaments: false),
     ),
     // 2.5.0: selos e chips com fundo de 10% do destaque, borda fina cheia e
-    // texto em goldLight (selecionado: 26%).
+    // texto em goldLight. 2.6.0: selecionado com fundo de 24%, borda de 2 px
+    // e texto/ícone/check em cream.
     chipTheme: ChipThemeData(
       backgroundColor: p.gold.withValues(alpha: .10),
-      selectedColor: p.gold.withValues(alpha: .26),
-      side: BorderSide(color: p.gold, width: 1),
+      selectedColor: p.gold.withValues(alpha: .24),
+      side: WidgetStateBorderSide.resolveWith((states) => BorderSide(color: p.gold, width: states.contains(WidgetState.selected) ? 2 : 1)),
       shape: abyssBadgeShape(p),
-      labelStyle: TextStyle(color: p.goldLight, fontWeight: FontWeight.w600),
-      checkmarkColor: p.goldLight,
+      labelStyle: WidgetStateTextStyle.resolveWith((states) => TextStyle(color: states.contains(WidgetState.selected) ? p.cream : p.goldLight, fontWeight: FontWeight.w600)),
+      checkmarkColor: p.cream,
       iconTheme: IconThemeData(color: p.goldLight, size: 18),
       // Respiro interno (>= 12 nas laterais e >= 8 em cima e embaixo do texto).
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 11),

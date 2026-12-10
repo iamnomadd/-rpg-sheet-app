@@ -34,7 +34,7 @@ const appThemes = <AppThemePreset>[
   AppThemePreset(id: 'arcane', name: 'Arcano', description: 'Violeta místico com profundidade sem excesso de brilho.', icon: Icons.auto_awesome, seed: Color(0xFF9C6CFF), background: Color(0xFF0E0B14), card: Color(0xFF1A1523)),
   AppThemePreset(id: 'vampire', name: 'Vampírico', description: 'Preto absoluto, cinza escuro e vermelho sangue intenso como identidade visual.', icon: Icons.nightlight_round, seed: Color(0xFFB70F00), background: Color(0xFF000000), card: Color(0xFF121214)),
   AppThemePreset(id: 'forest', name: 'Elemento Terra', description: 'Terra, pedra e cobre em uma base escura natural.', icon: Icons.landscape, seed: Color(0xFFB97945), background: Color(0xFF0F0B08), card: Color(0xFF1B1511)),
-  AppThemePreset(id: 'ocean', name: 'Lobo Prata', description: 'Prata lunar e cinza frio, com o instinto da matilha.', icon: Icons.pets, seed: Color(0xFFDDE6F0), background: Color(0xFF0C0E11), card: Color(0xFF171A1D)),
+  AppThemePreset(id: 'ocean', name: 'Lobo Prata', description: 'Prata lunar e cinza frio, com o instinto da matilha.', icon: Icons.pets, seed: Color(0xFF9FB8D0), background: Color(0xFF0C0E11), card: Color(0xFF171A1D)),
   AppThemePreset(id: 'cyberpunk', name: 'Cyberpunk', description: 'Azul elétrico pontual sobre superfícies tecnológicas escuras.', icon: Icons.memory, seed: Color(0xFF1755FF), background: Color(0xFF08090E), card: Color(0xFF12141B)),
   AppThemePreset(id: 'infernal', name: 'Infernal', description: 'Laranja-brasa como acento em uma base carbonizada.', icon: Icons.local_fire_department, seed: Color(0xFFFF6A1A), background: Color(0xFF0B0807), card: Color(0xFF1A120E)),
   AppThemePreset(id: 'ice', name: 'Gelo', description: 'Azul glacial em superfícies frias e minimalistas.', icon: Icons.ac_unit, seed: Color(0xFF62D8F2), background: Color(0xFF071014), card: Color(0xFF0E1B20)),
@@ -98,7 +98,7 @@ IconData themedMainIcon(String themeId, String role) {
     },
     // 2.5.0 (Lobo Prata): a matilha, a lua, a floresta e a pata.
     'ocean': {
-      'characters': Icons.groups_2_outlined, 'systems': Icons.nightlight_round, 'tree': Icons.forest,
+      'characters': Icons.groups_3_outlined, 'systems': Icons.nightlight_round, 'tree': Icons.forest,
       'dice': Icons.casino_outlined, 'campaigns': Icons.pets, 'settings': Icons.tune,
     },
     'infernal': {

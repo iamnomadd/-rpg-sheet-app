@@ -46,7 +46,7 @@ import '../../widgets/detail_panel.dart';
 import '../../widgets/grimorio_notice.dart';
 import '../../widgets/danger_button.dart';
 import '../systems/system_editor_screen.dart';
-import '../../widgets/codex.dart';
+import '../../widgets/tarot_card.dart';
 
 part 'character_status_tab.dart';
 part 'character_em_cena.dart';

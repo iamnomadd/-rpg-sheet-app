@@ -3,8 +3,9 @@ part of 'abyss_theme.dart';
 // Widgets e pinturas do Abissal: barra de recurso, fundo com fumaça, barra de navegação e célula de aba.
 // Movido de abyss_theme.dart na 1.3.109, sem mudança de comportamento.
 
-/// Barra de recurso do Abissal: mesma altura (14), trilha escura, moldura
-/// dourada fina e pontas em losango nas duas extremidades.
+/// Barra de recurso do Abissal: mesma altura (14), trilha escura.
+/// 2.6.0: sem moldura/contorno e sem os losangos das pontas; um ponto de
+/// ~6 px na cor do recurso à esquerda.
 class AbyssResourceBar extends StatelessWidget {
   final double value;
   final bool secondary;
@@ -15,13 +16,27 @@ class AbyssResourceBar extends StatelessWidget {
 
   const AbyssResourceBar({super.key, required this.value, this.secondary = false, this.colors});
 
+  /// Diâmetro do ponto lateral e espaço até a trilha.
+  static const dotSize = 6.0;
+  static const dotGap = 6.0;
+
   @override
   Widget build(BuildContext context) {
     final p = AbyssPalette.of(context);
+    final fill = colors ?? (secondary ? p.energy : p.life);
     return SizedBox(
       height: 14,
       width: double.infinity,
-      child: CustomPaint(painter: _AbyssBarPainter(value: value.clamp(0.0, 1.0), colors: colors ?? (secondary ? p.energy : p.life), track: p.track, gold: p.gold)),
+      child: Row(children: [
+        Container(
+          key: const ValueKey('resource-bar-dot'),
+          width: dotSize,
+          height: dotSize,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: fill.last),
+        ),
+        const SizedBox(width: dotGap),
+        Expanded(child: CustomPaint(size: const Size(double.infinity, 14), painter: _AbyssBarPainter(value: value.clamp(0.0, 1.0), colors: fill, track: p.track))),
+      ]),
     );
   }
 }
@@ -30,29 +45,14 @@ class _AbyssBarPainter extends CustomPainter {
   final double value;
   final List<Color> colors;
   final Color track;
-  final Color gold;
 
-  const _AbyssBarPainter({required this.value, required this.colors, required this.track, required this.gold});
+  const _AbyssBarPainter({required this.value, required this.colors, required this.track});
 
-  static Path trackPath(Size size) {
-    final w = size.width;
-    final h = size.height;
-    final mid = h / 2;
-    const tip = 3.0; // espaço do losango em cada ponta
-    final point = math.min(6.0, w / 4);
-    return Path()
-      ..moveTo(tip, mid)
-      ..lineTo(tip + point, 1)
-      ..lineTo(w - tip - point, 1)
-      ..lineTo(w - tip, mid)
-      ..lineTo(w - tip - point, h - 1)
-      ..lineTo(tip + point, h - 1)
-      ..close();
-  }
+  static Path trackPath(Size size) => Path()..addRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(3)));
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (size.width <= 12) return;
+    if (size.width <= 6) return;
     final trackShape = trackPath(size);
     canvas.drawPath(trackShape, Paint()..color = track);
     if (value > 0) {
@@ -63,31 +63,11 @@ class _AbyssBarPainter extends CustomPainter {
       canvas.drawRect(fill, Paint()..shader = LinearGradient(colors: colors).createShader(fill));
       canvas.restore();
     }
-    canvas.drawPath(
-      trackShape,
-      Paint()
-        ..color = gold.withValues(alpha: .85)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1,
-    );
-    final goldPaint = Paint()..color = gold;
-    final mid = size.height / 2;
-    for (final x in [3.0, size.width - 3.0]) {
-      canvas.drawPath(
-        Path()
-          ..moveTo(x - 3, mid)
-          ..lineTo(x, mid - 3.5)
-          ..lineTo(x + 3, mid)
-          ..lineTo(x, mid + 3.5)
-          ..close(),
-        goldPaint,
-      );
-    }
   }
 
   @override
   bool shouldRepaint(covariant _AbyssBarPainter oldDelegate) =>
-      oldDelegate.value != value || oldDelegate.colors != colors || oldDelegate.track != track || oldDelegate.gold != gold;
+      oldDelegate.value != value || oldDelegate.colors != colors || oldDelegate.track != track;
 }
 
 /// Fundo do app: gradiente de ardósia + fumaça roxa estática atrás do conteúdo.

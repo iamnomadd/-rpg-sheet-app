@@ -18,8 +18,10 @@ import '../../widgets/detail_panel.dart';
 import '../../widgets/dispose_on_removed.dart';
 import '../../widgets/text_growth.dart';
 import '../../widgets/grimorio_notice.dart';
+import '../../widgets/card_spacing.dart';
 import '../../widgets/danger_button.dart';
 import '../../widgets/codex.dart';
+import '../../widgets/tarot_card.dart';
 
 part 'skill_tree_layout.dart';
 part 'skill_tree_node_card.dart';

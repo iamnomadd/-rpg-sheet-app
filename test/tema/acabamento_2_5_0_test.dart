@@ -25,6 +25,7 @@ import 'package:rpg_sheet_app/widgets/attribute_dice.dart';
 import 'package:rpg_sheet_app/widgets/codex.dart';
 import 'package:rpg_sheet_app/widgets/count_badge.dart';
 import 'package:rpg_sheet_app/widgets/danger_button.dart';
+import 'package:rpg_sheet_app/widgets/tarot_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 late AppState _state;
@@ -224,13 +225,15 @@ void main() {
 
     testWidgets('perigo: mesmo esquema na cor de alerta, com a lixeira antes do texto', (tester) async {
       await _pump(tester, _buttons());
-      expect(kDangerColor, const Color(0xFFE24B4A));
-      expect(_resolve<Color>(tester, 'danger', (s) => s.backgroundColor), kDangerColor.withValues(alpha: .10));
-      expect(_resolve<Color>(tester, 'danger', (s) => s.foregroundColor), kDangerColor);
+      // 2.6.0: a cor de alerta vem do tema (no Abissal, o vermelho kAlertRed)
+      // e a lixeira é a TrashIcon desenhada no app.
+      expect(kAlertRed, const Color(0xFFE24B4A));
+      expect(_resolve<Color>(tester, 'danger', (s) => s.backgroundColor), kAlertRed.withValues(alpha: .10));
+      expect(_resolve<Color>(tester, 'danger', (s) => s.foregroundColor), kAlertRed);
       final side = _resolve<BorderSide>(tester, 'danger', (s) => s.side)!;
-      expect(side.color, kDangerColor);
+      expect(side.color, kAlertRed);
       expect(side.width, 1.5);
-      final icon = find.descendant(of: find.byKey(const ValueKey('danger')), matching: find.byIcon(Icons.delete_outline));
+      final icon = find.descendant(of: find.byKey(const ValueKey('danger')), matching: find.byType(TrashIcon));
       expect(icon, findsOneWidget);
       expect(tester.getCenter(icon).dx, lessThan(tester.getCenter(find.text('Excluir')).dx));
       await _finish(tester);
@@ -309,9 +312,11 @@ void main() {
       final p = abyssPaletteFor('abyss');
       final chip = Theme.of(tester.element(find.byKey(const ValueKey('chip')))).chipTheme;
       expect(chip.backgroundColor, p.gold.withValues(alpha: .10));
-      expect(chip.side?.color, p.gold);
-      expect(chip.side?.width, 1);
-      expect(chip.labelStyle?.color, p.goldLight);
+      // 2.6.0: borda e texto resolvidos por estado (não selecionado).
+      final side = WidgetStateProperty.resolveAs<BorderSide?>(chip.side, const <WidgetState>{});
+      expect(side?.color, p.gold);
+      expect(side?.width, 1);
+      expect(WidgetStateProperty.resolveAs<TextStyle?>(chip.labelStyle, const <WidgetState>{})?.color, p.goldLight);
       await _finish(tester);
     });
 
@@ -326,7 +331,8 @@ void main() {
       final badgeRect = tester.getRect(badge);
       expect(textRect.left, greaterThanOrEqualTo(badgeRect.left));
       expect(textRect.right, lessThanOrEqualTo(badgeRect.right));
-      expect(find.descendant(of: badge, matching: find.byType(FittedBox)), findsOneWidget);
+      // 2.6.0: número fixo de 14 px; o FittedBox só a partir de 3 dígitos.
+      expect(find.descendant(of: badge, matching: find.byType(FittedBox)), findsNothing);
       expect(tester.takeException(), isNull);
       await _finish(tester);
     });
@@ -352,9 +358,9 @@ void main() {
       final edit = tester.widget<Icon>(find.descendant(of: find.byKey(const ValueKey('edit-icon')), matching: find.byType(Icon)));
       expect(edit.icon, Icons.edit_outlined);
       expect(edit.color, p.gold);
-      final delete = tester.widget<Icon>(find.descendant(of: find.byKey(const ValueKey('delete-icon')), matching: find.byType(Icon)));
-      expect(delete.icon, Icons.delete_outline);
-      expect(delete.color, kDangerColor);
+      // 2.6.0: a lixeira é a TrashIcon desenhada no app.
+      final delete = tester.widget<TrashIcon>(find.descendant(of: find.byKey(const ValueKey('delete-icon')), matching: find.byType(TrashIcon)));
+      expect(delete.color, kAlertRed);
       await _finish(tester);
     });
 
@@ -362,8 +368,8 @@ void main() {
       await _pump(tester, const CharacterScreen(characterId: 'p1'), size: const Size(800, 2400), character: _character());
       await tester.tap(find.text('Inventário').first);
       await _settle(tester);
-      final trash = find.descendant(of: find.byTooltip('Excluir').first, matching: find.byIcon(Icons.delete_outline));
-      expect(tester.widget<Icon>(trash).color, kDangerColor);
+      final trash = find.descendant(of: find.byTooltip('Excluir').first, matching: find.byType(TrashIcon));
+      expect(tester.widget<TrashIcon>(trash).color, kAlertRed);
       expect(find.byIcon(Icons.edit), findsNothing);
       await _finish(tester);
     });
@@ -427,13 +433,14 @@ void main() {
         await _settle(tester);
         final icon = tester.widget<Icon>(find.byKey(const ValueKey('node-state-icon')));
         expect(icon.color, color, reason: '$name: estado');
-        final chipBox = tester.widget<Container>(find.descendant(of: find.byKey(const ValueKey('node-level-chip')), matching: find.byType(Container)).first);
-        final chipBorder = (chipBox.decoration as BoxDecoration).border as Border;
-        expect(chipBorder.top.color, color, reason: '$name: chip Nível');
+        // 2.6.0: o "Nível" virou o selo de categoria da carta de tarô.
+        final chipBox = tester.widget<Container>(find.byKey(const ValueKey('node-level-chip')));
+        final chipBorder = ((chipBox.decoration as ShapeDecoration).shape as AbyssFrameBorder).side;
+        expect(chipBorder.color, color, reason: '$name: chip Nível');
         final stripe = find.descendant(of: find.byKey(const ValueKey('node-description')), matching: find.byWidgetPredicate((w) => w is Container && w.decoration is BoxDecoration && (w.decoration as BoxDecoration).border is Border && ((w.decoration as BoxDecoration).border as Border).left.color == stripeColor));
         expect(stripe, findsWidgets, reason: '$name: faixa da descrição');
         // Lixeira na cor de alerta.
-        expect(tester.widget<Icon>(find.byIcon(Icons.delete_outline).last).color, kDangerColor);
+        expect(tester.widget<TrashIcon>(find.byType(TrashIcon).last).color, kAlertRed);
         await tester.tapAt(const Offset(5, 5));
         await _settle(tester);
         Navigator.of(tester.element(find.byType(SkillTreeScreen))).popUntil((r) => r.isFirst);
@@ -470,13 +477,15 @@ void main() {
         expect(find.text(text), findsOneWidget, reason: text);
       }
       expect(find.byKey(const ValueKey('codex-branch-r1')), findsOneWidget);
-      final dialog = tester.widget<AlertDialog>(find.byType(AlertDialog));
-      expect(dialog.insetPadding, kCodexInsetPadding);
+      // 2.6.0: o Codex é a carta de tarô (16 px de margem lateral).
+      final dialog = tester.widget<Dialog>(find.descendant(of: find.byType(TarotDialog), matching: find.byType(Dialog)));
+      expect(dialog.insetPadding, kTarotInsetPadding);
+      expect(kTarotInsetPadding.left, 16);
       expect(kCodexInsetPadding.left, 16);
       expect(kCodexInsetPadding.right, 16);
       await tester.tap(find.widgetWithText(FilledButton, 'Fechar'));
       await _settle(tester);
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(TarotDialog), findsNothing);
       await _finish(tester);
     });
 
@@ -502,7 +511,7 @@ void main() {
       expect(find.textContaining('Códice'), findsNothing);
       await tester.tap(button);
       await _settle(tester);
-      expect(find.descendant(of: find.byType(AlertDialog), matching: find.text('Codex')), findsOneWidget);
+      expect(find.descendant(of: find.byType(TarotDialog), matching: find.text('Codex')), findsOneWidget);
       await _finish(tester);
     });
 
@@ -516,9 +525,9 @@ void main() {
       );
       await tester.tap(find.text('abrir'));
       await _settle(tester);
-      final dialog = find.byType(AlertDialog);
+      final dialog = find.byType(TarotDialog);
       expect(find.descendant(of: dialog, matching: find.text('Codex')), findsOneWidget);
-      expect(tester.widget<AlertDialog>(dialog).insetPadding, kCodexInsetPadding);
+      expect(tester.widget<Dialog>(find.descendant(of: dialog, matching: find.byType(Dialog))).insetPadding, kTarotInsetPadding);
       final rect = tester.getRect(find.descendant(of: dialog, matching: find.byType(Material)).first);
       expect(rect.left, closeTo(16, .5));
       expect(rect.right, closeTo(390 - 16, .5));
@@ -547,11 +556,11 @@ void main() {
       ]) {
         expect(find.text(text), findsOneWidget, reason: text);
       }
-      expect(tester.widget<AlertDialog>(find.byType(AlertDialog)).insetPadding, kCodexInsetPadding);
+      expect(tester.widget<Dialog>(find.descendant(of: find.byType(TarotDialog), matching: find.byType(Dialog))).insetPadding, kTarotInsetPadding);
       expect(find.text('Fechar'), findsOneWidget);
       await tester.tap(find.text('Fechar'));
       await _settle(tester);
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(TarotDialog), findsNothing);
       await _finish(tester);
     });
 
@@ -587,12 +596,12 @@ void main() {
       expect(preset.name, 'Lobo Prata');
       expect(preset.description, 'Prata lunar e cinza frio, com o instinto da matilha.');
       expect(preset.icon, Icons.pets);
-      expect(preset.seed, const Color(0xFFDDE6F0));
+      expect(preset.seed, const Color(0xFF9FB8D0));
       expect(appThemes.where((t) => t.name == 'Elemento Ar'), isEmpty);
     });
 
     test('ícones principais e das abas de lobo; dados e ajustes como antes', () {
-      expect(themedMainIcon('ocean', 'characters'), Icons.groups_2_outlined);
+      expect(themedMainIcon('ocean', 'characters'), Icons.groups_3_outlined);
       expect(themedMainIcon('ocean', 'systems'), Icons.nightlight_round);
       expect(themedMainIcon('ocean', 'tree'), Icons.forest);
       expect(themedMainIcon('ocean', 'campaigns'), Icons.pets);

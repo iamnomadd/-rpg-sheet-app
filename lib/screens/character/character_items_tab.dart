@@ -380,32 +380,41 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
         const SizedBox(height: 10),
         SizedBox(
           height: abyssChipBarHeight(context, 38),
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: (widget.isAbility ? abilityFilters : inventoryFilters).length,
-            separatorBuilder: (_, __) => const SizedBox(width: 6),
-            itemBuilder: (context, index) {
-              final filters = widget.isAbility ? abilityFilters : inventoryFilters;
-              final category = filters[index];
-              final selected = activeFilter == category;
-              final count = category == 'Todos'
-                  ? widget.items.length
-                  : widget.items.where((item) => (widget.details[item]?['category']?.toString() ?? 'Outro') == category).length;
-              if (category != 'Todos' && count == 0) return const SizedBox.shrink();
-              return FilterChip(
-                selected: selected,
-                avatar: category == 'Todos' ? const Icon(Icons.apps, size: 16) : Icon(_itemIcon(category), size: 16),
-                label: Text(category == 'Todos' ? 'Todos ($count)' : '$category ($count)'),
-                onSelected: (_) => setState(() {
-                  if (widget.isAbility) {
-                    _abilityFilter = category;
-                  } else {
-                    _inventoryFilter = category;
-                  }
-                }),
-              );
-            },
-          ),
+          // 2.6.0: só as categorias visíveis entram na lista (antes as vazias
+          // viravam SizedBox.shrink e o separador ficava), com 8 px iguais
+          // entre os chips.
+          child: Builder(builder: (context) {
+            final filters = widget.isAbility ? abilityFilters : inventoryFilters;
+            int countOf(String category) => category == 'Todos'
+                ? widget.items.length
+                : widget.items.where((item) => (widget.details[item]?['category']?.toString() ?? 'Outro') == category).length;
+            final visible = [for (final category in filters) if (category == 'Todos' || countOf(category) > 0) category];
+            final palette = AbyssPalette.of(context);
+            return ListView.separated(
+              key: const ValueKey('item-filter-bar'),
+              scrollDirection: Axis.horizontal,
+              itemCount: visible.length,
+              separatorBuilder: (_, __) => const SizedBox(width: abyssChipGap),
+              itemBuilder: (context, index) {
+                final category = visible[index];
+                final selected = activeFilter == category;
+                final count = countOf(category);
+                return FilterChip(
+                  key: ValueKey('item-filter-$category'),
+                  selected: selected,
+                  avatar: Icon(category == 'Todos' ? Icons.apps : _itemIcon(category), size: 16, color: selected ? palette.cream : null),
+                  label: Text(category == 'Todos' ? 'Todos ($count)' : '$category ($count)'),
+                  onSelected: (_) => setState(() {
+                    if (widget.isAbility) {
+                      _abilityFilter = category;
+                    } else {
+                      _inventoryFilter = category;
+                    }
+                  }),
+                );
+              },
+            );
+          }),
         ),
         SizedBox(height: compact ? 7 : 11),
         if (widget.items.isEmpty)

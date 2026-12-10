@@ -253,15 +253,19 @@ class _SkillNodeCard extends StatelessWidget {
     );
 
     final cardColor = Theme.of(context).cardTheme.color ?? palette.card;
+    final stripeColor = shut ? branchColor.withValues(alpha: .4) : branchColor;
+    final nearAlert = skillTreeBranchNearAlert(branchColor, palette.danger);
     const radius = BorderRadius.horizontal(right: Radius.circular(10));
     final content = Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Filete do ramo: sempre sólido, cantos retos; fechada: apagado.
+        // 2.6.0: cor perto da de alerta → contorno fino em cream a 40%.
         Container(
           key: ValueKey('skill-node-stripe-${nodeId(node)}'),
           width: skillTreeStripeWidth,
-          color: shut ? branchColor.withValues(alpha: .4) : branchColor,
+          color: nearAlert ? null : stripeColor,
+          decoration: nearAlert ? BoxDecoration(color: stripeColor, border: Border.all(color: skillTreeNearAlertOutline(palette), width: 1)) : null,
         ),
         SizedBox(width: pad),
         Center(child: ExcludeSemantics(child: iconWidget)),
@@ -284,7 +288,18 @@ class _SkillNodeCard extends StatelessWidget {
         side: available ? BorderSide.none : BorderSide(color: borderColor.withValues(alpha: unlocked ? .9 : .4), width: outerWidth),
       ),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(onTap: onTap, child: content),
+      child: InkWell(
+        onTap: onTap,
+        // 2.6.0: degradê horizontal do ramo (10% junto ao filete até
+        // transparente à direita; fechado, metade). Sem ramo: a cor do tema.
+        child: Ink(
+          key: ValueKey('skill-node-gradient-${nodeId(node)}'),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(colors: [branchColor.withValues(alpha: shut ? skillNodeGradientAlpha / 2 : skillNodeGradientAlpha), branchColor.withValues(alpha: 0)]),
+          ),
+          child: content,
+        ),
+      ),
     );
     if (available) {
       card = CustomPaint(
@@ -307,6 +322,9 @@ class _SkillNodeCard extends StatelessWidget {
     return Semantics(container: true, label: semanticsLabel, onTap: onTap, child: card);
   }
 }
+
+/// 2.6.0 — opacidade do degradê do ramo junto ao filete (fechado: metade).
+const skillNodeGradientAlpha = .10;
 
 /// Largura máxima do que fica à direita do cartão ("+ Disponível").
 const _skillNodeTrailingMax = 110.0;

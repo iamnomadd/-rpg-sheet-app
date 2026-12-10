@@ -278,7 +278,7 @@ void main() {
         final names = ability ? ['Golpe', 'Sentidos', 'Escudo'] : ['Espada', 'Poção', 'Corda'];
         for (final name in names) {
           expect(find.descendant(of: _row(name), matching: find.byWidgetPredicate((w) => w is PopupMenuButton)), findsNothing, reason: name);
-          final trash = tester.widget<IconButton>(find.descendant(of: _row(name), matching: find.widgetWithIcon(IconButton, Icons.delete_outline)));
+          final trash = tester.widget<IconButton>(find.descendant(of: _row(name), matching: find.ancestor(of: find.byType(TrashIcon), matching: find.byType(IconButton))));
           expect(trash.tooltip, 'Excluir');
           expect((trash.icon as DeleteIcon).size, 20); // 2.5.0: lixeira na cor de alerta (DeleteIcon).
         }

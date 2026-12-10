@@ -13,6 +13,7 @@ import '../../widgets/load_warning_banner.dart';
 import '../../app/wide_layout.dart';
 import '../../widgets/grimorio_notice.dart';
 import '../../widgets/danger_button.dart';
+import '../../widgets/wide_button.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -123,7 +124,14 @@ class HomeScreen extends StatelessWidget {
           Expanded(child: !state.loaded
             ? const Center(child: CircularProgressIndicator())
             : state.characters.isEmpty
-                ? _EmptyState(onCreate: () => _newCharacter(context), onCreateExample: () => _newExampleCharacter(context), onImport: () => _importCharacter(context))
+                // 2.6.0: os botões largos têm 52 px; em tela baixa o bloco rola
+                // (centralizado quando cabe).
+                ? LayoutBuilder(builder: (context, constraints) => SingleChildScrollView(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                      child: Center(child: _EmptyState(onCreate: () => _newCharacter(context), onCreateExample: () => _newExampleCharacter(context), onImport: () => _importCharacter(context))),
+                    ),
+                  ))
                 : ListView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
                     // Contador + fichas + bloco de criação no fim da lista.
@@ -337,25 +345,30 @@ class _EmptyState extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  FilledButton.icon(
+                  // 2.6.0: botões largos (ícone em coluna fixa, texto centralizado).
+                  WideButton(
+                    kind: WideButtonKind.primary,
+                    expand: false,
                     onPressed: onCreate,
                     icon: const Icon(Icons.add),
-                    label: Text(createLabel, textAlign: TextAlign.center),
+                    label: createLabel,
                   ),
                   const SizedBox(height: 10),
-                  OutlinedButton.icon(
+                  WideButton(
+                    expand: false,
                     onPressed: onCreateExample,
                     icon: const Icon(Icons.auto_stories_outlined),
-                    label: Text(exampleLabel, textAlign: TextAlign.center),
+                    label: exampleLabel,
                   ),
                   const SizedBox(height: 10),
                   ValueListenableBuilder<bool>(
                     valueListenable: HomeScreen.importBusy,
-                    builder: (context, busy, _) => OutlinedButton.icon(
+                    builder: (context, busy, _) => WideButton(
                       key: const ValueKey('import-character'),
+                      expand: false,
                       onPressed: busy ? null : onImport,
                       icon: const Icon(Icons.file_open_outlined),
-                      label: const Text('Importar ficha', textAlign: TextAlign.center),
+                      label: 'Importar ficha',
                     ),
                   ),
                 ],

@@ -141,7 +141,9 @@ class AbyssFrameBorder extends OutlinedBorder {
   /// traços curtos ao longo das bordas.
   void _paintCornerOrnaments(Canvas canvas, Rect r, double c) {
     final paint = Paint()
-      ..color = innerColor.withValues(alpha: math.min(1.0, innerColor.a + .2))
+      // 2.6.0: nas molduras decorativas a 50% (cards) os cantos ficam na
+      // mesma cor da linha; nas demais (>= 70%), um pouco mais fortes.
+      ..color = innerColor.a <= .5 ? innerColor : innerColor.withValues(alpha: math.min(1.0, innerColor.a + .2))
       ..style = PaintingStyle.stroke
       ..strokeWidth = innerWidth + .4
       ..strokeCap = StrokeCap.square;

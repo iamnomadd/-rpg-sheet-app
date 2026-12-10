@@ -225,7 +225,7 @@ extension _NpcSheetSummary on _NpcSheetScreenState {
                       const SizedBox(height: 6),
                       OutlinedButton.icon(
                         key: const ValueKey('npc-attribute-codex'),
-                        onPressed: () => showAttributeCodex(context, codexSystem),
+                        onPressed: () => showAttributeCodex(context, codexSystem, reduceMotion: context.read<AppState>().reduceAnimations),
                         icon: const Icon(Icons.menu_book_outlined, size: 18),
                         label: const Text('Codex'),
                       ),

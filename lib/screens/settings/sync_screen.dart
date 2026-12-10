@@ -12,6 +12,7 @@ import 'import_export_screen.dart';
 import '../../app/wide_layout.dart';
 import '../../widgets/grimorio_notice.dart';
 import '../../widgets/danger_button.dart';
+import '../../widgets/wide_button.dart';
 
 class SyncScreen extends StatefulWidget {
   const SyncScreen({super.key});
@@ -192,7 +193,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
                 content: Text('Este aparelho está vazio. Enviar agora vai substituir o backup da nuvem, que tem ${counts.characters} ficha(s) e ${counts.campaigns} campanha(s). Continuar?'),
                 actions: [
                   OutlinedButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
-                  DangerButton(onPressed: () => Navigator.pop(dialogContext, true), label: 'Substituir'),
+                  DangerButton(onPressed: () => Navigator.pop(dialogContext, true), label: 'Substituir', icon: const Icon(Icons.cloud_upload_outlined)),
                 ],
               ),
             );
@@ -212,7 +213,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
                 content: Text('Este aparelho foi apagado e depois alterado. Enviar agora vai substituir o backup da nuvem, que tem ${counts.characters} ficha(s) e ${counts.campaigns} campanha(s). Continuar?'),
                 actions: [
                   OutlinedButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
-                  DangerButton(onPressed: () => Navigator.pop(dialogContext, true), label: 'Substituir'),
+                  DangerButton(onPressed: () => Navigator.pop(dialogContext, true), label: 'Substituir', icon: const Icon(Icons.cloud_upload_outlined)),
                 ],
               ),
             );
@@ -243,7 +244,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
             content: const Text('Os dados locais de fichas, sistemas, campanhas e preferências serão substituídos pelo backup da nuvem.'),
             actions: [
               OutlinedButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
-              DangerButton(onPressed: () => Navigator.pop(dialogContext, true), label: 'Restaurar'),
+              DangerButton(onPressed: () => Navigator.pop(dialogContext, true), label: 'Restaurar', icon: const Icon(Icons.restore)),
             ],
           ),
         );
@@ -356,10 +357,11 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
           ),
           if (!connected && CloudService.configured) ...[
             const SizedBox(height: 12),
-            FilledButton.icon(
+            WideButton(
+              kind: WideButtonKind.primary,
               onPressed: busy ? null : _activateAnonymous,
               icon: const Icon(Icons.cloud_sync_outlined),
-              label: const Text('Tentar ativar nuvem'),
+              label: 'Tentar ativar nuvem',
             ),
           ],
           if (connected && anonymous) ...[
@@ -388,13 +390,11 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
                       decoration: const InputDecoration(labelText: 'Senha', prefixIcon: Icon(Icons.lock_outline)),
                     ),
                     const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed: busy ? null : _protectCloud,
-                        icon: const Icon(Icons.shield_outlined),
-                        label: const Text('Proteger minha nuvem'),
-                      ),
+                    WideButton(
+                      kind: WideButtonKind.primary,
+                      onPressed: busy ? null : _protectCloud,
+                      icon: const Icon(Icons.shield_outlined),
+                      label: 'Proteger minha nuvem',
                     ),
                   ],
                 ),
@@ -403,7 +403,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
           ],
           if (connected) ...[
             const SizedBox(height: 12),
-            FilledButton.icon(onPressed: busy ? null : _syncNow, icon: const Icon(Icons.sync), label: const Text('Sincronizar agora')),
+            WideButton(kind: WideButtonKind.primary, onPressed: busy ? null : _syncNow, icon: const Icon(Icons.sync), label: 'Sincronizar agora'),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               value: state.autoSync,
@@ -422,10 +422,10 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
             ),
           ],
           const SizedBox(height: 8),
-          OutlinedButton.icon(
+          WideButton(
             onPressed: busy || !CloudService.configured ? null : _signInExisting,
             icon: const Icon(Icons.restore_outlined),
-            label: const Text('Já protegi minha nuvem — recuperar conta'),
+            label: 'Já protegi minha nuvem — recuperar conta',
           ),
           const SizedBox(height: 8),
           // 2.0.0: privacidade — relatórios de erro (padrão ligado).
@@ -443,7 +443,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
             ),
           ),
           const SizedBox(height: 12),
-          OutlinedButton.icon(onPressed: busy ? null : _backupFile, icon: const Icon(Icons.save_alt), label: const Text('Gerar backup local .rpg')),
+          WideButton(onPressed: busy ? null : _backupFile, icon: const Icon(Icons.save_alt), label: 'Gerar backup local .rpg'),
           const SizedBox(height: 14),
           Text(state.lastSyncUtc == null ? 'Ainda não houve sincronização neste aparelho.' : 'Última sincronização: ${state.lastSyncUtc!.toLocal()}'),
           const SizedBox(height: 6),
