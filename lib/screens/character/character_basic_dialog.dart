@@ -64,6 +64,8 @@ class _CharacterBasicDialog extends StatelessWidget {
       scrollKey: const ValueKey('character-basic-dialog'),
       reduceMotion: reduceMotion,
       showClose: false,
+      // 2.8.0: formulário (rolar não tira o foco; com teclado, só os campos rolam).
+      form: true,
       card: TarotCard(
         seal: TarotSeal.pencil,
         title: 'Dados do personagem',

@@ -102,10 +102,10 @@ mixin _CharacterScreenActions on _CharacterScreenStateBase {
         content: Text(hasTemplate
             ? 'A árvore atual será substituída pela de $label. O progresso atual será perdido.'
             : '$className não tem árvore pronta. O progresso atual será perdido.'),
-        actions: [
+        actions: abyssDialogActions([
           OutlinedButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Manter a atual')),
           DangerButton(onPressed: () => Navigator.pop(dialogContext, true), label: hasTemplate ? 'Trocar árvore' : 'Remover árvore', icon: hasTemplate ? const Icon(Icons.swap_horiz) : null),
-        ],
+        ]),
       ),
     );
     return answer == true;
@@ -157,11 +157,12 @@ mixin _CharacterScreenActions on _CharacterScreenStateBase {
       builder: (_) => AlertDialog(
         actionsOverflowDirection: VerticalDirection.up,
         title: Text('Editar $name'),
-        content: TextField(controller: controller, autofocus: true, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Valor')),
-        actions: [
+        contentPadding: kKeyboardFormDialogPadding,
+        content: KeyboardFormContent(child: TextField(controller: controller, autofocus: true, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Valor'))),
+        actions: abyssDialogActions([
           OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
           FilledButton(onPressed: () => Navigator.pop(context, int.tryParse(controller.text)), child: const Text('Salvar')),
-        ],
+        ]),
       ),
     );
     controller.dispose();
@@ -178,11 +179,12 @@ mixin _CharacterScreenActions on _CharacterScreenStateBase {
       builder: (_) => AlertDialog(
         actionsOverflowDirection: VerticalDirection.up,
         title: Text(name),
-        content: TextField(controller: controller, autofocus: true, textCapitalization: TextCapitalization.sentences, minLines: 5, maxLines: 12, decoration: const InputDecoration(hintText: 'Escreva aqui...')),
-        actions: [
+        contentPadding: kKeyboardFormDialogPadding,
+        content: KeyboardFormContent(child: TextField(controller: controller, autofocus: true, textCapitalization: TextCapitalization.sentences, minLines: 5, maxLines: 12, decoration: const InputDecoration(hintText: 'Escreva aqui...'))),
+        actions: abyssDialogActions([
           OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
           FilledButton(onPressed: () => Navigator.pop(context, controller.text), child: const Text('Salvar')),
-        ],
+        ]),
       ),
     );
     controller.dispose();
@@ -225,7 +227,7 @@ mixin _CharacterScreenActions on _CharacterScreenStateBase {
                 IconButton(tooltip: 'Aprovar', icon: const Icon(Icons.check), onPressed: () async { await CloudService.updateLinkStatus(session, '${r['id']}', 'approved'); if (dialogContext.mounted) Navigator.pop(dialogContext); }),
               ]),
             )).toList())),
-        actions: [OutlinedButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Fechar'))],
+        actions: abyssDialogActions([OutlinedButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Fechar'))]),
       ));
     } catch (e) {
       debugPrint('Consultar solicitações falhou: $e');

@@ -86,6 +86,14 @@ mixin _AppStatePrefs on _AppStateBase {
     notifyListeners();
   }
 
+  /// 2.8.0: "Fundo OLED", guardado no aparelho como as outras preferências.
+  Future<void> setOledBackground(bool value) async {
+    oledBackground = value;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('oled_background', value);
+    notifyListeners();
+  }
+
   Future<void> setMasterToolsEnabled(bool value) async {
     masterToolsEnabled = value;
     final prefs = await SharedPreferences.getInstance();

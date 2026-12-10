@@ -243,7 +243,8 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
         builder: (_) => AlertDialog(
                 actionsOverflowDirection: VerticalDirection.up,
                 title: const Text('Editar campanha'),
-                content: Column(mainAxisSize: MainAxisSize.min, children: [
+                contentPadding: kKeyboardFormDialogPadding,
+                content: KeyboardFormContent(child: Column(mainAxisSize: MainAxisSize.min, children: [
                   TextField(
                       textCapitalization: TextCapitalization.sentences,
                       controller: name,
@@ -253,15 +254,15 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
                       decoration: const InputDecoration(labelText: 'Descrição'),
                       minLines: 3,
                       maxLines: 4)
-                ]),
-                actions: [
+                ])),
+                actions: abyssDialogActions([
                   OutlinedButton(
                       onPressed: () => Navigator.pop(context, false),
                       child: const Text('Cancelar')),
                   FilledButton(
                       onPressed: () => Navigator.pop(context, true),
                       child: const Text('Salvar'))
-                ]));
+                ])));
     if (ok == true && name.text.trim().isNotEmpty && context.mounted) {
       c.name = name.text.trim();
       c.description = description.text.trim();
@@ -293,14 +294,14 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
                                                 ? selected.add(ch.id)
                                                 : selected.remove(ch.id))))
                                     .toList())),
-                    actions: [
+                    actions: abyssDialogActions([
                       OutlinedButton(
                           onPressed: () => Navigator.pop(context, false),
                           child: const Text('Cancelar')),
                       FilledButton(
                           onPressed: () => Navigator.pop(context, true),
                           child: const Text('Salvar'))
-                    ])));
+                    ]))));
     if (ok == true && context.mounted) {
       c.characterIds = selected.toList();
       c.hiddenCharacterIds.removeWhere((id) => !selected.contains(id));
@@ -340,14 +341,14 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
                                             ? hidden.remove(id)
                                             : hidden.add(id)));
                               }).toList())),
-                  actions: [
+                  actions: abyssDialogActions([
                     OutlinedButton(
                         onPressed: () => Navigator.pop(context, false),
                         child: const Text('Cancelar')),
                     FilledButton(
                         onPressed: () => Navigator.pop(context, true),
                         child: const Text('Salvar'))
-                  ],
+                  ]),
                 )));
     if (ok == true && context.mounted) {
       c.hiddenCharacterIds = hidden.toList();
@@ -363,12 +364,13 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
         builder: (_) => AlertDialog(
                 actionsOverflowDirection: VerticalDirection.up,
                 title: Text('Adicionar $label'),
-                content: TextField(
+                contentPadding: kKeyboardFormDialogPadding,
+                content: KeyboardFormContent(child: TextField(
                     textCapitalization: TextCapitalization.sentences,
                     controller: controller,
                     autofocus: true,
-                    decoration: InputDecoration(labelText: 'Nome do $label')),
-                actions: [
+                    decoration: InputDecoration(labelText: 'Nome do $label'))),
+                actions: abyssDialogActions([
                   OutlinedButton(
                       onPressed: () => Navigator.pop(context),
                       child: const Text('Cancelar')),
@@ -376,7 +378,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
                       onPressed: () =>
                           Navigator.pop(context, controller.text.trim()),
                       child: const Text('Adicionar'))
-                ]));
+                ])));
     if (value != null && value.isNotEmpty && context.mounted) {
       target.add(value);
       await context.read<AppState>().updateCampaign(c);
@@ -392,7 +394,8 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
                 actionsOverflowDirection: VerticalDirection.up,
                 title: Text(
                     private ? 'Notas privadas do mestre' : 'Notas da campanha'),
-                content: TextField(
+                contentPadding: kKeyboardFormDialogPadding,
+                content: KeyboardFormContent(child: TextField(
                     textCapitalization: TextCapitalization.sentences,
                     controller: controller,
                     minLines: 6,
@@ -400,15 +403,15 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
                     decoration: InputDecoration(
                         hintText: private
                             ? 'Segredos, planos, pistas e informações do mestre...'
-                            : 'Anotações da sessão, pistas, acontecimentos...')),
-                actions: [
+                            : 'Anotações da sessão, pistas, acontecimentos...'))),
+                actions: abyssDialogActions([
                   OutlinedButton(
                       onPressed: () => Navigator.pop(context, false),
                       child: const Text('Cancelar')),
                   FilledButton(
                       onPressed: () => Navigator.pop(context, true),
                       child: const Text('Salvar'))
-                ]));
+                ])));
     if (ok == true && context.mounted) {
       if (private) {
         c.masterNotes = controller.text;

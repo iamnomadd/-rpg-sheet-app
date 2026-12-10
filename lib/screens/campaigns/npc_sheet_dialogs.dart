@@ -17,7 +17,8 @@ extension _NpcSheetDialogs on _NpcSheetScreenState {
           builder: (context, setD) => AlertDialog(
                 actionsOverflowDirection: VerticalDirection.up,
                 title: const Text('Identidade do NPC'),
-                content: SingleChildScrollView(
+                contentPadding: kKeyboardFormDialogPadding,
+                content: KeyboardFormContent(
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
                   TextField(
                       controller: name,
@@ -52,14 +53,14 @@ extension _NpcSheetDialogs on _NpcSheetScreenState {
                       keyboardType: TextInputType.number,
                       decoration: const InputDecoration(labelText: 'Nível')),
                 ])),
-                actions: [
+                actions: abyssDialogActions([
                   OutlinedButton(
                       onPressed: () => Navigator.pop(d, false),
                       child: const Text('Cancelar')),
                   FilledButton(
                       onPressed: () => Navigator.pop(d, true),
                       child: const Text('Salvar')),
-                ],
+                ]),
               )),
     );
     if (ok == true && name.text.trim().isNotEmpty) {
@@ -97,11 +98,12 @@ extension _NpcSheetDialogs on _NpcSheetScreenState {
         builder: (d) => AlertDialog(
                 actionsOverflowDirection: VerticalDirection.up,
                 title: Text('Atributo $key'),
-                content: TextField(
+                contentPadding: kKeyboardFormDialogPadding,
+                content: KeyboardFormContent(child: TextField(
                     controller: c,
                     keyboardType: TextInputType.number,
-                    autofocus: true),
-                actions: [
+                    autofocus: true)),
+                actions: abyssDialogActions([
                   OutlinedButton(
                       onPressed: () => Navigator.pop(d),
                       child: const Text('Cancelar')),
@@ -109,7 +111,7 @@ extension _NpcSheetDialogs on _NpcSheetScreenState {
                       onPressed: () =>
                           Navigator.pop(d, int.tryParse(c.text.trim())),
                       child: const Text('Salvar'))
-                ]));
+                ])));
     if (v != null) {
       sheet.attributes[key] = v;
       await _save(campaign, npc, sheet);
@@ -131,7 +133,8 @@ extension _NpcSheetDialogs on _NpcSheetScreenState {
         builder: (context, setDialogState) => AlertDialog(
           actionsOverflowDirection: VerticalDirection.up,
           title: Text('Configurar $key'),
-          content: Column(
+          contentPadding: kKeyboardFormDialogPadding,
+          content: KeyboardFormContent(child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
@@ -217,8 +220,8 @@ extension _NpcSheetDialogs on _NpcSheetScreenState {
                 ),
               ],
             ],
-          ),
-          actions: [
+          )),
+          actions: abyssDialogActions([
             OutlinedButton(
               onPressed: () => Navigator.pop(dialogContext, false),
               child: const Text('Cancelar'),
@@ -227,7 +230,7 @@ extension _NpcSheetDialogs on _NpcSheetScreenState {
               onPressed: () => Navigator.pop(dialogContext, true),
               child: const Text('Salvar'),
             ),
-          ],
+          ]),
         ),
       ),
     );
@@ -263,13 +266,14 @@ extension _NpcSheetDialogs on _NpcSheetScreenState {
       builder: (dialogContext) => AlertDialog(
         actionsOverflowDirection: VerticalDirection.up,
         title: Text(title),
-        content: TextField(
+        contentPadding: kKeyboardFormDialogPadding,
+        content: KeyboardFormContent(child: TextField(
           controller: controller,
           autofocus: true,
           keyboardType: TextInputType.number,
           decoration: InputDecoration(labelText: label, hintText: 'Ex.: 15'),
-        ),
-        actions: [
+        )),
+        actions: abyssDialogActions([
           OutlinedButton(
             onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Cancelar'),
@@ -282,7 +286,7 @@ extension _NpcSheetDialogs on _NpcSheetScreenState {
             },
             child: const Text('Aplicar'),
           ),
-        ],
+        ]),
       ),
     );
     controller.dispose();
@@ -312,14 +316,15 @@ extension _NpcSheetDialogs on _NpcSheetScreenState {
                         builder: (x) => AlertDialog(
                                 actionsOverflowDirection: VerticalDirection.up,
                                 title: const Text('Condição personalizada'),
-                                content: TextField(
-                                    controller: ctrl, autofocus: true),
-                                actions: [
+                                contentPadding: kKeyboardFormDialogPadding,
+                                content: KeyboardFormContent(child: TextField(
+                                    controller: ctrl, autofocus: true)),
+                                actions: abyssDialogActions([
                                   FilledButton(
                                       onPressed: () =>
                                           Navigator.pop(x, ctrl.text.trim()),
                                       child: const Text('Adicionar'))
-                                ]));
+                                ])));
                     if (d.mounted) Navigator.pop(d, x);
                   },
                   child: const Row(children: [

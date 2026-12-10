@@ -447,7 +447,8 @@ class SessionToolsScreen extends StatelessWidget {
       builder: (_) => AlertDialog(
         actionsOverflowDirection: VerticalDirection.up,
         title: const Text('Notas rápidas da sessão'),
-        content: TextField(
+        contentPadding: kKeyboardFormDialogPadding,
+        content: KeyboardFormContent(child: TextField(
           textCapitalization: TextCapitalization.sentences,
           controller: controller,
           minLines: 6,
@@ -455,15 +456,15 @@ class SessionToolsScreen extends StatelessWidget {
           decoration: const InputDecoration(
               hintText:
                   'Turnos, acontecimentos, lembretes e decisões rápidas...'),
-        ),
-        actions: [
+        )),
+        actions: abyssDialogActions([
           OutlinedButton(
               onPressed: () => Navigator.pop(context, false),
               child: const Text('Cancelar')),
           FilledButton(
               onPressed: () => Navigator.pop(context, true),
               child: const Text('Salvar')),
-        ],
+        ]),
       ),
     );
     if (ok == true && context.mounted) {

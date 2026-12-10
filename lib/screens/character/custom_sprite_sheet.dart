@@ -12,6 +12,7 @@ import 'custom_sprite.dart';
 import '../../widgets/grimorio_notice.dart';
 import '../../widgets/danger_button.dart';
 import '../../widgets/wide_button.dart';
+import '../../widgets/short_buttons.dart';
 
 /// Escolhe um arquivo de imagem e devolve os bytes (null se cancelado).
 typedef CustomSpritePicker = Future<Uint8List?> Function();
@@ -383,11 +384,11 @@ class _SheetPreviewDialogState extends State<_SheetPreviewDialog> {
           ]),
         ),
       ),
-      actions: [
+      actions: abyssDialogActions([
         OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
         OutlinedButton(onPressed: () => Navigator.pop(context, const _PreviewResult({}, separate: true)), child: const Text('Usar imagens separadas')),
         FilledButton(onPressed: images == null ? null : () => Navigator.pop(context, _PreviewResult(images)), child: const Text('Salvar')),
-      ],
+      ]),
     );
   }
 }
@@ -495,13 +496,13 @@ class _SeparateImagesDialogState extends State<_SeparateImagesDialog> {
           ]),
         ),
       ),
-      actions: [
+      actions: abyssDialogActions([
         OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
         FilledButton(
           onPressed: _images.containsKey('normal') && _busyPose == null && !_saving ? _save : null,
           child: const Text('Salvar'),
         ),
-      ],
+      ]),
     );
   }
 }

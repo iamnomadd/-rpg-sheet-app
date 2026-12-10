@@ -14,6 +14,8 @@ import '../../app/wide_layout.dart';
 import '../../widgets/grimorio_notice.dart';
 import '../../widgets/danger_button.dart';
 import '../../widgets/wide_button.dart';
+import '../../widgets/short_buttons.dart';
+import '../../widgets/keyboard_form.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -195,7 +197,8 @@ class _NewCharacterDialogState extends State<_NewCharacterDialog> {
     return AlertDialog(
       actionsOverflowDirection: VerticalDirection.up,
       title: const Text('Nova ficha'),
-      content: Column(
+      contentPadding: kKeyboardFormDialogPadding,
+      content: KeyboardFormContent(child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           TextField(textCapitalization: TextCapitalization.sentences,
@@ -240,8 +243,8 @@ class _NewCharacterDialogState extends State<_NewCharacterDialog> {
               ),
             ),
         ],
-      ),
-      actions: [
+      )),
+      actions: abyssDialogActions([
         OutlinedButton(
           onPressed: () => Navigator.pop(context),
           child: const Text('Cancelar'),
@@ -265,7 +268,7 @@ class _NewCharacterDialogState extends State<_NewCharacterDialog> {
           },
           child: const Text('Criar'),
         ),
-      ],
+      ]),
     );
   }
 }
@@ -443,13 +446,13 @@ class _CharacterCard extends StatelessWidget {
         content: Text(
           'A ficha de ${character.name} será removida deste dispositivo.',
         ),
-        actions: [
+        actions: abyssDialogActions([
           OutlinedButton(
             onPressed: () => Navigator.pop(context, false),
             child: const Text('Cancelar'),
           ),
           DangerButton(onPressed: () => Navigator.pop(context, true), label: 'Excluir'),
-        ],
+        ]),
       ),
     );
 

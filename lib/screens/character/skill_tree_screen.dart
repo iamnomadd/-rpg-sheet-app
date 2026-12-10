@@ -22,6 +22,8 @@ import '../../widgets/card_spacing.dart';
 import '../../widgets/danger_button.dart';
 import '../../widgets/codex.dart';
 import '../../widgets/tarot_card.dart';
+import '../../widgets/short_buttons.dart';
+import '../../widgets/keyboard_form.dart';
 
 part 'skill_tree_layout.dart';
 part 'skill_tree_node_card.dart';
@@ -30,6 +32,7 @@ part 'skill_tree_dialogs.dart';
 part 'skill_tree_branches.dart';
 part 'skill_tree_branch_color.dart';
 part 'skill_tree_codex.dart';
+part 'skill_tree_node_actions.dart';
 
 class SkillTreeScreen extends StatefulWidget {
   final String characterId;

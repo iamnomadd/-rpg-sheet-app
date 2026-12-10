@@ -71,7 +71,8 @@ class _MasterScreenState extends State<MasterScreen>
         builder: (_) => AlertDialog(
               actionsOverflowDirection: VerticalDirection.up,
               title: const Text('Nova campanha'),
-              content: Column(mainAxisSize: MainAxisSize.min, children: [
+              contentPadding: kKeyboardFormDialogPadding,
+              content: KeyboardFormContent(child: Column(mainAxisSize: MainAxisSize.min, children: [
                 TextField(
                     controller: name,
                     autofocus: true,
@@ -84,15 +85,15 @@ class _MasterScreenState extends State<MasterScreen>
                     minLines: 3,
                     maxLines: 5,
                     decoration: const InputDecoration(labelText: 'Descrição')),
-              ]),
-              actions: [
+              ])),
+              actions: abyssDialogActions([
                 OutlinedButton(
                     onPressed: () => Navigator.pop(context, false),
                     child: const Text('Cancelar')),
                 FilledButton(
                     onPressed: () => Navigator.pop(context, true),
                     child: const Text('Criar'))
-              ],
+              ]),
             ));
     if (ok != true || name.text.trim().isEmpty || !context.mounted) return;
     final campaign = Campaign(

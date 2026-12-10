@@ -10,13 +10,14 @@ extension _MasterPlayers on _MasterScreenState {
         builder: (_) => AlertDialog(
               actionsOverflowDirection: VerticalDirection.up,
               title: const Text('Vincular ficha'),
-              content: TextField(
+              contentPadding: kKeyboardFormDialogPadding,
+              content: KeyboardFormContent(child: TextField(
                   controller: ctrl,
                   autofocus: true,
                   textCapitalization: TextCapitalization.characters,
                   decoration: const InputDecoration(
-                      labelText: 'Código da ficha', hintText: 'AB12-CD34')),
-              actions: [
+                      labelText: 'Código da ficha', hintText: 'AB12-CD34'))),
+              actions: abyssDialogActions([
                 OutlinedButton(
                     onPressed: () => Navigator.pop(context),
                     child: const Text('Cancelar')),
@@ -24,7 +25,7 @@ extension _MasterPlayers on _MasterScreenState {
                     onPressed: () =>
                         Navigator.pop(context, ctrl.text.trim().toUpperCase()),
                     child: const Text('Solicitar acesso'))
-              ],
+              ]),
             ));
     if (code == null || code.isEmpty || !context.mounted) return;
     try {
@@ -122,7 +123,8 @@ extension _MasterPlayers on _MasterScreenState {
         builder: (_) => AlertDialog(
               actionsOverflowDirection: VerticalDirection.up,
               title: Text('Atualizar ${snap['name'] ?? 'ficha'}'),
-              content: SingleChildScrollView(
+              contentPadding: kKeyboardFormDialogPadding,
+              content: KeyboardFormContent(
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                 ...ctrls.entries.map((e) => TextField(
                     controller: e.value,
@@ -135,14 +137,14 @@ extension _MasterPlayers on _MasterScreenState {
                         hintText: 'Separadas por vírgula'),
                     maxLines: 2),
               ])),
-              actions: [
+              actions: abyssDialogActions([
                 OutlinedButton(
                     onPressed: () => Navigator.pop(context, false),
                     child: const Text('Cancelar')),
                 FilledButton(
                     onPressed: () => Navigator.pop(context, true),
                     child: const Text('Enviar ao jogador'))
-              ],
+              ]),
             ));
     if (ok != true || !context.mounted) return;
     final values = <String, int>{};
@@ -266,14 +268,14 @@ extension _MasterPlayers on _MasterScreenState {
                                                 ? selected.add(ch.id)
                                                 : selected.remove(ch.id))))
                                     .toList())),
-                    actions: [
+                    actions: abyssDialogActions([
                       OutlinedButton(
                           onPressed: () => Navigator.pop(context, false),
                           child: const Text('Cancelar')),
                       FilledButton(
                           onPressed: () => Navigator.pop(context, true),
                           child: const Text('Salvar'))
-                    ])));
+                    ]))));
     if (ok == true && context.mounted) {
       c.characterIds = selected.toList();
       await context.read<AppState>().updateCampaign(c);

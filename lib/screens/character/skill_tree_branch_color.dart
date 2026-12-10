@@ -40,7 +40,7 @@ class _BranchColorDialogState extends State<_BranchColorDialog> {
         width: double.maxFinite,
         child: _custom ? _customPicker(palette) : _grid(palette),
       ),
-      actions: [
+      actions: abyssDialogActions([
         if (_custom) ...[
           OutlinedButton(onPressed: () => setState(() => _custom = false), child: const Text('Voltar')),
           FilledButton(
@@ -50,7 +50,7 @@ class _BranchColorDialogState extends State<_BranchColorDialog> {
           ),
         ] else
           OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Fechar')),
-      ],
+      ]),
     );
   }
 

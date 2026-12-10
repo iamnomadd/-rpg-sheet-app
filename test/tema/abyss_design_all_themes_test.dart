@@ -25,6 +25,8 @@ const _ownSprite = <String, String>{
   'infernal': 'assets/character2d/infernal_demon_normal.png',
   // 2.1.0: o Arcano ganhou o mago (arte pintada).
   'arcane': 'assets/character2d/arcane_normal.png',
+  // 2.8.0: Lobo Prata ganhou o lobisomem (arte pintada).
+  'ocean': 'assets/character2d/werewolf_silver_normal.png',
 };
 
 String? _assetOf(Widget w) {

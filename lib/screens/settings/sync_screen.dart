@@ -13,6 +13,8 @@ import '../../app/wide_layout.dart';
 import '../../widgets/grimorio_notice.dart';
 import '../../widgets/danger_button.dart';
 import '../../widgets/wide_button.dart';
+import '../../widgets/short_buttons.dart';
+import '../../widgets/keyboard_form.dart';
 
 class SyncScreen extends StatefulWidget {
   const SyncScreen({super.key});
@@ -121,7 +123,8 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
       builder: (dialogContext) => AlertDialog(
         actionsOverflowDirection: VerticalDirection.up,
         title: const Text('Recuperar nuvem protegida'),
-        content: Column(
+        contentPadding: kKeyboardFormDialogPadding,
+        content: KeyboardFormContent(child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             const Text(
@@ -146,14 +149,14 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
               ),
             ),
           ],
-        ),
-        actions: [
+        )),
+        actions: abyssDialogActions([
           OutlinedButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancelar')),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, [email.text, password.text]),
             child: const Text('Entrar e recuperar'),
           ),
-        ],
+        ]),
       ),
     );
     email.dispose();
@@ -191,10 +194,10 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
                 actionsOverflowDirection: VerticalDirection.up,
                 title: const Text('Substituir o backup da nuvem?'),
                 content: Text('Este aparelho está vazio. Enviar agora vai substituir o backup da nuvem, que tem ${counts.characters} ficha(s) e ${counts.campaigns} campanha(s). Continuar?'),
-                actions: [
+                actions: abyssDialogActions([
                   OutlinedButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
                   DangerButton(onPressed: () => Navigator.pop(dialogContext, true), label: 'Substituir', icon: const Icon(Icons.cloud_upload_outlined)),
-                ],
+                ]),
               ),
             );
             if (confirm != true || !mounted) return;
@@ -211,10 +214,10 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
                 actionsOverflowDirection: VerticalDirection.up,
                 title: const Text('Substituir o backup da nuvem?'),
                 content: Text('Este aparelho foi apagado e depois alterado. Enviar agora vai substituir o backup da nuvem, que tem ${counts.characters} ficha(s) e ${counts.campaigns} campanha(s). Continuar?'),
-                actions: [
+                actions: abyssDialogActions([
                   OutlinedButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
                   DangerButton(onPressed: () => Navigator.pop(dialogContext, true), label: 'Substituir', icon: const Icon(Icons.cloud_upload_outlined)),
-                ],
+                ]),
               ),
             );
             if (confirm != true || !mounted) return;
@@ -242,10 +245,10 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
             actionsOverflowDirection: VerticalDirection.up,
             title: const Text('Restaurar da nuvem?'),
             content: const Text('Os dados locais de fichas, sistemas, campanhas e preferências serão substituídos pelo backup da nuvem.'),
-            actions: [
+            actions: abyssDialogActions([
               OutlinedButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
               DangerButton(onPressed: () => Navigator.pop(dialogContext, true), label: 'Restaurar', icon: const Icon(Icons.restore)),
-            ],
+            ]),
           ),
         );
         if (confirm != true || !mounted) return;
@@ -265,10 +268,10 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
         actionsOverflowDirection: VerticalDirection.up,
         title: const Text('Enviar mesmo assim?'),
         content: const Text('Estes itens serão removidos da nuvem. Uma cópia continua guardada neste aparelho.'),
-        actions: [
+        actions: abyssDialogActions([
           OutlinedButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
           FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Enviar')),
-        ],
+        ]),
       ),
     );
     if (confirmed != true || !mounted) return;

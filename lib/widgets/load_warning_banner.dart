@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../services/app_state.dart';
 import '../services/safe_items.dart';
+import 'short_buttons.dart';
 
 const loadWarningMessage = 'Alguns dados salvos não puderam ser lidos e foram guardados à parte.';
 
@@ -60,8 +61,8 @@ Future<void> showLoadWarningDetails(BuildContext context, LoadWarning warning) =
             ],
           ),
         ),
-        actions: [
+        actions: abyssDialogActions([
           FilledButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Fechar')),
-        ],
+        ]),
       ),
     );

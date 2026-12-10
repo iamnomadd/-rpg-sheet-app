@@ -9,6 +9,7 @@ import '../app/abyss_theme.dart';
 import '../app/attribute_descriptions.dart';
 import '../models/rpg_system.dart';
 import 'tarot_card.dart';
+import 'short_buttons.dart';
 
 /// Cartões por linha na aba Status (1.3.91), 2 no máximo: 1 → [1];
 /// 3 → [2, 1]; 4 → [2, 2]; 5 → [2, 1, 2]; os outros, 2 por linha (a sobra
@@ -156,10 +157,10 @@ Future<int?> showAttributePointsPicker(BuildContext context, RpgSystem system, {
               Text('Pontos: ${otherPoints + points} de $total', style: Theme.of(context).textTheme.bodySmall),
             ],
           ]),
-          actions: [
+          actions: abyssDialogActions([
             OutlinedButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancelar')),
             FilledButton(onPressed: () => Navigator.pop(dialogContext, points), child: const Text('Salvar')),
-          ],
+          ]),
         );
       },
     ),

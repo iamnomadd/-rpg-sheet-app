@@ -4,6 +4,8 @@ import '../../services/password_recovery.dart';
 import '../../utils/error_message.dart';
 import '../../widgets/install_app_prompt.dart';
 import '../../widgets/grimorio_notice.dart';
+import '../../widgets/short_buttons.dart';
+import '../../widgets/keyboard_form.dart';
 
 /// Mensagem clara para um erro do "Criar conta" (1.3.72).
 String createAccountErrorMessage(Object error) {
@@ -67,15 +69,16 @@ class _AccessGateState extends State<AccessGate>{
     final email=await showDialog<String>(context:context,builder:(dialogContext)=>AlertDialog(
       actionsOverflowDirection: VerticalDirection.up,
       title:const Text('Esqueci minha senha'),
-      content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      contentPadding: kKeyboardFormDialogPadding,
+      content:KeyboardFormContent(child: Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         const Text('Informe o e-mail da sua conta. Vamos enviar um link para criar uma senha nova.'),
         const SizedBox(height:12),
         TextField(controller:controller,autofocus:true,keyboardType:TextInputType.emailAddress,autocorrect:false,decoration:const InputDecoration(labelText:'E-mail',prefixIcon:Icon(Icons.alternate_email))),
-      ]),
-      actions:[
+      ])),
+      actions:abyssDialogActions([
         OutlinedButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('Cancelar')),
         FilledButton(onPressed:()=>Navigator.pop(dialogContext,controller.text.trim()),child:const Text('Enviar link')),
-      ],
+      ]),
     ));
     WidgetsBinding.instance.addPostFrameCallback((_)=>controller.dispose());
     if(email==null||!mounted)return;

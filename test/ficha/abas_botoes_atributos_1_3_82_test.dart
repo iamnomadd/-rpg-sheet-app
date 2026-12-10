@@ -154,6 +154,7 @@ void main() {
         'lib/screens/character/character_actions_tab.dart': 1, // "Alterar" ao lado do título "Condições ativas"
         'lib/screens/campaigns/master_tools_screen.dart': 1, // "Limpar registro" (ação solta do card)
         'lib/widgets/save_failed_banner.dart': 1, // "Tentar de novo" (única ação do aviso)
+        'lib/widgets/short_buttons.dart': 1, // 2.8.0: tema da largura mínima dos botões curtos (não é botão)
       });
     });
 

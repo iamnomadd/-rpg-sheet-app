@@ -12,6 +12,7 @@ import 'package:rpg_sheet_app/screens/character/character_screen.dart';
 import 'package:rpg_sheet_app/screens/home/home_screen.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:rpg_sheet_app/services/example_character.dart';
+import 'package:rpg_sheet_app/widgets/short_buttons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Roboto e Material Icons do próprio SDK (a fonte padrão dos testes tem
@@ -78,14 +79,16 @@ Future<void> _finish(WidgetTester tester) async {
 void main() {
   setUpAll(_loadRealFonts);
 
-  testWidgets('sem "Ficha de exemplo"; só "Cancelar" (contorno) e "Criar" (cheio), "Criar" à direita em 360 px', (tester) async {
-    await _pumpHome(tester);
+  // 2.8.0: com a largura mínima de 130 px nos botões, os dois só cabem numa
+  // linha a partir de ~396 px (antes, 360 px).
+  testWidgets('sem "Ficha de exemplo"; só "Cancelar" (contorno) e "Criar" (cheio), "Criar" à direita em 400 px', (tester) async {
+    await _pumpHome(tester, size: const Size(400, 800));
     await _open(tester);
     expect(find.text('Ficha de exemplo'), findsNothing);
     final dialog = tester.widget<AlertDialog>(find.byType(AlertDialog));
     expect(dialog.actions, hasLength(2));
-    expect(dialog.actions![0], isA<OutlinedButton>());
-    expect(dialog.actions![1], isA<FilledButton>());
+    expect((dialog.actions![0] as ShortButtonMinWidth).child, isA<OutlinedButton>());
+    expect((dialog.actions![1] as ShortButtonMinWidth).child, isA<FilledButton>());
     expect(dialog.actionsOverflowDirection, VerticalDirection.up);
     final create = tester.getRect(_action('Criar'));
     final cancel = tester.getRect(_action('Cancelar'));
