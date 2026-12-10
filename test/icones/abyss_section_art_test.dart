@@ -93,7 +93,7 @@ void main() {
       expect(sections, containsAll([abyssSectionArt('attributes'), abyssSectionArt('inventory'), abyssSectionArt('abilities')]));
       // As abas de cima continuam com a arte com moldura.
       for (final role in ['general', 'attributesResources', 'abilities', 'skills', 'inventory', 'skillTree', 'sections']) {
-        final art = find.descendant(of: find.byKey(ValueKey('abyss-tab-art-$role')), matching: find.byType(Image));
+        final art = find.byKey(ValueKey('abyss-tab-art-$role'));
         expect(_asset(tester.widget<Image>(art)), abyssTabArt(role), reason: role);
       }
       // 1.3.80: o título do topo das abas é o AbyssTabTitle (Cinzel), sem a arte.

@@ -52,8 +52,8 @@ extension _NpcSheetTabs on _NpcSheetScreenState {
                 .isNotEmpty ??
             false))
         .toList();
-    final themeId = context.watch<AppState>().themeId;
-    final artSize = actionArtSize(context.watch<AppState>().compactMode);
+    final themeId = context.select<AppState, String>((s) => s.themeId);
+    final artSize = actionArtSize(context.select<AppState, bool>((s) => s.compactMode));
     return ListView(padding: const EdgeInsets.all(16), children: [
       Row(children: [
         const Expanded(child: AbyssTabTitle('Ataques')),

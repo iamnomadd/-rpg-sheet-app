@@ -131,17 +131,3 @@ class _BranchColorDialogState extends State<_BranchColorDialog> {
     ]);
   }
 }
-
-/// 2.6.0 — cor do ramo perto demais da cor de alerta do tema: matiz a menos
-/// de 15° e saturação parecida (diferença menor que 0,25). Nesses casos o
-/// filete do cartão e o círculo do ramo ganham um contorno fino em cream a
-/// 40% ([skillTreeNearAlertOutline]) para não se confundirem com o alerta.
-bool skillTreeBranchNearAlert(Color branch, Color alert) {
-  final a = HSVColor.fromColor(branch), b = HSVColor.fromColor(alert);
-  final diff = (a.hue - b.hue).abs() % 360;
-  final hueDistance = diff > 180 ? 360 - diff : diff;
-  return hueDistance < 15 && (a.saturation - b.saturation).abs() < .25;
-}
-
-/// Contorno do filete/círculo do ramo perto da cor de alerta (cream a 40%).
-Color skillTreeNearAlertOutline(AbyssPalette palette) => palette.cream.withValues(alpha: .4);

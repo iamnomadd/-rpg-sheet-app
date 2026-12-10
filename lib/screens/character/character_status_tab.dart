@@ -53,7 +53,7 @@ class _AttributesResourcesTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final themeId = context.watch<AppState>().themeId;
+    final themeId = context.select<AppState, String>((s) => s.themeId);
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [

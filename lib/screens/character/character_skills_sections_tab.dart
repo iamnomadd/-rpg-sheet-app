@@ -114,7 +114,6 @@ class _SectionsTab extends StatelessWidget {
               icon: const Icon(Icons.edit_outlined, size: 18),
               label: const Text('Editar seções do sistema'),
             ),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Fechar')),
         ],
       ),
     );

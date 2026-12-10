@@ -216,7 +216,8 @@ void main() {
       expect(bg == null || bg.a == 0, isTrue);
       final fg = _resolve<Color>(tester, 'disabled', (s) => s.foregroundColor, states: disabled)!;
       expect(fg.toARGB32() & 0xFFFFFF, p.creamMuted.toARGB32() & 0xFFFFFF);
-      expect(fg.a, lessThan(.5));
+      // 2.7.0: desativado = creamMuted a 55% (era 35%).
+      expect(fg.a, closeTo(.55, .01));
       final side = _resolve<BorderSide>(tester, 'disabled', (s) => s.side, states: disabled)!;
       expect(side.color.toARGB32() & 0xFFFFFF, p.creamMuted.toARGB32() & 0xFFFFFF);
       expect(side.color.a, lessThan(.5));
@@ -316,7 +317,8 @@ void main() {
       final side = WidgetStateProperty.resolveAs<BorderSide?>(chip.side, const <WidgetState>{});
       expect(side?.color, p.gold);
       expect(side?.width, 1);
-      expect(WidgetStateProperty.resolveAs<TextStyle?>(chip.labelStyle, const <WidgetState>{})?.color, p.goldLight);
+      // 2.7.0: a cor do texto é resolvida por estado dentro do TextStyle.
+      expect(WidgetStateProperty.resolveAs<Color?>(chip.labelStyle?.color, const <WidgetState>{}), p.goldLight);
       await _finish(tester);
     });
 
@@ -483,7 +485,7 @@ void main() {
       expect(kTarotInsetPadding.left, 16);
       expect(kCodexInsetPadding.left, 16);
       expect(kCodexInsetPadding.right, 16);
-      await tester.tap(find.widgetWithText(FilledButton, 'Fechar'));
+      await tester.tap(find.byKey(const ValueKey('tarot-close')) /* 2.7.0: Fechar do TarotDialog */);
       await _settle(tester);
       expect(find.byType(TarotDialog), findsNothing);
       await _finish(tester);

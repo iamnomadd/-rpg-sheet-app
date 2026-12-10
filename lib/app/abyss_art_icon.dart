@@ -25,12 +25,16 @@ class AbyssArtIcon extends StatelessWidget {
   final String path;
   final double size;
 
-  const AbyssArtIcon(this.path, {super.key, this.size = abyssArtListSize});
+  /// 2.7.0 — transparência da própria imagem (sem camada de Opacity).
+  final double opacity;
+
+  const AbyssArtIcon(this.path, {super.key, this.size = abyssArtListSize, this.opacity = 1});
 
   @override
   Widget build(BuildContext context) => Image.asset(
         path,
         key: ValueKey('abyss-art-$path'),
+        opacity: opacity >= 1 ? null : AlwaysStoppedAnimation(opacity),
         width: size,
         height: size,
         fit: BoxFit.contain,

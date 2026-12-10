@@ -86,22 +86,29 @@ void main() {
     expect([for (final a in list) a.detail], ['Passiva', 'Inicial · 2 Energia', '1 Êxtase', 'Tier II', '']);
   });
 
-  testWidgets('cartão: subtítulo, HABILIDADES entre ATRIBUTOS e CONDIÇÕES, filetes e textos', (tester) async {
+  // 2.7.0 (carta de tarô): "Sistema · Raça" embaixo do nome, "Classe · Nível
+  // N" no selo da arte e as condições no rodapé; a ficha é mais alta (mais
+  // espaço) para caber as 5 habilidades.
+  testWidgets('cartão: subtítulo, HABILIDADES depois de ATRIBUTOS e antes do rodapé, filetes e textos', (tester) async {
     final errors = await _pump(tester, _sheet());
     expect(errors, isEmpty);
-    expect(tester.widget<Text>(_key('share-subtitle')).data, 'Abismo · Pirata · Nível 7');
+    expect(tester.widget<Text>(_key('share-subtitle')).data, 'Abismo');
+    expect(find.descendant(of: _key('share-category'), matching: find.text('Pirata · Nível 7')), findsOneWidget);
     final attributes = tester.getRect(find.text('ATRIBUTOS'));
     final abilities = tester.getRect(find.text('HABILIDADES'));
-    final conditions = tester.getRect(find.text('CONDIÇÕES'));
+    final conditions = tester.getRect(_key('share-conditions'));
     expect(attributes.top, lessThan(abilities.top));
     expect(abilities.top, lessThan(conditions.top));
+    final names = ['Pele Grossa', 'Primeiro Passo', 'Tiro Certeiro', 'Chama Viva', 'Grito'].where((n) => _key('share-ability-$n').evaluate().isNotEmpty).toList();
     // Ordem na tela.
-    final tops = [for (final n in ['Pele Grossa', 'Primeiro Passo', 'Tiro Certeiro', 'Chama Viva', 'Grito']) tester.getRect(_key('share-ability-$n')).top];
+    final tops = [for (final n in names) tester.getRect(_key('share-ability-$n')).top];
     for (var i = 0; i + 1 < tops.length; i++) {
       expect(tops[i], lessThan(tops[i + 1]));
     }
     expect(tops.first, greaterThan(abilities.bottom));
     expect(tops.last, lessThan(conditions.top));
+    if (names.length < 5) expect(tester.widget<Text>(_key('share-abilities-more')).data, '+${5 - names.length}');
+    if (names.length < 5) return;
     // Textos e filetes.
     expect(_richText(tester, 'Pele Grossa'), 'Pele Grossa · Passiva');
     expect(_richText(tester, 'Primeiro Passo'), 'Primeiro Passo · Inicial · 2 Energia');
@@ -124,24 +131,26 @@ void main() {
     expect(tester.getSize(_key('share-card')).height, inInclusiveRange(shareCardMinHeight, shareCardMaxHeight));
   });
 
-  testWidgets('mais de 6: todas as linhas, sem "+N habilidades"; cabe sem estouro em todos os temas', (tester) async {
+  // 2.7.0: as que não cabem viram "+N" (no lugar da última linha).
+  testWidgets('mais de 6: as que cabem e "+N"; cabe sem estouro em todos os temas', (tester) async {
     final many = [for (var i = 0; i < 9; i++) 'Habilidade com um nome bem comprido número $i'];
     for (final theme in ['abyss', 'vampire', 'cyberpunk', 'parchment']) {
       final errors = await _pump(tester, _sheet(abilities: many), theme: theme);
       expect(errors, isEmpty, reason: theme);
-      expect(find.textContaining('habilidades'), findsNothing, reason: theme);
-      expect(find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('share-ability-stripe-')), findsNWidgets(9));
+      final shown = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('share-ability-stripe-')).evaluate().length;
+      expect(shown, lessThan(9));
+      expect(tester.widget<Text>(_key('share-abilities-more')).data, '+${9 - shown}', reason: theme);
       // Tudo dentro do cartão (esta prévia mostra a página 1).
       final card = tester.getRect(_key('share-card'));
       expect(tester.getRect(find.text('Grimório')).bottom, lessThanOrEqualTo(card.bottom));
     }
   });
 
-  testWidgets('exatamente 6: as 6 linhas, sem "+N"', (tester) async {
-    final six = [for (var i = 0; i < 6; i++) 'H$i'];
-    await _pump(tester, _sheet(abilities: six));
-    expect(find.textContaining('habilidades'), findsNothing);
-    expect(find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('share-ability-stripe-')), findsNWidgets(6));
+  testWidgets('poucas: todas as linhas, sem "+N"', (tester) async {
+    final two = [for (var i = 0; i < 2; i++) 'H$i'];
+    await _pump(tester, _sheet(abilities: two));
+    expect(_key('share-abilities-more'), findsNothing);
+    expect(find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('share-ability-stripe-')), findsNWidgets(2));
   });
 
   testWidgets('sem habilidades: a seção não aparece', (tester) async {
@@ -149,7 +158,8 @@ void main() {
     expect(errors, isEmpty);
     expect(find.text('HABILIDADES'), findsNothing);
     expect(find.text('ATRIBUTOS'), findsOneWidget);
-    expect(find.text('CONDIÇÕES'), findsOneWidget);
+    // 2.7.0: as condições ficam no rodapé.
+    expect(_key('share-conditions'), findsOneWidget);
   });
 
   testWidgets('a fonte das seções não diminuiu', (tester) async {
@@ -158,6 +168,7 @@ void main() {
     // 13 (era 11).
     expect(tester.widget<Text>(find.text('ATRIBUTOS')).style!.fontSize, 11);
     expect(tester.widget<Text>(_key('share-subtitle')).style!.fontSize, 13);
-    expect(tester.widget<Text>(find.text('Envenenado')).style!.fontSize, 13);
+    // 2.7.0: condições no rodapé, em 11.
+    expect(tester.widget<Text>(_key('share-conditions')).style!.fontSize, 11);
   });
 }

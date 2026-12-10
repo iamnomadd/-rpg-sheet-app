@@ -71,7 +71,7 @@ void main() {
     }
     expect(find.byKey(const ValueKey('codex-state-level')), findsOneWidget);
     expect(find.descendant(of: dialog, matching: find.text('Progressão: cima → baixo')), findsNothing);
-    await tester.tap(find.widgetWithText(FilledButton, 'Fechar'));
+    await tester.tap(find.byKey(const ValueKey('tarot-close')) /* 2.7.0: Fechar do TarotDialog */);
     for (var i = 0; i < 5; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }

@@ -335,12 +335,6 @@ void main() {
       await _finish(tester);
     });
 
-    test('c) cor de ramo perto da cor de alerta', () {
-      expect(skillTreeBranchNearAlert(const Color(0xFFE03131), kAlertRed), isTrue);
-      expect(skillTreeBranchNearAlert(const Color(0xFF3DBE7A), kAlertRed), isFalse);
-      expect(skillTreeBranchNearAlert(const Color(0xFFE03131), kAlertViolet), isFalse);
-    });
-
     testWidgets('b) card de ramo: 16/12 de respiro e o rótulo flutuante sem encostar na moldura (texto 1,15)', (tester) async {
       await _loadRealFonts();
       await _pump(tester, const SkillTreeScreen(characterId: 'p1'), size: const Size(320, 900), textScale: 1.15, realFonts: true, character: _character(tree: _tree, branches: _branches));
@@ -417,7 +411,8 @@ void main() {
       final side = WidgetStateProperty.resolveAs<BorderSide?>(chip.side, selected)!;
       expect(side.width, 2);
       expect(side.color, p.gold);
-      expect(WidgetStateProperty.resolveAs<TextStyle?>(chip.labelStyle, selected)?.color, p.cream);
+      // 2.7.0: a cor do texto é resolvida por estado dentro do TextStyle.
+      expect(WidgetStateProperty.resolveAs<Color?>(chip.labelStyle?.color, selected), p.cream);
       expect(chip.checkmarkColor, p.cream);
       final normal = WidgetStateProperty.resolveAs<BorderSide?>(chip.side, const <WidgetState>{})!;
       expect(normal.width, 1);

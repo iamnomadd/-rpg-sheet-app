@@ -89,9 +89,9 @@ void main() {
       addTearDown(tester.view.reset);
       await _pumpSheet(tester, 'abyss');
       for (final role in _sheetTabs) {
-        final opacity = tester.widget<Opacity>(find.byKey(ValueKey('abyss-tab-art-$role')));
-        expect(opacity.opacity, role == 'general' ? 1.0 : abyssTabArtUnselectedOpacity, reason: role);
-        final image = tester.widget<Image>(find.descendant(of: find.byKey(ValueKey('abyss-tab-art-$role')), matching: find.byType(Image)));
+        final opacity = tester.widget<Image>(find.byKey(ValueKey('abyss-tab-art-$role'))).opacity?.value ?? 1.0;
+        expect(opacity, role == 'general' ? 1.0 : abyssTabArtUnselectedOpacity, reason: role);
+        final image = tester.widget<Image>(find.byKey(ValueKey('abyss-tab-art-$role')));
         expect(_assetOf(image), abyssTabArt(role));
         expect(image.width, closeTo(22 * abyssTabArtScale, .01));
         expect(image.fit, BoxFit.contain);
@@ -102,8 +102,8 @@ void main() {
       for (var i = 0; i < 6; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      expect(tester.widget<Opacity>(find.byKey(const ValueKey('abyss-tab-art-attributesResources'))).opacity, 1.0);
-      expect(tester.widget<Opacity>(find.byKey(const ValueKey('abyss-tab-art-general'))).opacity, abyssTabArtUnselectedOpacity);
+      expect((tester.widget<Image>(find.byKey(const ValueKey('abyss-tab-art-attributesResources'))).opacity?.value ?? 1.0), 1.0);
+      expect((tester.widget<Image>(find.byKey(const ValueKey('abyss-tab-art-general'))).opacity?.value ?? 1.0), abyssTabArtUnselectedOpacity);
       await _finish(tester);
     });
 
@@ -158,7 +158,9 @@ void main() {
       final images = tester.widgetList<Image>(find.byType(Image)).toList();
       expect(images, hasLength(2));
       final context = tester.element(find.byType(Column));
-      final tabFallback = images[0].errorBuilder!(context, Exception('falhou'), null) as Icon;
+      // 2.7.0: aba não selecionada → o ícone vem com a mesma opacidade da arte.
+      final raw = images[0].errorBuilder!(context, Exception('falhou'), null);
+      final tabFallback = (raw is Opacity ? raw.child : raw)! as Icon;
       expect(tabFallback.icon, themedIcon('abyss', 'general'));
       expect(tabFallback.size, 22);
       expect(tabFallback.color, AbyssColors.goldLight);
@@ -188,7 +190,7 @@ void main() {
                   final size = (cell.renderObject! as RenderBox).size;
                   if (scale <= abyssTabArtMaxTextScale) expect(size.height, lessThanOrEqualTo(72), reason: 'cabe na barra');
                 }
-                final art = tester.widget<Image>(find.descendant(of: find.byKey(const ValueKey('abyss-tab-art-general')), matching: find.byType(Image)));
+                final art = tester.widget<Image>(find.byKey(const ValueKey('abyss-tab-art-general')));
                 expect(art.width, scale <= abyssTabArtMaxTextScale ? closeTo(22 * abyssTabArtScale, .01) : 22.0);
               }
               await _finish(tester);

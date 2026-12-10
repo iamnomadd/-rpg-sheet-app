@@ -68,7 +68,7 @@ Future<bool> _tierLegendShown(WidgetTester tester) async {
   }
   // 2.5.0: a legenda virou a caixa "Aprimoramento" do Codex.
   final shown = find.descendant(of: find.byType(TarotDialog), matching: find.byKey(const ValueKey('codex-ranks'))).evaluate().isNotEmpty;
-  await tester.tap(find.widgetWithText(FilledButton, 'Fechar'));
+  await tester.tap(find.byKey(const ValueKey('tarot-close')) /* 2.7.0: Fechar do TarotDialog */);
   for (var i = 0; i < 4; i++) {
     await tester.pump(const Duration(milliseconds: 100));
   }

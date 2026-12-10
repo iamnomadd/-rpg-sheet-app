@@ -17,6 +17,7 @@ import 'wide_layout.dart';
 part 'abyss_borders.dart';
 part 'abyss_widgets.dart';
 part 'abyss_titles.dart';
+part 'abyss_theme_buttons.dart';
 
 /// Paleta original do tema Abissal (dourado). 2.4.0: o Abissal passou ao
 /// azul-petróleo em [AbyssPalette.abyss]; estes valores continuam iguais
@@ -281,111 +282,6 @@ final Map<String, AbyssPalette> abyssPalettes = {
 /// Paleta do tema (ids desconhecidos → a do 'classic').
 AbyssPalette abyssPaletteFor(String themeId) => abyssPalettes[themeId] ?? abyssPalettes['classic']!;
 
-/// Chanfro dos botões (menor que o dos cards, para o botão não ficar
-/// desproporcional com a altura mínima de 40/44 px).
-const double abyssButtonChamfer = 6;
-
-/// Folga lateral do conteúdo do botão: chanfro + 10 (normal) / + 8 (compacto).
-double abyssButtonPaddingH(bool compact) => compact ? 14 : 16;
-
-/// Folga vertical do conteúdo do botão (a sombra de 2 px fica fora da forma).
-double abyssButtonPaddingV(bool compact) => compact ? 8 : 10;
-
-/// Altura mínima do botão: a lateral reta da moldura comporta texto e ícone.
-double abyssButtonMinHeight(bool compact) => compact ? 40 : 44;
-
-/// 2.6.0 — cores de alerta (ações perigosas, lixeira e erro). Cada tema usa a
-/// sua em [AbyssPalette.danger]; leia com [abyssDangerColor].
-const kAlertRed = Color(0xFFE24B4A);
-
-/// Alerta do Vampírico e do Infernal (o vermelho se confundiria com o destaque).
-const kAlertViolet = Color(0xFFB57BFF);
-
-/// 2.6.0 — aviso (âmbar fixo em todos os temas).
-const kWarningColor = Color(0xFFF2B33D);
-
-/// 2.6.0 — cor de alerta do tema atual.
-Color abyssDangerColor(BuildContext context) => AbyssPalette.of(context).danger;
-
-/// 2.5.0 — botões com texto (Filled, Elevated e Outlined, principais e
-/// secundários) no mesmo esquema: fundo com 10% de [accent], borda cheia de
-/// 1,5 px em [accent], texto e ícone em [content], chanfro mantido, sem o
-/// contorno preto e sem a sombra deslocada. Desativado: sem fundo, borda e
-/// texto apagados (creamMuted com baixa opacidade).
-ButtonStyle abyssButtonStyle(AbyssPalette p, {Color? accent, Color? content, TextStyle? label}) {
-  final color = accent ?? p.gold;
-  final text = content ?? p.goldLight;
-  final disabled = p.creamMuted.withValues(alpha: .35);
-  BorderSide side(Set<WidgetState> states) => BorderSide(color: states.contains(WidgetState.disabled) ? p.creamMuted.withValues(alpha: .25) : color, width: 1.5);
-  return ButtonStyle(
-    padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: abyssButtonPaddingH(false), vertical: abyssButtonPaddingV(false))),
-    minimumSize: WidgetStatePropertyAll(Size(44, abyssButtonMinHeight(false))),
-    // Sem a densidade compacta do app: ela tiraria até 16 px da altura e
-    // 8 px do padding, jogando texto e ícone nos cantos chanfrados.
-    visualDensity: VisualDensity.standard,
-    alignment: Alignment.center,
-    backgroundColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.disabled) ? Colors.transparent : color.withValues(alpha: .10)),
-    foregroundColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.disabled) ? disabled : text),
-    iconColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.disabled) ? disabled : text),
-    overlayColor: WidgetStatePropertyAll(color.withValues(alpha: .12)),
-    side: WidgetStateProperty.resolveWith(side),
-    shape: WidgetStateProperty.resolveWith((states) => AbyssFrameBorder(chamfer: abyssButtonChamfer, ornaments: false, side: side(states), innerWidth: 0, innerColor: Colors.transparent)),
-    elevation: const WidgetStatePropertyAll(0),
-    // Parte do labelLarge do tema (tamanho, altura e fonte) e só reforça o peso.
-    // Mesmo tamanho e altura do labelLarge do Material 3 (14 / 1,43), só com
-    // peso maior; a fonte e a cor vêm do textTheme do tema.
-    textStyle: WidgetStatePropertyAll((label ?? const TextStyle()).copyWith(fontSize: 14, height: 1.43, fontWeight: FontWeight.w700, letterSpacing: .3)),
-  );
-}
-
-/// 2.6.0 — espaço entre chips nas barras horizontais de filtro.
-const double abyssChipGap = 8;
-
-/// 2.5.0 — altura mínima dos campos de uma linha (inclusive listas suspensas).
-const double abyssFieldMinHeight = 52;
-
-/// 2.5.0 — texto do valor escolhido nas listas suspensas: a mesma cor e
-/// peso do texto dos outros campos (cream, peso normal). O padrão do Flutter
-/// é o titleMedium, que no tema fica em goldLight e negrito.
-TextStyle? abyssFieldValueStyle(BuildContext context) =>
-    Theme.of(context).textTheme.bodyLarge?.copyWith(color: AbyssPalette.of(context).cream, fontWeight: FontWeight.w400);
-
-/// 2.5.0 — formato dos selos/chips: chanfro pequeno, borda fina cheia no
-/// destaque, sem contorno preto, filete ou ornamentos.
-AbyssFrameBorder abyssBadgeShape(AbyssPalette p, {Color? color}) =>
-    AbyssFrameBorder(chamfer: 6, side: BorderSide(color: color ?? p.gold, width: 1), innerWidth: 0, innerColor: Colors.transparent, ornaments: false);
-
-ButtonStyle _framedButton(AbyssPalette p, {TextStyle? label}) => abyssButtonStyle(p, label: label);
-
-/// Botão secundário (OutlinedButton): 2.5.0, o mesmo esquema do principal.
-ButtonStyle _lightButton(AbyssPalette p, {TextStyle? label}) => abyssButtonStyle(p, label: label);
-
-/// 2.5.0 — estilo da ação perigosa: o do botão do tema ([context]) com a cor
-/// de alerta do tema ([AbyssPalette.danger]) no fundo (10%), na borda e no texto.
-ButtonStyle abyssDangerButtonStyle(BuildContext context) {
-  final p = AbyssPalette.of(context);
-  final base = Theme.of(context).outlinedButtonTheme.style;
-  final danger = abyssButtonStyle(p, accent: p.danger, content: p.danger);
-  return base == null
-      ? danger
-      : base.copyWith(
-          backgroundColor: danger.backgroundColor,
-          foregroundColor: danger.foregroundColor,
-          iconColor: danger.iconColor,
-          overlayColor: danger.overlayColor,
-          side: danger.side,
-          shape: danger.shape,
-        );
-}
-
-/// Contorno do botão leve (1.3.97): o destaque do tema a 45% (desabilitado,
-/// 20%). O [AbyssPalette.outline] é a sombra preta das molduras e sumia no
-/// fundo escuro.
-BorderSide abyssLightButtonSide(AbyssPalette p, {bool disabled = false}) => BorderSide(color: p.gold.withValues(alpha: disabled ? .20 : .45), width: 1.5);
-
-/// Formato do botão leve: o do chip ([ChipThemeData.shape]), sem linha interna.
-AbyssFrameBorder abyssLightButtonShape(AbyssPalette p) => AbyssFrameBorder(chamfer: 6, side: abyssLightButtonSide(p), innerWidth: 0, innerColor: Colors.transparent, ornaments: false);
-
 /// ThemeData do design do Abissal com a paleta [p] (a do Abissal por padrão).
 /// Anexa a extensão [AbyssPalette] ao tema.
 ThemeData buildAbyssTheme([AbyssPalette p = AbyssPalette.abyss]) {
@@ -413,9 +309,12 @@ ThemeData buildAbyssTheme([AbyssPalette p = AbyssPalette.abyss]) {
   );
   // 2.6.0: a moldura dos cards a 50% do destaque (linha e cantos); os
   // diálogos continuam com o filete em goldLine.
-  final cardFrame = AbyssFrameBorder(side: BorderSide(color: p.outline, width: 2), innerColor: p.frameLine);
-  final dialogFrame = AbyssFrameBorder(side: BorderSide(color: p.outline, width: 2), innerColor: p.goldLine);
-  final inputBorder = AbyssInputBorder(borderSide: BorderSide(color: p.goldLine));
+  // 2.7.0: molduras com cor sólida pré-misturada sobre o fundo de cada uma
+  // (card, diálogo e preenchimento do campo), sem pontos nos cantos.
+  final fieldBackground = Color.alphaBlend(p.track, p.card);
+  final cardFrame = AbyssFrameBorder(side: BorderSide(color: p.outline, width: 2), innerColor: p.frameLine, background: p.card);
+  final dialogFrame = AbyssFrameBorder(side: BorderSide(color: p.outline, width: 2), innerColor: p.goldLine, background: p.raised);
+  final inputBorder = AbyssInputBorder(borderSide: BorderSide(color: p.goldLine), background: fieldBackground);
 
   final base = ThemeData(
     useMaterial3: true,
@@ -440,7 +339,8 @@ ThemeData buildAbyssTheme([AbyssPalette p = AbyssPalette.abyss]) {
     ),
     tabBarTheme: TabBarThemeData(
       labelColor: p.goldLight,
-      unselectedLabelColor: p.cream.withValues(alpha: .6),
+      // 2.7.0: texto secundário em creamMuted (100%), não cream a 60%.
+      unselectedLabelColor: p.creamMuted,
       labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
       unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
       indicatorColor: p.gold,
@@ -462,7 +362,8 @@ ThemeData buildAbyssTheme([AbyssPalette p = AbyssPalette.abyss]) {
             fontSize: states.contains(WidgetState.selected) ? 11 : 10.5,
             fontWeight: states.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w600,
             letterSpacing: 0,
-            color: states.contains(WidgetState.selected) ? p.goldLight : p.cream.withValues(alpha: .6),
+            // 2.7.0: texto secundário em creamMuted (100%).
+            color: states.contains(WidgetState.selected) ? p.goldLight : p.creamMuted,
           )),
     ),
     cardTheme: CardThemeData(
@@ -486,7 +387,7 @@ ThemeData buildAbyssTheme([AbyssPalette p = AbyssPalette.abyss]) {
       constraints: const BoxConstraints(minHeight: abyssFieldMinHeight),
       border: inputBorder,
       enabledBorder: inputBorder,
-      focusedBorder: AbyssInputBorder(borderSide: BorderSide(color: p.gold)),
+      focusedBorder: AbyssInputBorder(borderSide: BorderSide(color: p.gold), background: fieldBackground),
     ),
     filledButtonTheme: FilledButtonThemeData(style: _framedButton(p)),
     elevatedButtonTheme: ElevatedButtonThemeData(style: _framedButton(p)),
@@ -498,6 +399,8 @@ ThemeData buildAbyssTheme([AbyssPalette p = AbyssPalette.abyss]) {
       ),
     ),
     dialogTheme: DialogThemeData(
+      // 2.7.0: escurecimento de 70% atrás de todos os diálogos (showDialog).
+      barrierColor: kAbyssDialogBarrierColor,
       backgroundColor: p.raised,
       surfaceTintColor: Colors.transparent,
       shape: dialogFrame,
@@ -516,28 +419,14 @@ ThemeData buildAbyssTheme([AbyssPalette p = AbyssPalette.abyss]) {
     popupMenuTheme: PopupMenuThemeData(
       color: p.raised,
       surfaceTintColor: Colors.transparent,
-      shape: AbyssFrameBorder(chamfer: 8, side: BorderSide(color: p.outline, width: 2), innerColor: p.goldLine, ornaments: false),
+      shape: AbyssFrameBorder(chamfer: 8, side: BorderSide(color: p.outline, width: 2), innerColor: p.goldLine, ornaments: false, background: p.raised),
     ),
-    // 2.5.0: selos e chips com fundo de 10% do destaque, borda fina cheia e
-    // texto em goldLight. 2.6.0: selecionado com fundo de 24%, borda de 2 px
-    // e texto/ícone/check em cream.
-    chipTheme: ChipThemeData(
-      backgroundColor: p.gold.withValues(alpha: .10),
-      selectedColor: p.gold.withValues(alpha: .24),
-      side: WidgetStateBorderSide.resolveWith((states) => BorderSide(color: p.gold, width: states.contains(WidgetState.selected) ? 2 : 1)),
-      shape: abyssBadgeShape(p),
-      labelStyle: WidgetStateTextStyle.resolveWith((states) => TextStyle(color: states.contains(WidgetState.selected) ? p.cream : p.goldLight, fontWeight: FontWeight.w600)),
-      checkmarkColor: p.cream,
-      iconTheme: IconThemeData(color: p.goldLight, size: 18),
-      // Respiro interno (>= 12 nas laterais e >= 8 em cima e embaixo do texto).
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 11),
-      labelPadding: const EdgeInsets.symmetric(horizontal: 6),
-    ),
+    chipTheme: abyssChipTheme(p),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: p.raised,
       foregroundColor: p.goldLight,
       elevation: 0,
-      shape: AbyssFrameBorder(chamfer: 10, side: BorderSide(color: p.outline, width: 2), innerColor: p.goldLine, ornaments: false, shadowOffset: 2),
+      shape: AbyssFrameBorder(chamfer: 10, side: BorderSide(color: p.outline, width: 2), innerColor: p.goldLine, ornaments: false, shadowOffset: 2, background: p.raised),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,

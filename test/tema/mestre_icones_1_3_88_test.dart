@@ -71,14 +71,14 @@ void main() {
         final summary = find.ancestor(of: find.text(combat ? 'Sessão em andamento' : 'Sessão preparada'), matching: find.byType(ListTile)).first;
         final art = find.descendant(of: summary, matching: find.byKey(key));
         expect(art, findsOneWidget);
-        expect(tester.widget<Opacity>(art).opacity, combat ? 1.0 : .5);
+        expect((tester.widget<Image>(find.descendant(of: art, matching: find.byType(Image))).opacity?.value ?? 1.0), combat ? 1.0 : .5);
         expect(find.byKey(other), findsNothing);
         // Aba Sessão: a linha "Combate ativo / Sem combate ativo" (o texto fica).
         await _tab(tester, 'Sessão');
         final row = find.ancestor(of: find.text(combat ? 'Combate ativo' : 'Sem combate ativo').last, matching: find.byType(Row)).first;
         final sessionArt = find.descendant(of: row, matching: find.byKey(key));
         expect(sessionArt, findsOneWidget);
-        expect(tester.widget<Opacity>(sessionArt).opacity, combat ? 1.0 : .5);
+        expect((tester.widget<Image>(find.descendant(of: sessionArt, matching: find.byType(Image))).opacity?.value ?? 1.0), combat ? 1.0 : .5);
         await _finish(tester);
       });
     }

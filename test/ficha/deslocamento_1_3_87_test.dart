@@ -116,8 +116,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       final field = find.byKey(const ValueKey('character-movement'));
       expect(field, findsOneWidget);
-      // Logo abaixo de "Nível".
-      expect(tester.getTopLeft(field).dy, greaterThan(tester.getTopLeft(find.widgetWithText(TextField, 'Nível')).dy));
+      // 2.7.0: ao lado de "Nível" (na mesma linha, à direita).
+      expect(tester.getTopLeft(field).dy, tester.getTopLeft(find.widgetWithText(TextField, 'Nível')).dy);
+      expect(tester.getTopLeft(field).dx, greaterThan(tester.getTopLeft(find.widgetWithText(TextField, 'Nível')).dx));
       expect(find.widgetWithText(TextField, 'Deslocamento (m)'), findsOneWidget);
       await tester.enterText(field, text);
       await tester.tap(find.widgetWithText(FilledButton, 'Salvar'));

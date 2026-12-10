@@ -10,7 +10,7 @@ class ThemeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final selected = context.watch<AppState>().themeId;
+    final selected = context.select<AppState, String>((s) => s.themeId);
     return Scaffold(
       appBar: AppBar(title: const Text('Aparência')),
       body: CenteredContent(child: ListView.separated(

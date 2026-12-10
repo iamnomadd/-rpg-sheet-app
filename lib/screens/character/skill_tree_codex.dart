@@ -89,9 +89,6 @@ Future<void> _showSkillTreeCodex(BuildContext context, {required List<Map<String
             ]),
           ],
         ),
-        actions: [
-          FilledButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Fechar')),
-        ],
       );
     },
   );

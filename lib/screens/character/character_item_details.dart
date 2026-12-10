@@ -80,7 +80,7 @@ Widget _itemRowIcon(String kind) => switch (kind) {
 
 /// A mesma arte/ícone dos cartões de ação, no tamanho [size].
 Widget itemDetailsArt(BuildContext context, Character character, String name, Map<String, dynamic> details, {required bool ability, required double size}) {
-  final themeId = context.watch<AppState>().themeId;
+  final themeId = context.select<AppState, String>((s) => s.themeId);
   final category = itemDetailsCategory(details, ability: ability);
   final kind = ability
       ? (category == 'Magia' ? ActionArtKind.spell : ActionArtKind.ability)
@@ -114,8 +114,8 @@ Future<void> showItemDetails(BuildContext context, Character character, String n
     builder: (dialogContext) => TarotDialog(
       scrollKey: const ValueKey('item-details'),
       reduceMotion: reduceMotion,
+      // 2.7.0: só o "Fechar" (do próprio TarotDialog) embaixo da carta.
       card: _ItemDetailsCard(character: character, name: name, details: details, ability: ability),
-      actions: [OutlinedButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Fechar'))],
     ),
   );
 }
@@ -124,7 +124,9 @@ Future<void> showItemDetails(BuildContext context, Character character, String n
 /// (arma) ou mochila (item comum).
 TarotSeal itemDetailsSeal(Map<String, dynamic> details, {required bool ability}) {
   if (ability) return TarotSeal.star;
-  return itemDetailsCategory(details, ability: false) == 'Arma' ? TarotSeal.sword : TarotSeal.backpack;
+  // 2.7.0: sem diferenciar maiúsculas e aceitando o plural ("Arma"/"Armas").
+  final category = itemDetailsCategory(details, ability: false).trim().toLowerCase();
+  return category == 'arma' || category == 'armas' ? TarotSeal.sword : TarotSeal.backpack;
 }
 
 class _ItemDetailsCard extends StatelessWidget {

@@ -37,33 +37,17 @@ mixin _CharacterScreenActions on _CharacterScreenStateBase {
         onRemoved: () {
           name.dispose(); player.dispose(); className.dispose(); race.dispose(); background.dispose(); level.dispose(); movement.dispose();
         },
-        child: AlertDialog(
-        actionsOverflowDirection: VerticalDirection.up,
-        title: const Text('Dados do personagem'),
-        content: SingleChildScrollView(
-          child: Column(
-            children: [
-              TextField(controller: name, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Nome')),
-              const SizedBox(height: 10),
-              TextField(controller: player, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Jogador')),
-              const SizedBox(height: 10),
-              TextField(controller: className, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Classe')),
-              const SizedBox(height: 10),
-              TextField(controller: race, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Raça')),
-              const SizedBox(height: 10),
-              TextField(controller: background, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Antecedente')),
-              const SizedBox(height: 10),
-              TextField(controller: level, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Nível')),
-              const SizedBox(height: 10),
-              TextField(key: const ValueKey('character-movement'), controller: movement, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Deslocamento (m)')),
-            ],
-          ),
+        // 2.7.0: carta de tarô ([_CharacterBasicDialog]); mesmos campos.
+        child: _CharacterBasicDialog(
+          name: name,
+          player: player,
+          className: className,
+          race: race,
+          background: background,
+          level: level,
+          movement: movement,
+          reduceMotion: state.reduceAnimations,
         ),
-        actions: [
-          OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Salvar')),
-        ],
-      ),
       ),
     );
 

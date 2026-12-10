@@ -35,7 +35,8 @@ const _defaultCharacterSprites = <String, String>{
 const _themeCharacterSprites = <String, Map<String, String>>{
   // 2.3.0: personagens pintados novos. Os sprites antigos (vampiric_*.png,
   // cyberpunk_*.png, pirate_skeleton_*.png e pirate_*.webp) ficam no
-  // repositório, sem uso.
+  // repositório, fora do pacote do app (2.7.0: o pubspec lista um a um só os
+  // sprites em uso).
   'medieval': {
     'incapacitated': 'assets/character2d/knight_incapacitated.png',
     'critical': 'assets/character2d/knight_critical.png',
@@ -116,3 +117,9 @@ FilterQuality characterSpriteFilterQuality(CharacterArtStyle style) => style == 
 
 /// 2.1.0: anti-aliasing do sprite do tema: só na arte pintada.
 bool characterSpriteAntiAlias(CharacterArtStyle style) => style == CharacterArtStyle.painted;
+
+/// 2.7.0 — altura de decodificação do sprite: na arte pintada (PNGs de ~640
+/// px exibidos em até [characterSpriteAreaHeight]), a altura da área × a
+/// densidade da tela; na pixel art, null (a imagem inteira, sem reamostrar).
+int? characterSpriteCacheHeight(CharacterArtStyle style, double devicePixelRatio) =>
+    style == CharacterArtStyle.painted ? (characterSpriteAreaHeight * devicePixelRatio).ceil() : null;

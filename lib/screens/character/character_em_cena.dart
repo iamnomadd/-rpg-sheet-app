@@ -138,7 +138,7 @@ class _GeneralTab extends StatelessWidget {
     final value = resourceName.isEmpty ? 0 : (character.resourceValues[resourceName] ?? 0);
     final max = resourceName.isEmpty ? 0 : (character.resourceMaxValues[resourceName] ?? 0);
     final progress = max <= 0 ? 0.0 : (value / max).clamp(0.0, 1.0);
-    final themeId = context.watch<AppState>().themeId;
+    final themeId = context.select<AppState, String>((s) => s.themeId);
     return Card(
       key: ValueKey('general-$keyId'),
       child: Padding(
@@ -195,7 +195,7 @@ class _GeneralTab extends StatelessWidget {
         style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
       );
     }
-    final compact = context.watch<AppState>().compactMode;
+    final compact = context.select<AppState, bool>((s) => s.compactMode);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: names.take(5).map((name) {
@@ -237,7 +237,7 @@ class _GeneralTab extends StatelessWidget {
 
 
   Widget _summaryCard(BuildContext context, String id) {
-    final themeId = context.watch<AppState>().themeId;
+    final themeId = context.select<AppState, String>((s) => s.themeId);
     switch (id) {
       case 'combatCharacter':
         return _ActionsTab(
