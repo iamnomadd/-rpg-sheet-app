@@ -72,7 +72,7 @@ class _InviteManagerScreenState extends State<InviteManagerScreen> {
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(actionsOverflowDirection: VerticalDirection.up, title:const Text('Revogar convite?'),
       content:Text('O código ${item['code']} deixará de aceitar novos acessos.'),
       actions:[OutlinedButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),
-        DangerButton(onPressed:()=>Navigator.pop(ctx,true),label:'Revogar')]));
+        DangerButton(onPressed:()=>Navigator.pop(ctx,true),label:'Revogar',icon:const Icon(Icons.link_off))]));
     if(ok==true){await CloudService.revokeInviteAdmin(_session!,item['id'].toString());await _load();}
   }
 

@@ -23,6 +23,7 @@ import '../../widgets/card_spacing.dart';
 import '../../widgets/grimorio_notice.dart';
 import '../../widgets/danger_button.dart';
 import '../../widgets/count_badge.dart';
+import '../../widgets/wide_button.dart';
 
 part 'master_screen.dart';
 part 'master_summary.dart';

@@ -67,7 +67,7 @@ class _AttributesResourcesTab extends StatelessWidget {
           AbyssTitleRow(title: const AbyssTabTitle('Atributos'), actions: [
             OutlinedButton.icon(
               key: const ValueKey('attribute-codex'),
-              onPressed: () => showAttributeCodex(context, system),
+              onPressed: () => showAttributeCodex(context, system, reduceMotion: context.read<AppState>().reduceAnimations),
               icon: const Icon(Icons.menu_book_outlined, size: 18),
               label: const Text('Codex'),
             ),

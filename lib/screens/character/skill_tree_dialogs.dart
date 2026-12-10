@@ -88,147 +88,133 @@ extension _SkillTreeDialogs on _SkillTreeScreenState {
     final palette = AbyssPalette.of(context);
     final accent = branch == null ? palette.gold : branchColor(branch);
     final textTheme = Theme.of(context).textTheme;
-    await showModalBottomSheet<void>(
+    final level = nodeShownLevel(node);
+    final category = [
+      if (node['level'] != null) 'Nível ${node['level']}',
+      if (branch != null) '${branch['name'] ?? 'Ramo'}',
+    ].join(' · ');
+    final reduceMotion = context.read<AppState>().reduceAnimations;
+    // 2.6.0: carta de tarô (selo com o tier em algarismo romano, a silhueta
+    // do nó como arte e a moldura na cor do ramo); as ações ficam fora dela.
+    await showDialog<void>(
       context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      // 2.0.4: em tela larga, a largura máxima dos diálogos.
-      constraints: detailPanelConstraints,
-      builder: (sheetContext) => SafeArea(
-        child: SingleChildScrollView(
-          key: const ValueKey('node-details'),
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // 2.0.4: nome em Cinzel, o ramo logo abaixo e o cadeado à direita.
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      DetailPanelTitle(node['name']?.toString() ?? 'Habilidade'),
-                      if (branch != null) ...[
-                        const SizedBox(height: 2),
-                        Text('Ramo: ${branch['name'] ?? 'Ramo'}', style: textTheme.bodySmall?.copyWith(color: branchColor(branch))),
-                      ],
-                    ]),
-                  ),
-                  const SizedBox(width: 10),
-                  // 2.5.0: círculo de estado, selo de nível e faixa da descrição
-                  // na cor do ramo (sem ramo, a do tema).
-                  Icon(unlocked ? Icons.lock_open_rounded : available && closer == null ? Icons.radio_button_unchecked : Icons.lock_outline, key: const ValueKey('node-state-icon'), color: accent),
-                ],
-              ),
-              if (node['level'] != null) ...[
-                const SizedBox(height: 10),
-                Align(alignment: Alignment.centerLeft, child: DetailChip('Nível ${node['level']}', key: const ValueKey('node-level-chip'), color: branch == null ? null : accent)),
-              ],
-              if (ranks) ...[
-                const SizedBox(height: 12),
-                _NodeRankTrack(rank: rank, maxRank: maxRank),
-              ],
-              if (summary.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                Text(summary, key: const ValueKey('node-summary'), style: textTheme.labelLarge),
-              ],
-              if (closer != null) ...[
-                const SizedBox(height: 6),
-                Text('Fechado porque você escolheu: ${nodeName(closer)}', style: TextStyle(color: error)),
-              ],
-              if (requirement != null) ...[
-                const SizedBox(height: 6),
-                Text(requirementText(requirement), style: requirement.have < requirement.need ? TextStyle(color: error) : null),
-              ],
-              if (canRaise && closer == null && !available) ...[
-                const SizedBox(height: 6),
-                Text(block ?? '', style: TextStyle(color: error)),
-              ],
-              if (bonusLine != null) ...[
-                const SizedBox(height: 6),
-                Text(bonusLine, key: const ValueKey('node-bonus-line'), style: textTheme.labelLarge),
-              ],
+      builder: (sheetContext) => TarotDialog(
+        scrollKey: const ValueKey('node-details'),
+        reduceMotion: reduceMotion,
+        card: TarotCard(
+          seal: TarotSeal.tier(level ?? 1),
+          accent: accent,
+          art: Icon(skillNodeSilhouette(node, branch: branch), size: 64, color: accent),
+          artKey: const ValueKey('node-art'),
+          category: category.isEmpty ? null : category,
+          categoryKey: const ValueKey('node-level-chip'),
+          title: node['name']?.toString() ?? 'Habilidade',
+          subtitle: branch == null ? null : Text('Ramo: ${branch['name'] ?? 'Ramo'}', textAlign: TextAlign.center, style: textTheme.bodySmall?.copyWith(color: branchColor(branch))),
+          // 2.5.0: círculo de estado na cor do ramo (sem ramo, a do tema).
+          titleTrailing: Icon(unlocked ? Icons.lock_open_rounded : available && closer == null ? Icons.radio_button_unchecked : Icons.lock_outline, key: const ValueKey('node-state-icon'), color: accent, size: 20),
+          children: [
+            if (ranks) ...[
               const SizedBox(height: 12),
-              DetailDescription(key: const ValueKey('node-description'), color: branch == null ? null : accent, child: Text(description.isEmpty ? 'Sem descrição.' : description, style: TextStyle(color: description.isEmpty ? palette.creamMuted : palette.cream))),
-              // 2.0.4: "Agora" e "Próximo nível" lado a lado (no nível máximo, só "Agora").
-              if (rankText.isNotEmpty || nextText.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (rankText.isNotEmpty) Expanded(child: _NodeRankBlock(key: const ValueKey('node-now'), label: 'Agora', text: rankText)),
-                      if (rankText.isNotEmpty && nextText.isNotEmpty) const SizedBox(width: 8),
-                      if (nextText.isNotEmpty) Expanded(child: _NodeRankBlock(key: const ValueKey('node-next'), label: 'Próximo nível', text: nextText, next: true)),
-                    ],
-                  ),
+              _NodeRankTrack(rank: rank, maxRank: maxRank),
+            ],
+            if (summary.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text(summary, key: const ValueKey('node-summary'), style: textTheme.labelLarge),
+            ],
+            if (closer != null) ...[
+              const SizedBox(height: 6),
+              Text('Fechado porque você escolheu: ${nodeName(closer)}', style: TextStyle(color: error)),
+            ],
+            if (requirement != null) ...[
+              const SizedBox(height: 6),
+              Text(requirementText(requirement), style: requirement.have < requirement.need ? TextStyle(color: error) : null),
+            ],
+            if (canRaise && closer == null && !available) ...[
+              const SizedBox(height: 6),
+              Text(block ?? '', style: TextStyle(color: error)),
+            ],
+            if (bonusLine != null) ...[
+              const SizedBox(height: 6),
+              Text(bonusLine, key: const ValueKey('node-bonus-line'), style: textTheme.labelLarge),
+            ],
+            const SizedBox(height: 12),
+            DetailDescription(key: const ValueKey('node-description'), color: branch == null ? null : accent, child: Text(description.isEmpty ? 'Sem descrição.' : description, style: TextStyle(color: description.isEmpty ? palette.creamMuted : palette.cream))),
+            // 2.0.4: "Agora" e "Próximo nível" lado a lado (no nível máximo, só "Agora").
+            if (rankText.isNotEmpty || nextText.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (rankText.isNotEmpty) Expanded(child: _NodeRankBlock(key: const ValueKey('node-now'), label: 'Agora', text: rankText)),
+                    if (rankText.isNotEmpty && nextText.isNotEmpty) const SizedBox(width: 8),
+                    if (nextText.isNotEmpty) Expanded(child: _NodeRankBlock(key: const ValueKey('node-next'), label: 'Próximo nível', text: nextText, next: true)),
+                  ],
                 ),
-              ],
-              const SizedBox(height: 16),
-              // 2.0.4: em tela estreita, o botão principal fica numa linha só e
-              // os outros embaixo, à direita (em 320 px não cabiam numa linha).
-              LayoutBuilder(builder: (_, constraints) {
-                final primary = Tooltip(
-                      message: locked ? skillTreeStartNodeHint : '',
-                      child: FilledButton.icon(
-                      key: const ValueKey('node-primary-action'),
-                      onPressed: locked
-                          ? null
-                          : canRaise
-                          ? (block == null
-                              ? () {
-                                  Navigator.pop(sheetContext);
-                                  _raise(character, node);
-                                }
-                              : null)
-                          : () {
-                              Navigator.pop(sheetContext);
-                              _lower(character, node);
-                            },
-                      icon: Icon(canRaise ? (rank == 0 ? Icons.lock_open_outlined : Icons.arrow_upward) : (maxRank == 1 ? Icons.lock_outline : Icons.arrow_downward)),
-                      label: Text(primaryLabel),
-                    ),
-                    );
-                final others = <Widget>[
-                  if (canRaise && rank > 0) ...[
-                    const SizedBox(width: 6),
-                    OutlinedButton(
-                      onPressed: () {
+              ),
+            ],
+          ],
+        ),
+        // 2.0.4: em tela estreita, o botão principal fica numa linha só e
+        // os outros embaixo, à direita (em 320 px não cabiam numa linha).
+        actionsChild: LayoutBuilder(builder: (_, constraints) {
+          final primary = Tooltip(
+                message: locked ? skillTreeStartNodeHint : '',
+                child: FilledButton.icon(
+                key: const ValueKey('node-primary-action'),
+                onPressed: locked
+                    ? null
+                    : canRaise
+                    ? (block == null
+                        ? () {
+                            Navigator.pop(sheetContext);
+                            _raise(character, node);
+                          }
+                        : null)
+                    : () {
                         Navigator.pop(sheetContext);
                         _lower(character, node);
                       },
-                      child: const Text('Reduzir'),
-                    ),
-                  ],
-                  const SizedBox(width: 4),
-                  IconButton(
-                    tooltip: 'Editar',
-                    onPressed: () {
-                      Navigator.pop(sheetContext);
-                      _openEditor(character, node: node);
-                    },
-                    icon: const EditIcon(),
-                  ),
-                  IconButton(
-                    tooltip: 'Excluir',
-                    onPressed: () {
-                      Navigator.pop(sheetContext);
-                      _delete(character, node);
-                    },
-                    icon: const DeleteIcon(),
-                  ),
-                ];
-                if (constraints.maxWidth >= 380) return Row(children: [Expanded(child: primary), ...others]);
-                return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  primary,
-                  const SizedBox(height: 6),
-                  Row(mainAxisAlignment: MainAxisAlignment.end, children: others),
-                ]);
-              }),
+                icon: Icon(canRaise ? (rank == 0 ? Icons.lock_open_outlined : Icons.arrow_upward) : (maxRank == 1 ? Icons.lock_outline : Icons.arrow_downward)),
+                label: Text(primaryLabel),
+              ),
+              );
+          final others = <Widget>[
+            if (canRaise && rank > 0) ...[
+              const SizedBox(width: 6),
+              OutlinedButton(
+                onPressed: () {
+                  Navigator.pop(sheetContext);
+                  _lower(character, node);
+                },
+                child: const Text('Reduzir'),
+              ),
             ],
-          ),
-        ),
+            const SizedBox(width: 4),
+            IconButton(
+              tooltip: 'Editar',
+              onPressed: () {
+                Navigator.pop(sheetContext);
+                _openEditor(character, node: node);
+              },
+              icon: const EditIcon(),
+            ),
+            IconButton(
+              tooltip: 'Excluir',
+              onPressed: () {
+                Navigator.pop(sheetContext);
+                _delete(character, node);
+              },
+              icon: const DeleteIcon(),
+            ),
+          ];
+          if (constraints.maxWidth >= 380) return Row(children: [Expanded(child: primary), ...others]);
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            primary,
+            const SizedBox(height: 6),
+            Row(mainAxisAlignment: MainAxisAlignment.end, children: others),
+          ]);
+        }),
       ),
     );
   }

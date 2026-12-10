@@ -200,7 +200,8 @@ extension _SessionInitiative on SessionToolsScreen {
               child: const Text('Cancelar')),
           DangerButton(
               onPressed: () => Navigator.pop(context, true),
-              label: 'Encerrar'),
+              label: 'Encerrar',
+              icon: const Icon(Icons.stop_circle_outlined)),
         ],
       ),
     );

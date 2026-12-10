@@ -165,7 +165,7 @@ class SessionToolsScreen extends StatelessWidget {
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           // 2.5.0: número encaixado no círculo (sem corte).
-                          CountBadge('${entry['value'] ?? 0}', size: 40),
+                          CountBadge('${entry['value'] ?? 0}', size: 40, fontSize: 20),
                           IconButton(
                             tooltip: 'Editar iniciativa',
                             onPressed: () =>
@@ -186,20 +186,21 @@ class SessionToolsScreen extends StatelessWidget {
                     const SizedBox(height: 8),
                     SizedBox(
                       width: double.infinity,
-                      child: OutlinedButton.icon(
+                      child: WideButton(
                         onPressed: () =>
                             _addInitiativeParticipant(context, campaign),
                         icon: const Icon(Icons.person_add_alt_1),
-                        label: const Text('Adicionar participante'),
+                        label: 'Adicionar participante',
                       ),
                     ),
                     const SizedBox(height: 8),
                     SizedBox(
                       width: double.infinity,
-                      child: OutlinedButton.icon(
+                      child: WideButton(
+                        kind: WideButtonKind.danger,
                         onPressed: () => _endCombat(context, campaign),
                         icon: const Icon(Icons.stop_circle_outlined),
-                        label: const Text('Encerrar combate'),
+                        label: 'Encerrar combate',
                       ),
                     ),
                   ],

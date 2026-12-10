@@ -4,7 +4,7 @@ part of 'character_screen.dart';
 // categoria, os dados que existirem e a descrição completa (2.0.4: novo
 // visual: medalhão, Cinzel, card de status e bloco da descrição). Usado pelos
 // cartões de ação rápida (Ações e Em Cena) e pelos itens/habilidades fixados
-// do Em Cena. Não altera nem salva nada.
+// do Em Cena. Não altera nem salva nada. 2.6.0: na carta de tarô.
 
 /// Categoria mostrada (com o padrão quando vazia).
 String itemDetailsCategory(Map<String, dynamic> details, {required bool ability}) {
@@ -104,25 +104,36 @@ Widget itemDetailsArt(BuildContext context, Character character, String name, Ma
   );
 }
 
-/// Abre o painel de leitura do item/habilidade [name].
+/// Abre o painel de leitura do item/habilidade [name]. 2.6.0: na carta de
+/// tarô ([TarotDialog]); "Fechar" fica fora da carta.
 Future<void> showItemDetails(BuildContext context, Character character, String name, {required bool ability}) {
   final details = (ability ? character.abilityDetails[name] : character.inventoryDetails[name]) ?? const <String, dynamic>{};
-  return showModalBottomSheet<void>(
+  final reduceMotion = context.read<AppState>().reduceAnimations;
+  return showDialog<void>(
     context: context,
-    isScrollControlled: true,
-    // 2.0.4: em tela larga, a largura máxima dos diálogos.
-    constraints: detailPanelConstraints,
-    builder: (sheetContext) => _ItemDetailsSheet(character: character, name: name, details: details, ability: ability),
+    builder: (dialogContext) => TarotDialog(
+      scrollKey: const ValueKey('item-details'),
+      reduceMotion: reduceMotion,
+      card: _ItemDetailsCard(character: character, name: name, details: details, ability: ability),
+      actions: [OutlinedButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Fechar'))],
+    ),
   );
 }
 
-class _ItemDetailsSheet extends StatelessWidget {
+/// Selo da carta do item: estrela (habilidade fora da árvore), espada
+/// (arma) ou mochila (item comum).
+TarotSeal itemDetailsSeal(Map<String, dynamic> details, {required bool ability}) {
+  if (ability) return TarotSeal.star;
+  return itemDetailsCategory(details, ability: false) == 'Arma' ? TarotSeal.sword : TarotSeal.backpack;
+}
+
+class _ItemDetailsCard extends StatelessWidget {
   final Character character;
   final String name;
   final Map<String, dynamic> details;
   final bool ability;
 
-  const _ItemDetailsSheet({required this.character, required this.name, required this.details, required this.ability});
+  const _ItemDetailsCard({required this.character, required this.name, required this.details, required this.ability});
 
   @override
   Widget build(BuildContext context) {
@@ -130,49 +141,34 @@ class _ItemDetailsSheet extends StatelessWidget {
     final palette = AbyssPalette.of(context);
     final description = ((ability ? character.abilityDescriptions[name] : character.inventoryDescriptions[name]) ?? '').trim();
     final rows = itemDetailsRows(character, name, details, ability: ability);
-    return SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .85),
-        child: SingleChildScrollView(
-          key: const ValueKey('item-details'),
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            // 2.0.4: ícone no medalhão; nome em Cinzel e a categoria numa etiqueta.
-            Row(children: [
-              DetailMedallion(child: itemDetailsArt(context, character, name, details, ability: ability, size: 40)),
-              const SizedBox(width: 14),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                DetailPanelTitle(name, textKey: const ValueKey('item-details-name'), base: theme.textTheme.titleLarge),
-                const SizedBox(height: 6),
-                DetailChip(itemDetailsCategory(details, ability: ability), textKey: const ValueKey('item-details-category')),
-              ])),
-            ]),
-            if (rows.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              DetailStatusCard(
-                key: const ValueKey('item-details-data'),
-                rows: [
-                  for (final row in rows) DetailStatusRow(key: ValueKey('item-details-row-${row.kind}'), icon: _itemRowIcon(row.kind), label: row.label, value: row.value),
-                ],
-              ),
+    return TarotCard(
+      seal: itemDetailsSeal(details, ability: ability),
+      // A arte dos cartões de ação, grande, com o halo do tema.
+      art: itemDetailsArt(context, character, name, details, ability: ability, size: 72),
+      artKey: const ValueKey('detail-medallion'),
+      category: itemDetailsCategory(details, ability: ability),
+      categoryTextKey: const ValueKey('item-details-category'),
+      title: name,
+      titleKey: const ValueKey('item-details-name'),
+      children: [
+        if (rows.isNotEmpty) ...[
+          DetailStatusCard(
+            key: const ValueKey('item-details-data'),
+            rows: [
+              for (final row in rows) DetailStatusRow(key: ValueKey('item-details-row-${row.kind}'), icon: _itemRowIcon(row.kind), label: row.label, value: row.value),
             ],
-            const SizedBox(height: 14),
-            // As quebras de linha da descrição são mantidas.
-            DetailDescription(
-              child: Text(
-                description.isEmpty ? 'Sem descrição.' : description,
-                key: const ValueKey('item-details-description'),
-                style: description.isEmpty ? theme.textTheme.bodyMedium?.copyWith(color: palette.creamMuted) : theme.textTheme.bodyMedium?.copyWith(color: palette.cream),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Align(
-              alignment: Alignment.centerRight,
-              child: OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Fechar')),
-            ),
-          ]),
+          ),
+          const SizedBox(height: 14),
+        ],
+        // As quebras de linha da descrição são mantidas.
+        DetailDescription(
+          child: Text(
+            description.isEmpty ? 'Sem descrição.' : description,
+            key: const ValueKey('item-details-description'),
+            style: description.isEmpty ? theme.textTheme.bodyMedium?.copyWith(color: palette.creamMuted) : theme.textTheme.bodyMedium?.copyWith(color: palette.cream),
+          ),
         ),
-      ),
+      ],
     );
   }
 }

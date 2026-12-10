@@ -7,6 +7,7 @@ import '../../services/cloud_service.dart';
 import 'sync_screen.dart';
 import '../../app/wide_layout.dart';
 import '../../widgets/grimorio_notice.dart';
+import '../../widgets/wide_button.dart';
 
 class AccountScreen extends StatefulWidget {
   const AccountScreen({super.key});
@@ -116,10 +117,11 @@ class _AccountScreenState extends State<AccountScreen> {
                 ),
               ])),
               const SizedBox(height:18),
-              OutlinedButton.icon(
+              // 2.6.0: botão largo (ícone em coluna fixa, texto centralizado).
+              WideButton(
                 onPressed:_signOut,
                 icon:const Icon(Icons.logout),
-                label:const Text('Sair da conta'),
+                label:'Sair da conta',
               ),
             ] else ...[
               Card(child:const ListTile(

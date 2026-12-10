@@ -20,6 +20,7 @@ const skillTreeCodexRanks = <(String, String)>[
 ];
 
 Future<void> _showSkillTreeCodex(BuildContext context, {required List<Map<String, dynamic>> branches, required bool ranks}) {
+  final reduceMotion = context.read<AppState>().reduceAnimations;
   return showDialog<void>(
     context: context,
     builder: (dialogContext) {
@@ -27,15 +28,15 @@ Future<void> _showSkillTreeCodex(BuildContext context, {required List<Map<String
       final palette = AbyssPalette.of(dialogContext);
       final nameStyle = textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700, color: palette.cream);
       final hintStyle = textTheme.bodySmall?.copyWith(color: palette.creamMuted);
-      return AlertDialog(
-        actionsOverflowDirection: VerticalDirection.up,
-        insetPadding: kCodexInsetPadding,
-        title: const Text('Codex'),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: SingleChildScrollView(
-            key: const ValueKey('skill-tree-codex'),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      // 2.6.0: o conteúdo de antes dentro da carta de tarô (selo do Codex).
+      return TarotDialog(
+        scrollKey: const ValueKey('skill-tree-codex'),
+        reduceMotion: reduceMotion,
+        card: TarotCard(
+          seal: TarotSeal.codex,
+          title: 'Codex',
+          children: [
+            Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (branches.isNotEmpty) ...[
                 CodexBox(key: const ValueKey('codex-branches'), title: 'Ramos', rows: [
                   for (final branch in branches)
@@ -86,7 +87,7 @@ Future<void> _showSkillTreeCodex(BuildContext context, {required List<Map<String
                 ]),
               ],
             ]),
-          ),
+          ],
         ),
         actions: [
           FilledButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Fechar')),

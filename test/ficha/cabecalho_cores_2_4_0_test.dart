@@ -249,7 +249,7 @@ void main() {
         'medieval': (seed: 0xFFD9A441, gold: 0xFFD9A441),
         'arcane': (seed: 0xFF9C6CFF, gold: 0xFF9C6CFF),
         'forest': (seed: 0xFFB97945, gold: 0xFFB97945),
-        'ocean': (seed: 0xFFDDE6F0, gold: 0xFFDDE6F0),
+        'ocean': (seed: 0xFF9FB8D0, gold: 0xFF9FB8D0),
         'cyberpunk': (seed: 0xFF1755FF, gold: 0xFF4174FF),
         'ice': (seed: 0xFF62D8F2, gold: 0xFF62D8F2),
       };

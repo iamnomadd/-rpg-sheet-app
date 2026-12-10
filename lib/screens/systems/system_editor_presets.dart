@@ -106,10 +106,14 @@ class _CountChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 2.6.0: o número sai do avatar do Chip e vai para o conteúdo (círculo
+    // de 28 px + rótulo), sem o corte do avatar.
     return Chip(
-      // 2.5.0: círculo fixo com o número encaixado (antes cortava no avatar).
-      avatar: CountBadge.number(value, key: ValueKey('count-chip-$label'), size: 24),
-      label: Text(label),
+      label: Row(mainAxisSize: MainAxisSize.min, children: [
+        CountBadge.number(value, key: ValueKey('count-chip-$label')),
+        const SizedBox(width: 8),
+        Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
+      ]),
       visualDensity: VisualDensity.compact,
     );
   }
