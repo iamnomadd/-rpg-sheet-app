@@ -281,6 +281,7 @@ void main() {
       final b = tester.getRect(find.byKey(const ValueKey('b')));
       expect(a.width, 390 - 32, reason: 'largura toda');
       expect(a.height, greaterThanOrEqualTo(52));
+      expect(b.width, a.width, reason: 'mesma largura');
       final iconA = tester.getRect(find.descendant(of: find.byKey(const ValueKey('a')), matching: find.byKey(const ValueKey('wide-button-icon'))));
       final iconB = tester.getRect(find.descendant(of: find.byKey(const ValueKey('b')), matching: find.byKey(const ValueKey('wide-button-icon'))));
       expect(iconA.width, WideButton.iconColumnWidth);
