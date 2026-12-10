@@ -69,35 +69,81 @@ class _SkillsTab extends StatelessWidget {
   }
 }
 
+/// 2.5.0: textos do Codex da aba Seções.
+const sectionsCodexTexts = [
+  'Seções são campos de texto livre definidos pelo sistema, como História, Aparência ou Anotações.',
+  'Toque numa seção para escrever. O texto fica salvo só nesta ficha.',
+  'Para criar, renomear ou reordenar seções, edite o sistema. A mudança vale para todas as fichas dele.',
+];
+
 class _SectionsTab extends StatelessWidget {
   final Character character;
   final RpgSystem system;
   final Future<void> Function(Character, String) onEdit;
   const _SectionsTab({required this.character, required this.system, required this.onEdit});
 
+  /// O atalho para o editor só aparece quando o sistema mostrado é o da
+  /// ficha (sem o sistema da ficha, a tela usa outro como reserva, e editar
+  /// esse mudaria fichas que não são desta).
+  bool get _canEditSystem => system.id == character.systemId;
+
+  Future<void> _showSectionsCodex(BuildContext context) async {
+    final openEditor = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        actionsOverflowDirection: VerticalDirection.up,
+        key: const ValueKey('sections-codex-dialog'),
+        insetPadding: kCodexInsetPadding,
+        actionsOverflowButtonSpacing: 8,
+        title: const Text('Codex'),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (final (i, text) in sectionsCodexTexts.indexed) ...[
+              if (i > 0) const SizedBox(height: 10),
+              Text(text, key: ValueKey('sections-codex-text-$i')),
+            ],
+          ]),
+        ),
+        actions: [
+          if (_canEditSystem)
+            OutlinedButton.icon(
+              key: const ValueKey('sections-codex-edit-system'),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              icon: const Icon(Icons.edit_outlined, size: 18),
+              label: const Text('Editar seções do sistema'),
+            ),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Fechar')),
+        ],
+      ),
+    );
+    if (openEditor != true || !context.mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => SystemEditorScreen(system: system, openSections: true)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListView(padding: const EdgeInsets.all(16), children: [
-      // Texto 1.0: a linha de sempre. Texto maior: o chip desce de linha em vez
-      // de passar da tela.
-      if (MediaQuery.textScalerOf(context).scale(1) <= 1)
-        Row(children: [
-          const Expanded(child: AbyssTabTitle('Seções da ficha')),
-          Chip(
-            visualDensity: VisualDensity.compact,
-            avatar: const Icon(Icons.tune, size: 15),
-            label: Text(system.name),
-          ),
-        ])
-      else
-        Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 6, children: [
+      // 2.5.0: no lugar do chip com o nome do sistema, o botão Codex. Texto
+      // maior: o botão desce de linha em vez de passar da tela.
+      Wrap(
+        key: const ValueKey('sections-header'),
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        runSpacing: 6,
+        children: [
           const AbyssTabTitle('Seções da ficha'),
-          Chip(
-            visualDensity: VisualDensity.compact,
-            avatar: const Icon(Icons.tune, size: 15),
-            label: Text(system.name),
+          OutlinedButton.icon(
+            key: const ValueKey('sections-codex'),
+            onPressed: () => _showSectionsCodex(context),
+            icon: const Icon(Icons.menu_book_outlined, size: 18),
+            label: const Text('Codex'),
           ),
-        ]),
+        ],
+      ),
       const SizedBox(height: 10),
       if (system.sections.isEmpty) const Text('Este sistema não possui seções configuradas.'),
       ...system.sections.map((section) => Card(
@@ -110,7 +156,7 @@ class _SectionsTab extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
-          trailing: const Icon(Icons.edit),
+          trailing: const EditIcon(),
           onTap: () => onEdit(character, section),
         ),
       )),

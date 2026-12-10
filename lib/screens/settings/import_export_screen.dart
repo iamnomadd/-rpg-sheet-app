@@ -10,6 +10,7 @@ import '../../services/app_state.dart';
 import '../../services/rpg_file_service.dart';
 import '../../app/wide_layout.dart';
 import '../../widgets/grimorio_notice.dart';
+import '../../widgets/danger_button.dart';
 
 class ImportExportScreen extends StatefulWidget {
   const ImportExportScreen({super.key});
@@ -116,11 +117,11 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
                 onPressed: () => Navigator.pop(dialogContext, false),
                 child: const Text('Cancelar'),
               ),
-              FilledButton(
+              DangerButton(
                 onPressed: restoreGameData || restorePreferences
                     ? () => Navigator.pop(dialogContext, true)
                     : null,
-                child: const Text('Restaurar selecionados'),
+                label: 'Restaurar selecionados',
               ),
             ],
           ),

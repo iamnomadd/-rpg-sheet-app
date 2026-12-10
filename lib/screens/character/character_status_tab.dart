@@ -69,7 +69,7 @@ class _AttributesResourcesTab extends StatelessWidget {
               key: const ValueKey('attribute-codex'),
               onPressed: () => showAttributeCodex(context, system),
               icon: const Icon(Icons.menu_book_outlined, size: 18),
-              label: const Text('Códice'),
+              label: const Text('Codex'),
             ),
           ]),
         if (system.attributeDiceMode && system.attributePointsTotal > 0) ...[

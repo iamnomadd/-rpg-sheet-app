@@ -11,6 +11,7 @@ import 'package:rpg_sheet_app/screens/character/custom_sprite.dart';
 import 'package:rpg_sheet_app/screens/character/custom_sprite_sheet.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:rpg_sheet_app/widgets/danger_button.dart';
 
 Future<Uint8List> _png(int width, int height, Color color) async {
   final recorder = ui.PictureRecorder();
@@ -135,7 +136,7 @@ void main() {
       expect(character.customSpriteImages.length, 4);
       await tester.tap(find.text('Remover imagens próprias'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Remover'));
+      await tester.tap(find.widgetWithText(DangerButton, 'Remover'));
       await tester.pumpAndSettle();
       expect(character.customSpriteImages, isEmpty);
       expect(character.customSpriteEnabled, isFalse);

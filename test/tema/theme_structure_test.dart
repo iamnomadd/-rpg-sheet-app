@@ -91,6 +91,9 @@ void main() {
     expect(appThemes.map((t) => t.seed).toSet(), hasLength(ids.length));
     expect(ids.map((id) => buildTheme(id).colorScheme.primary).toSet(), hasLength(ids.length));
     expect(ids.map((id) => themedIcon(id, 'general')).toSet(), hasLength(ids.length));
-    expect(ids.map((id) => themedMainIcon(id, 'characters')).toSet(), hasLength(ids.length));
+    // 2.5.0: o Lobo Prata ('ocean') usa Icons.groups_2_outlined (pedido), o
+    // mesmo do Pirata; os demais continuam diferentes entre si.
+    expect(themedMainIcon('ocean', 'characters'), Icons.groups_2_outlined);
+    expect(ids.where((id) => id != 'ocean').map((id) => themedMainIcon(id, 'characters')).toSet(), hasLength(ids.length - 1));
   });
 }

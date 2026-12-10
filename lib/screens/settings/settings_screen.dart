@@ -14,6 +14,7 @@ import '../../services/cloud_service.dart';
 import '../../core/app_version.dart';
 import '../../app/wide_layout.dart';
 import '../../widgets/grimorio_notice.dart';
+import '../../widgets/danger_button.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -130,10 +131,10 @@ class SettingsScreen extends StatelessWidget {
             const SizedBox(height: 20),
             const Center(child: Text(appVersionDisplay)),
             const SizedBox(height: 12),
-            OutlinedButton.icon(
+            DangerButton(
+              key: const ValueKey('settings-clear-data'),
               onPressed: () => _clear(context),
-              icon: AbyssArtIcon(abyssSettingsArt('cfg_delete_data'), size: 24),
-              label: const Text('Apagar todos os dados locais'),
+              label: 'Apagar todos os dados locais',
             ),
             const SizedBox(height: 20),
           ],
@@ -193,7 +194,7 @@ class _ClearAllDialogState extends State<_ClearAllDialog> {
         ),
         actions: [
           OutlinedButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: _ok ? () => Navigator.pop(context, true) : null, child: const Text('Apagar')),
+          DangerButton(onPressed: _ok ? () => Navigator.pop(context, true) : null, label: 'Apagar'),
         ],
       );
 }

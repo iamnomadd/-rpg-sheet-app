@@ -29,7 +29,7 @@ class _SkillTreeBranchesScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
         children: [
           Text(
-            'Cada ramo junta habilidades com um nome, uma cor e um resumo (opcional, aparece no Códice). As sem ramo ficam em "Geral".',
+            'Cada ramo junta habilidades com um nome, uma cor e um resumo (opcional, aparece no Codex). As sem ramo ficam em "Geral".',
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 12),
@@ -41,17 +41,17 @@ class _SkillTreeBranchesScreen extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(8, 4, 4, 4),
                 child: Row(children: [
-                  PopupMenuButton<int>(
+                  // 2.5.0: grade 4×4 com as 16 cores + "Cor personalizada".
+                  IconButton(
+                    key: ValueKey('branch-color-button-${branch['id']}'),
                     tooltip: 'Cor do ramo',
                     icon: Icon(Icons.circle, color: branchColor(branch)),
-                    onSelected: (color) {
+                    onPressed: () async {
+                      final color = await showSkillTreeBranchColorPicker(context, branchColor(branch));
+                      if (color == null) return;
                       branch['color'] = color;
                       save();
                     },
-                    itemBuilder: (_) => [
-                      for (final color in skillTreeBranchColors)
-                        PopupMenuItem(value: color.toARGB32(), child: Icon(Icons.circle, color: color)),
-                    ],
                   ),
                   Expanded(
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -72,8 +72,8 @@ class _SkillTreeBranchesScreen extends StatelessWidget {
                         key: ValueKey('branch-description-${branch['id']}'),
                         initialValue: branch['description']?.toString() ?? '',
                         textCapitalization: TextCapitalization.sentences,
-                        minLines: 1,
-                        maxLines: 3,
+                        minLines: 3,
+                        maxLines: 5,
                         decoration: const InputDecoration(labelText: 'Resumo', hintText: 'Opcional'),
                         onChanged: (value) {
                           if (value.trim().isEmpty) {
@@ -93,7 +93,7 @@ class _SkillTreeBranchesScreen extends StatelessWidget {
                       save();
                       showGrimorioNotice(context, 'Ramo apagado. As habilidades dele foram para "Geral".', kind: GrimorioNoticeKind.success);
                     },
-                    icon: const Icon(Icons.delete_outline),
+                    icon: const DeleteIcon(),
                   ),
                 ]),
               ),

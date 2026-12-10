@@ -5,6 +5,7 @@ import 'package:rpg_sheet_app/models/rpg_system.dart';
 import 'package:rpg_sheet_app/screens/systems/system_editor_screen.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:rpg_sheet_app/widgets/danger_button.dart';
 
 void main() {
   late AppState state;
@@ -60,7 +61,7 @@ void main() {
     // Excluir o atributo volta para "Sem atributo".
     await tester.tap(find.descendant(of: rowOf('Destreza'), matching: find.byTooltip('Excluir')));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Excluir'));
+    await tester.tap(find.widgetWithText(DangerButton, 'Excluir'));
     await tester.pumpAndSettle();
     expect(find.text('Sem atributo'), findsOneWidget);
   });

@@ -277,34 +277,77 @@ double abyssButtonPaddingV(bool compact) => compact ? 8 : 10;
 /// Altura mínima do botão: a lateral reta da moldura comporta texto e ícone.
 double abyssButtonMinHeight(bool compact) => compact ? 40 : 44;
 
-ButtonStyle _framedButton(AbyssPalette p, {TextStyle? label}) => ButtonStyle(
-      padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: abyssButtonPaddingH(false), vertical: abyssButtonPaddingV(false))),
-      minimumSize: WidgetStatePropertyAll(Size(44, abyssButtonMinHeight(false))),
-      // Sem a densidade compacta do app: ela tiraria até 16 px da altura e
-      // 8 px do padding, jogando texto e ícone nos cantos chanfrados.
-      visualDensity: VisualDensity.standard,
-      alignment: Alignment.center,
-      backgroundColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.disabled) ? p.card : p.raised),
-      foregroundColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.disabled) ? p.creamMuted.withValues(alpha: .55) : p.goldLight),
-      overlayColor: WidgetStatePropertyAll(p.gold.withValues(alpha: .12)),
-      side: WidgetStatePropertyAll(BorderSide(color: p.outline, width: 2)),
-      shape: WidgetStatePropertyAll(AbyssFrameBorder(chamfer: abyssButtonChamfer, ornaments: false, shadowOffset: 2, side: BorderSide(color: p.outline, width: 2), innerColor: p.goldLine)),
-      elevation: const WidgetStatePropertyAll(0),
-      // Parte do labelLarge do tema (tamanho, altura e fonte) e só reforça o peso.
-      // Mesmo tamanho e altura do labelLarge do Material 3 (14 / 1,43), só com
-      // peso maior; a fonte e a cor vêm do textTheme do tema.
-      textStyle: WidgetStatePropertyAll((label ?? const TextStyle()).copyWith(fontSize: 14, height: 1.43, fontWeight: FontWeight.w700, letterSpacing: .3)),
-    );
+/// 2.5.0 — cor de alerta das ações perigosas (excluir, remover, apagar):
+/// botões e ícones de lixeira, em todos os temas.
+const kDangerColor = Color(0xFFE24B4A);
 
-/// 1.3.96 — botão secundário (OutlinedButton) no estilo leve dos chips: fundo
-/// [AbyssPalette.raised], contorno fino na cor do chip e o mesmo chanfro do
-/// chip, sem sombra deslocada, sem linha interna e sem ornamentos. Altura,
-/// padding, texto e cores do conteúdo são os do [_framedButton].
-ButtonStyle _lightButton(AbyssPalette p, {TextStyle? label}) => _framedButton(p, label: label).copyWith(
-      backgroundColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.disabled) ? p.card : p.raised),
-      side: WidgetStateProperty.resolveWith((states) => abyssLightButtonSide(p, disabled: states.contains(WidgetState.disabled))),
-      shape: WidgetStatePropertyAll(abyssLightButtonShape(p)),
-    );
+/// 2.5.0 — botões com texto (Filled, Elevated e Outlined, principais e
+/// secundários) no mesmo esquema: fundo com 10% de [accent], borda cheia de
+/// 1,5 px em [accent], texto e ícone em [content], chanfro mantido, sem o
+/// contorno preto e sem a sombra deslocada. Desativado: sem fundo, borda e
+/// texto apagados (creamMuted com baixa opacidade).
+ButtonStyle abyssButtonStyle(AbyssPalette p, {Color? accent, Color? content, TextStyle? label}) {
+  final color = accent ?? p.gold;
+  final text = content ?? p.goldLight;
+  final disabled = p.creamMuted.withValues(alpha: .35);
+  BorderSide side(Set<WidgetState> states) => BorderSide(color: states.contains(WidgetState.disabled) ? p.creamMuted.withValues(alpha: .25) : color, width: 1.5);
+  return ButtonStyle(
+    padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: abyssButtonPaddingH(false), vertical: abyssButtonPaddingV(false))),
+    minimumSize: WidgetStatePropertyAll(Size(44, abyssButtonMinHeight(false))),
+    // Sem a densidade compacta do app: ela tiraria até 16 px da altura e
+    // 8 px do padding, jogando texto e ícone nos cantos chanfrados.
+    visualDensity: VisualDensity.standard,
+    alignment: Alignment.center,
+    backgroundColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.disabled) ? Colors.transparent : color.withValues(alpha: .10)),
+    foregroundColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.disabled) ? disabled : text),
+    iconColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.disabled) ? disabled : text),
+    overlayColor: WidgetStatePropertyAll(color.withValues(alpha: .12)),
+    side: WidgetStateProperty.resolveWith(side),
+    shape: WidgetStateProperty.resolveWith((states) => AbyssFrameBorder(chamfer: abyssButtonChamfer, ornaments: false, side: side(states), innerWidth: 0, innerColor: Colors.transparent)),
+    elevation: const WidgetStatePropertyAll(0),
+    // Parte do labelLarge do tema (tamanho, altura e fonte) e só reforça o peso.
+    // Mesmo tamanho e altura do labelLarge do Material 3 (14 / 1,43), só com
+    // peso maior; a fonte e a cor vêm do textTheme do tema.
+    textStyle: WidgetStatePropertyAll((label ?? const TextStyle()).copyWith(fontSize: 14, height: 1.43, fontWeight: FontWeight.w700, letterSpacing: .3)),
+  );
+}
+
+/// 2.5.0 — altura mínima dos campos de uma linha (inclusive listas suspensas).
+const double abyssFieldMinHeight = 52;
+
+/// 2.5.0 — texto do valor escolhido nas listas suspensas: a mesma cor e
+/// peso do texto dos outros campos (cream, peso normal). O padrão do Flutter
+/// é o titleMedium, que no tema fica em goldLight e negrito.
+TextStyle? abyssFieldValueStyle(BuildContext context) =>
+    Theme.of(context).textTheme.bodyLarge?.copyWith(color: AbyssPalette.of(context).cream, fontWeight: FontWeight.w400);
+
+/// 2.5.0 — formato dos selos/chips: chanfro pequeno, borda fina cheia no
+/// destaque, sem contorno preto, filete ou ornamentos.
+AbyssFrameBorder abyssBadgeShape(AbyssPalette p, {Color? color}) =>
+    AbyssFrameBorder(chamfer: 6, side: BorderSide(color: color ?? p.gold, width: 1), innerWidth: 0, innerColor: Colors.transparent, ornaments: false);
+
+ButtonStyle _framedButton(AbyssPalette p, {TextStyle? label}) => abyssButtonStyle(p, label: label);
+
+/// Botão secundário (OutlinedButton): 2.5.0, o mesmo esquema do principal.
+ButtonStyle _lightButton(AbyssPalette p, {TextStyle? label}) => abyssButtonStyle(p, label: label);
+
+/// 2.5.0 — estilo da ação perigosa: o do botão do tema ([context]) com a cor
+/// de alerta [kDangerColor] no fundo (10%), na borda e no texto.
+ButtonStyle abyssDangerButtonStyle(BuildContext context) {
+  final p = AbyssPalette.of(context);
+  final base = Theme.of(context).outlinedButtonTheme.style;
+  final danger = abyssButtonStyle(p, accent: kDangerColor, content: kDangerColor);
+  return base == null
+      ? danger
+      : base.copyWith(
+          backgroundColor: danger.backgroundColor,
+          foregroundColor: danger.foregroundColor,
+          iconColor: danger.iconColor,
+          overlayColor: danger.overlayColor,
+          side: danger.side,
+          shape: danger.shape,
+        );
+}
 
 /// Contorno do botão leve (1.3.97): o destaque do tema a 45% (desabilitado,
 /// 20%). O [AbyssPalette.outline] é a sombra preta das molduras e sumia no
@@ -338,7 +381,6 @@ ThemeData buildAbyssTheme([AbyssPalette p = AbyssPalette.abyss]) {
     outlineVariant: p.goldDim,
   );
   final cardFrame = AbyssFrameBorder(side: BorderSide(color: p.outline, width: 2), innerColor: p.goldLine);
-  final smallFrame = AbyssFrameBorder(chamfer: 6, side: BorderSide(color: p.outline, width: 1.5), innerColor: p.goldLine, ornaments: false);
   final inputBorder = AbyssInputBorder(borderSide: BorderSide(color: p.goldLine));
 
   final base = ThemeData(
@@ -401,8 +443,13 @@ ThemeData buildAbyssTheme([AbyssPalette p = AbyssPalette.abyss]) {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: p.track,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-      labelStyle: TextStyle(color: p.creamMuted, fontSize: 13),
+      // 2.5.0: 14 px em cima e 12 embaixo (o texto não encosta no rótulo
+      // flutuante); rótulo 13,5 dentro do campo e 12,5 na borda; campos de uma
+      // linha (e listas suspensas) com 52 px de altura mínima.
+      contentPadding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+      labelStyle: TextStyle(color: p.creamMuted, fontSize: 13.5),
+      floatingLabelStyle: TextStyle(color: p.creamMuted, fontSize: 12.5),
+      constraints: const BoxConstraints(minHeight: abyssFieldMinHeight),
       border: inputBorder,
       enabledBorder: inputBorder,
       focusedBorder: AbyssInputBorder(borderSide: BorderSide(color: p.gold)),
@@ -437,12 +484,16 @@ ThemeData buildAbyssTheme([AbyssPalette p = AbyssPalette.abyss]) {
       surfaceTintColor: Colors.transparent,
       shape: AbyssFrameBorder(chamfer: 8, side: BorderSide(color: p.outline, width: 2), innerColor: p.goldLine, ornaments: false),
     ),
+    // 2.5.0: selos e chips com fundo de 10% do destaque, borda fina cheia e
+    // texto em goldLight (selecionado: 26%).
     chipTheme: ChipThemeData(
-      backgroundColor: p.raised,
-      selectedColor: p.gold.withValues(alpha: .18),
-      side: BorderSide(color: p.outline, width: 1.5),
-      shape: smallFrame,
-      labelStyle: TextStyle(color: p.cream, fontWeight: FontWeight.w600),
+      backgroundColor: p.gold.withValues(alpha: .10),
+      selectedColor: p.gold.withValues(alpha: .26),
+      side: BorderSide(color: p.gold, width: 1),
+      shape: abyssBadgeShape(p),
+      labelStyle: TextStyle(color: p.goldLight, fontWeight: FontWeight.w600),
+      checkmarkColor: p.goldLight,
+      iconTheme: IconThemeData(color: p.goldLight, size: 18),
       // Respiro interno (>= 12 nas laterais e >= 8 em cima e embaixo do texto).
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 11),
       labelPadding: const EdgeInsets.symmetric(horizontal: 6),
@@ -489,11 +540,13 @@ ThemeData buildAbyssAppTheme(ThemeData base, bool compact) {
     visualDensity: compact ? const VisualDensity(horizontal: -4, vertical: -4) : const VisualDensity(horizontal: -3, vertical: -3),
     cardTheme: base.cardTheme.copyWith(margin: EdgeInsets.zero),
     inputDecorationTheme: base.inputDecorationTheme.copyWith(
-      contentPadding: EdgeInsets.symmetric(horizontal: compact ? 12 : 14, vertical: compact ? 8 : 10),
+      // 2.5.0: 14 px em cima e 12 embaixo nos dois modos (horizontal como
+      // antes); rótulo 13,5 / 12,5; 52 px de altura mínima.
+      contentPadding: EdgeInsets.fromLTRB(compact ? 12 : 14, 14, compact ? 12 : 14, 12),
       isDense: true,
-      constraints: BoxConstraints(minHeight: compact ? 42 : 48),
-      labelStyle: base.inputDecorationTheme.labelStyle?.copyWith(fontSize: compact ? 11 : 11.5),
-      floatingLabelStyle: base.inputDecorationTheme.labelStyle?.copyWith(fontSize: compact ? 11 : 11.5),
+      constraints: const BoxConstraints(minHeight: abyssFieldMinHeight),
+      labelStyle: base.inputDecorationTheme.labelStyle?.copyWith(fontSize: 13.5),
+      floatingLabelStyle: base.inputDecorationTheme.floatingLabelStyle?.copyWith(fontSize: 12.5),
     ),
     listTileTheme: ListTileThemeData(
       dense: true,

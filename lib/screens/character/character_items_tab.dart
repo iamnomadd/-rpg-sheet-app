@@ -151,7 +151,7 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
                   ]),
                 
                   const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
+                  DropdownButtonFormField<String>(style: abyssFieldValueStyle(context), 
                     value: widget.character.inventory.contains(ammoItem) ? ammoItem : '',
                     decoration: const InputDecoration(labelText: 'Estoque de munição vinculado'),
                     items: [
@@ -168,7 +168,7 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
                 if (isConsumable) ...[
                   const SizedBox(height: 12),
                   Row(children: [
-                    Expanded(child: DropdownButtonFormField<String>(
+                    Expanded(child: DropdownButtonFormField<String>(style: abyssFieldValueStyle(context), 
                       value: widget.character.resourceValues.containsKey(effectResource) ? effectResource : (widget.character.resourceValues.keys.isNotEmpty ? widget.character.resourceValues.keys.first : null),
                       decoration: const InputDecoration(labelText: 'Efeito opcional'),
                       items: widget.character.resourceValues.keys.map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(),
@@ -183,12 +183,12 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
                   Row(children: [
                     Expanded(child: TextField(controller: cost, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Custo'))),
                     const SizedBox(width: 8),
-                    Expanded(child: DropdownButtonFormField<String>(value: widget.character.resourceValues.containsKey(resource) ? resource : (widget.character.resourceValues.keys.isNotEmpty ? widget.character.resourceValues.keys.first : 'Energia'), decoration: const InputDecoration(labelText: 'Recurso'), items: widget.character.resourceValues.keys.map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(), onChanged: (v) => setDialogState(() => resource = v ?? resource))),
+                    Expanded(child: DropdownButtonFormField<String>(style: abyssFieldValueStyle(context), value: widget.character.resourceValues.containsKey(resource) ? resource : (widget.character.resourceValues.keys.isNotEmpty ? widget.character.resourceValues.keys.first : 'Energia'), decoration: const InputDecoration(labelText: 'Recurso'), items: widget.character.resourceValues.keys.map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(), onChanged: (v) => setDialogState(() => resource = v ?? resource))),
                   ]),
                 ],
                 if (isActiveAbility) ...[
                   const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
+                  DropdownButtonFormField<String>(style: abyssFieldValueStyle(context), 
                     value: durationType,
                     decoration: const InputDecoration(labelText: 'Duração'),
                     items: const [
@@ -536,7 +536,7 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
                       visualDensity: VisualDensity.compact,
                       tooltip: 'Excluir',
                       onPressed: () => _delete(entry.key),
-                      icon: const Icon(Icons.delete_outline, size: 20),
+                      icon: const DeleteIcon(size: 20),
                     ),
                   ]),
                 ),

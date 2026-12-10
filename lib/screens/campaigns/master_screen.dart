@@ -81,7 +81,8 @@ class _MasterScreenState extends State<MasterScreen>
                 const SizedBox(height: 10),
                 TextField(
                     controller: description,
-                    maxLines: 3,
+                    minLines: 3,
+                    maxLines: 5,
                     decoration: const InputDecoration(labelText: 'Descrição')),
               ]),
               actions: [

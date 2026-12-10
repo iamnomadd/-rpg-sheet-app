@@ -60,8 +60,9 @@ void main() {
         expect(style.visualDensity, VisualDensity.standard);
         expect(style.shape!.resolve({}), isA<AbyssFrameBorder>());
         // 1.3.96: o OutlinedButton (secundário) ficou no estilo leve dos chips,
-        // sem sombra; os principais continuam com a moldura de destaque.
-        expect((style.shape!.resolve({})! as AbyssFrameBorder).shadowOffset, identical(style, theme.outlinedButtonTheme.style) ? 0 : 2);
+        // sem sombra. 2.5.0: todos os botões com texto no mesmo visual, sem
+        // sombra deslocada.
+        expect((style.shape!.resolve({})! as AbyssFrameBorder).shadowOffset, 0);
       }
     }
   });

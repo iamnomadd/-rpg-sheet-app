@@ -36,7 +36,8 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
             textCapitalization: TextCapitalization.sentences,
             controller: description,
             decoration: const InputDecoration(labelText: 'Descrição'),
-            maxLines: 3,
+            minLines: 3,
+            maxLines: 5,
           ),
         ]),
         actions: [
@@ -331,9 +332,7 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
           OutlinedButton(
               onPressed: () => Navigator.pop(context, false),
               child: const Text('Cancelar')),
-          FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Excluir')),
+          DangerButton(onPressed: () => Navigator.pop(context, true), label: 'Excluir'),
         ],
       ),
     );

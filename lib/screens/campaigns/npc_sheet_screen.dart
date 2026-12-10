@@ -19,6 +19,7 @@ import '../../widgets/card_spacing.dart';
 import '../../widgets/dispose_on_removed.dart';
 import '../../app/wide_layout.dart';
 import '../../widgets/grimorio_notice.dart';
+import '../../widgets/danger_button.dart';
 
 part 'npc_sheet_summary.dart';
 part 'npc_sheet_tabs.dart';
@@ -196,7 +197,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
                                   labelText: 'Dano (ex.: 1d8+3)')),
                           TextField(
                               controller: desc,
-                              minLines: 2,
+                              minLines: 3,
                               maxLines: 4,
                               decoration:
                                   const InputDecoration(labelText: 'Descrição'))
@@ -286,7 +287,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
                               }),
                           TextField(
                               controller: desc,
-                              minLines: 2,
+                              minLines: 3,
                               maxLines: 4,
                               decoration:
                                   const InputDecoration(labelText: 'Descrição'))

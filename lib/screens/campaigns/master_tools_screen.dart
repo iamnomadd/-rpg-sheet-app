@@ -25,7 +25,7 @@ class MasterToolsScreen extends StatelessWidget {
               subtitle: Text(c.masterScene.isEmpty
                   ? 'Nenhuma cena definida.'
                   : c.masterScene),
-              trailing: const Icon(Icons.edit_outlined),
+              trailing: const EditIcon(),
               onTap: () => _editScene(context, c),
             )),
             Card(
@@ -121,7 +121,7 @@ class MasterToolsScreen extends StatelessWidget {
                       : c.masterNotes,
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis),
-              trailing: const Icon(Icons.edit_outlined),
+              trailing: const EditIcon(),
               onTap: () => _editPrivateNotes(context, c),
             )),
             Card(
@@ -173,6 +173,7 @@ class MasterToolsScreen extends StatelessWidget {
                     textCapitalization: TextCapitalization.sentences,
                     controller: controller,
                     autofocus: true,
+                    minLines: 3,
                     maxLines: 3,
                     decoration: const InputDecoration(
                         hintText: 'Ex.: Salão do castelo durante o banquete')),
@@ -269,6 +270,7 @@ class MasterToolsScreen extends StatelessWidget {
                     textCapitalization: TextCapitalization.sentences,
                     controller: controller,
                     autofocus: true,
+                    minLines: 3,
                     maxLines: 3,
                     decoration: const InputDecoration(
                         hintText: 'O que aconteceu na sessão?')),
@@ -299,9 +301,9 @@ class MasterToolsScreen extends StatelessWidget {
                   OutlinedButton(
                       onPressed: () => Navigator.pop(context, false),
                       child: const Text('Cancelar')),
-                  FilledButton(
+                  DangerButton(
                       onPressed: () => Navigator.pop(context, true),
-                      child: const Text('Limpar'))
+                      label: 'Limpar')
                 ]));
     if (ok == true && context.mounted) {
       c.sessionLog.clear();

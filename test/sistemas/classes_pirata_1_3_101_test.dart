@@ -13,6 +13,7 @@ import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:rpg_sheet_app/services/skill_tree_rules.dart';
 import 'package:rpg_sheet_app/services/skill_tree_templates.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:rpg_sheet_app/widgets/danger_button.dart';
 
 const _pirateResources = ['Vida', 'Êxtase', 'Pacto'];
 
@@ -354,7 +355,7 @@ void main() {
     expect([d['category'], d['damage'], d['cost'], d['resource'], d['fromTree']], ['Habilidade', '1d6', 1, 'Energia', 'template_paladino_7']);
     await _primary(tester, 'Golpe Radiante');
     expect(find.text('Remover a habilidade?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'Remover'));
+    await tester.tap(find.widgetWithText(DangerButton, 'Remover'));
     await _settle(tester);
     expect(c.abilities.contains('Golpe Radiante'), isFalse);
     await _finish(tester);

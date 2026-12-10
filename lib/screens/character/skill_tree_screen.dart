@@ -18,12 +18,16 @@ import '../../widgets/detail_panel.dart';
 import '../../widgets/dispose_on_removed.dart';
 import '../../widgets/text_growth.dart';
 import '../../widgets/grimorio_notice.dart';
+import '../../widgets/danger_button.dart';
+import '../../widgets/codex.dart';
 
 part 'skill_tree_layout.dart';
 part 'skill_tree_node_card.dart';
 part 'skill_tree_editor.dart';
 part 'skill_tree_dialogs.dart';
 part 'skill_tree_branches.dart';
+part 'skill_tree_branch_color.dart';
+part 'skill_tree_codex.dart';
 
 class SkillTreeScreen extends StatefulWidget {
   final String characterId;
@@ -411,7 +415,7 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
                     key: const ValueKey('skill-tree-codex-button'),
                     onPressed: () => _showCodex(character, usesTiers, features),
                     icon: const Icon(Icons.menu_book_outlined, size: 18),
-                    label: const Text('Códice'),
+                    label: const Text('Codex'),
                   ),
                 ],
               ),

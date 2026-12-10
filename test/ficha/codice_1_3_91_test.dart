@@ -59,13 +59,13 @@ Future<void> _openSheetCodex(WidgetTester tester, RpgSystem system, {double widt
   await _settle(tester);
   final button = find.byKey(const ValueKey('attribute-codex'));
   expect(button, findsOneWidget);
-  expect(find.descendant(of: button, matching: find.text('Códice')), findsOneWidget);
+  expect(find.descendant(of: button, matching: find.text('Codex')), findsOneWidget);
   expect(find.descendant(of: button, matching: find.byIcon(Icons.menu_book_outlined)), findsOneWidget);
   await tester.ensureVisible(button);
   await tester.pump();
   await tester.tap(button);
   await _settle(tester);
-  expect(find.descendant(of: find.byType(AlertDialog), matching: find.text('Códice')), findsOneWidget);
+  expect(find.descendant(of: find.byType(AlertDialog), matching: find.text('Codex')), findsOneWidget);
 }
 
 void main() {
@@ -188,13 +188,13 @@ void main() {
     ));
     await _settle(tester);
     final button = find.byKey(const ValueKey('npc-attribute-codex'));
-    expect(find.descendant(of: button, matching: find.text('Códice')), findsOneWidget);
+    expect(find.descendant(of: button, matching: find.text('Codex')), findsOneWidget);
     expect(find.descendant(of: button, matching: find.byIcon(Icons.menu_book_outlined)), findsOneWidget);
     await tester.ensureVisible(button);
     await tester.pump();
     await tester.tap(button);
     await _settle(tester);
-    expect(find.descendant(of: find.byType(AlertDialog), matching: find.text('Códice')), findsOneWidget);
+    expect(find.descendant(of: find.byType(AlertDialog), matching: find.text('Codex')), findsOneWidget);
     expect(find.text(attributeDescription('Malícia')!), findsOneWidget);
     expect(find.byKey(const ValueKey('codex-dice')), findsNothing);
     await _finish(tester);

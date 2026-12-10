@@ -66,10 +66,11 @@ void main() {
     testWidgets('tocar no bloco do nome abre "Dados do personagem" (Editar dados); lápis pequeno ao lado do nome', (tester) async {
       await _pump(tester, _character());
       final icon = tester.widget<Icon>(find.byKey(const ValueKey('sheet-header-edit-icon')));
-      expect(icon.icon, Icons.edit);
+      // 2.5.0: Icons.edit_outlined na cor do tema (gold), como todos os lápis.
+      expect(icon.icon, Icons.edit_outlined);
       expect(icon.size, inInclusiveRange(14, 16));
       final context = tester.element(find.byKey(const ValueKey('sheet-header-edit-icon')));
-      expect(icon.color, AbyssPalette.of(context).creamMuted);
+      expect(icon.color, AbyssPalette.of(context).gold);
       // O lápis fica dentro da mesma área de toque.
       expect(find.descendant(of: find.byKey(const ValueKey('sheet-header-edit')), matching: find.byKey(const ValueKey('sheet-header-edit-icon'))), findsOneWidget);
       expect(find.byTooltip('Editar dados'), findsOneWidget);
@@ -92,7 +93,7 @@ void main() {
     testWidgets('sem barra do topo com o cabeçalho visível; lápis, compartilhar e solicitações só no cabeçalho; seta de voltar nele', (tester) async {
       await _pump(tester, _character());
       expect(find.byType(AppBar), findsNothing);
-      expect(_inAppBar(find.byIcon(Icons.edit)), findsNothing);
+      expect(_inAppBar(find.byIcon(Icons.edit_outlined)), findsNothing);
       expect(_inAppBar(find.byIcon(Icons.ios_share)), findsNothing);
       expect(_inAppBar(find.byIcon(Icons.how_to_reg_outlined)), findsNothing);
       expect(_inHeader(find.byKey(const ValueKey('sheet-header-share'))), findsOneWidget);

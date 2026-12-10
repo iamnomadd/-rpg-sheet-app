@@ -20,6 +20,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/source_reader.dart';
 import 'package:rpg_sheet_app/widgets/grimorio_notice.dart';
+import 'package:rpg_sheet_app/widgets/danger_button.dart';
 
 /// Backup da nuvem simulado (tabela rpg_cloud_backups de um usuário).
 class _FakeCloud {
@@ -215,7 +216,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Apagar todos os dados deste aparelho?'), findsOneWidget);
         expect(find.text('Fichas, sistemas personalizados e campanhas serão apagados SÓ deste aparelho. A sincronização automática será desligada para não apagar o seu backup na nuvem. Para trazer os dados de volta, use Restaurar da nuvem em Dados e sincronização.'), findsOneWidget);
-        FilledButton apagar() => tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Apagar'));
+        DangerButton apagar() => tester.widget<DangerButton>(find.widgetWithText(DangerButton, 'Apagar'));
         expect(apagar().onPressed, isNull);
         final field = find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField));
         expect(find.text('Digite APAGAR para confirmar'), findsOneWidget);
@@ -226,7 +227,7 @@ void main() {
         await tester.pump();
         expect(apagar().onPressed, isNotNull);
         cloud.uploads = 0;
-        await tester.tap(find.widgetWithText(FilledButton, 'Apagar'));
+        await tester.tap(find.widgetWithText(DangerButton, 'Apagar'));
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
         await tester.pumpAndSettle();
         expect(find.text('Dados apagados deste aparelho. Sincronização automática desligada.'), findsOneWidget);

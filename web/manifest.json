@@ -11,7 +11,7 @@
   ],
   "background_color": "#070C14",
   "theme_color": "#070C14",
-  "description": "Grimório — fichas de RPG simples, com sistemas próprios, árvore de habilidades, campanhas e Modo Mestre.",
+  "description": "Fichas de RPG com árvore de habilidades, inventário e Modo Mestre.",
   "orientation": "any",
   "icons": [
     {

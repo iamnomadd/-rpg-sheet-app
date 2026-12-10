@@ -127,7 +127,7 @@ mixin _SystemEditorLists on _SystemEditorStateBase {
         content: Text('"$item" será removido da estrutura do sistema. Dados já preenchidos em fichas antigas serão preservados internamente.'),
         actions: [
           OutlinedButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Excluir')),
+          DangerButton(onPressed: () => Navigator.pop(context, true), label: 'Excluir'),
         ],
       ),
     );

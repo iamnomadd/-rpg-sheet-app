@@ -12,6 +12,7 @@ import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:rpg_sheet_app/services/skill_tree_rules.dart';
 import 'package:rpg_sheet_app/services/skill_tree_templates.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:rpg_sheet_app/widgets/danger_button.dart';
 
 Future<AppState> _state() async {
   SharedPreferences.setMockInitialValues({'auto_sync': false, 'reduce_animations': true});
@@ -285,7 +286,7 @@ void main() {
       await openNode(tester, 'PV');
       await tester.tap(find.byTooltip('Excluir'));
       await settle(tester);
-      await tester.tap(find.widgetWithText(FilledButton, 'Excluir'));
+      await tester.tap(find.widgetWithText(DangerButton, 'Excluir'));
       await settle(tester);
       expect(c.skillTree.any((n) => n['name'] == 'PV'), isFalse);
       expect([c.resourceMaxValues['PV'], c.resourceValues['PV']], [20, 20]);

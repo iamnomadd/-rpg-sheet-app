@@ -95,7 +95,8 @@ void main() {
     expect(find.byIcon(Icons.lock_outline), findsWidgets);
     expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
     expect(find.byIcon(Icons.chevron_right), findsWidgets);
-    expect(find.byIcon(Icons.edit), findsOneWidget);
+    // 2.5.0: lápis = Icons.edit_outlined.
+    expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
     await tester.tap(find.byTooltip('Compartilhar campanha'));
     await _settle(tester);
     _expectArtIn(tester, 'Pacote para jogadores', _players);

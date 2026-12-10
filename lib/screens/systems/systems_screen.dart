@@ -10,6 +10,7 @@ import 'system_editor_screen.dart';
 import '../../widgets/card_spacing.dart';
 import '../../app/wide_layout.dart';
 import '../../widgets/grimorio_notice.dart';
+import '../../widgets/danger_button.dart';
 
 class SystemsScreen extends StatefulWidget {
   const SystemsScreen({super.key});
@@ -300,7 +301,7 @@ class _SystemsScreenState extends State<SystemsScreen> {
                         value: 'edit',
                         child: ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading: Icon(Icons.edit_outlined),
+                          leading: EditIcon(),
                           title: Text('Editar'),
                         ),
                       ),
@@ -325,7 +326,7 @@ class _SystemsScreenState extends State<SystemsScreen> {
                           value: 'delete',
                           child: ListTile(
                             contentPadding: EdgeInsets.zero,
-                            leading: Icon(Icons.delete_outline),
+                            leading: DeleteIcon(),
                             title: Text('Excluir'),
                           ),
                         ),
@@ -354,10 +355,7 @@ class _SystemsScreenState extends State<SystemsScreen> {
             onPressed: () => Navigator.pop(context, false),
             child: const Text('Cancelar'),
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Excluir'),
-          ),
+          DangerButton(onPressed: () => Navigator.pop(context, true), label: 'Excluir'),
         ],
       ),
     );

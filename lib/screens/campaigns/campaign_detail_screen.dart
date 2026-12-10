@@ -62,7 +62,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
           ),
           IconButton(
               tooltip: 'Editar campanha',
-              icon: const Icon(Icons.edit),
+              icon: const EditIcon(),
               onPressed: () => _editInfo(context, c)),
         ],
       ),
@@ -251,6 +251,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
                   TextField(
                       controller: description,
                       decoration: const InputDecoration(labelText: 'Descrição'),
+                      minLines: 3,
                       maxLines: 4)
                 ]),
                 actions: [
