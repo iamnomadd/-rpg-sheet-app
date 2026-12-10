@@ -25,6 +25,7 @@ import 'package:rpg_sheet_app/widgets/attribute_dice.dart';
 import 'package:rpg_sheet_app/widgets/codex.dart';
 import 'package:rpg_sheet_app/widgets/count_badge.dart';
 import 'package:rpg_sheet_app/widgets/danger_button.dart';
+import 'package:rpg_sheet_app/widgets/tarot_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 late AppState _state;
@@ -432,9 +433,10 @@ void main() {
         await _settle(tester);
         final icon = tester.widget<Icon>(find.byKey(const ValueKey('node-state-icon')));
         expect(icon.color, color, reason: '$name: estado');
-        final chipBox = tester.widget<Container>(find.descendant(of: find.byKey(const ValueKey('node-level-chip')), matching: find.byType(Container)).first);
-        final chipBorder = (chipBox.decoration as BoxDecoration).border as Border;
-        expect(chipBorder.top.color, color, reason: '$name: chip Nível');
+        // 2.6.0: o "Nível" virou o selo de categoria da carta de tarô.
+        final chipBox = tester.widget<Container>(find.byKey(const ValueKey('node-level-chip')));
+        final chipBorder = ((chipBox.decoration as ShapeDecoration).shape as AbyssFrameBorder).side;
+        expect(chipBorder.color, color, reason: '$name: chip Nível');
         final stripe = find.descendant(of: find.byKey(const ValueKey('node-description')), matching: find.byWidgetPredicate((w) => w is Container && w.decoration is BoxDecoration && (w.decoration as BoxDecoration).border is Border && ((w.decoration as BoxDecoration).border as Border).left.color == stripeColor));
         expect(stripe, findsWidgets, reason: '$name: faixa da descrição');
         // Lixeira na cor de alerta.
@@ -475,13 +477,15 @@ void main() {
         expect(find.text(text), findsOneWidget, reason: text);
       }
       expect(find.byKey(const ValueKey('codex-branch-r1')), findsOneWidget);
-      final dialog = tester.widget<AlertDialog>(find.byType(AlertDialog));
-      expect(dialog.insetPadding, kCodexInsetPadding);
+      // 2.6.0: o Codex é a carta de tarô (16 px de margem lateral).
+      final dialog = tester.widget<Dialog>(find.descendant(of: find.byType(TarotDialog), matching: find.byType(Dialog)));
+      expect(dialog.insetPadding, kTarotInsetPadding);
+      expect(kTarotInsetPadding.left, 16);
       expect(kCodexInsetPadding.left, 16);
       expect(kCodexInsetPadding.right, 16);
       await tester.tap(find.widgetWithText(FilledButton, 'Fechar'));
       await _settle(tester);
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(TarotDialog), findsNothing);
       await _finish(tester);
     });
 
@@ -507,7 +511,7 @@ void main() {
       expect(find.textContaining('Códice'), findsNothing);
       await tester.tap(button);
       await _settle(tester);
-      expect(find.descendant(of: find.byType(AlertDialog), matching: find.text('Codex')), findsOneWidget);
+      expect(find.descendant(of: find.byType(TarotDialog), matching: find.text('Codex')), findsOneWidget);
       await _finish(tester);
     });
 
@@ -521,9 +525,9 @@ void main() {
       );
       await tester.tap(find.text('abrir'));
       await _settle(tester);
-      final dialog = find.byType(AlertDialog);
+      final dialog = find.byType(TarotDialog);
       expect(find.descendant(of: dialog, matching: find.text('Codex')), findsOneWidget);
-      expect(tester.widget<AlertDialog>(dialog).insetPadding, kCodexInsetPadding);
+      expect(tester.widget<Dialog>(find.descendant(of: dialog, matching: find.byType(Dialog))).insetPadding, kTarotInsetPadding);
       final rect = tester.getRect(find.descendant(of: dialog, matching: find.byType(Material)).first);
       expect(rect.left, closeTo(16, .5));
       expect(rect.right, closeTo(390 - 16, .5));
@@ -552,11 +556,11 @@ void main() {
       ]) {
         expect(find.text(text), findsOneWidget, reason: text);
       }
-      expect(tester.widget<AlertDialog>(find.byType(AlertDialog)).insetPadding, kCodexInsetPadding);
+      expect(tester.widget<Dialog>(find.descendant(of: find.byType(TarotDialog), matching: find.byType(Dialog))).insetPadding, kTarotInsetPadding);
       expect(find.text('Fechar'), findsOneWidget);
       await tester.tap(find.text('Fechar'));
       await _settle(tester);
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(TarotDialog), findsNothing);
       await _finish(tester);
     });
 

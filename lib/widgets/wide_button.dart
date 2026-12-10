@@ -46,8 +46,10 @@ class WideButton extends StatelessWidget {
       const SizedBox(width: iconColumnWidth),
     ]);
     final button = kind == WideButtonKind.primary
-        ? FilledButton(style: style, onPressed: onPressed, child: child)
-        : OutlinedButton(style: style, onPressed: onPressed, child: child);
+        // A chave pelo tipo evita reaproveitar o botão de outro tipo (o estilo
+        // de texto não interpola entre temas/estilos diferentes).
+        ? FilledButton(key: ValueKey(kind), style: style, onPressed: onPressed, child: child)
+        : OutlinedButton(key: ValueKey(kind), style: style, onPressed: onPressed, child: child);
     return expand ? SizedBox(width: double.infinity, child: button) : button;
   }
 }

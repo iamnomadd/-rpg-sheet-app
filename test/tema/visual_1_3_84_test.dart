@@ -24,6 +24,7 @@ import 'package:rpg_sheet_app/screens/systems/systems_screen.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:rpg_sheet_app/widgets/danger_button.dart';
+import 'package:rpg_sheet_app/widgets/wide_button.dart';
 
 const _cfgFiles = [
   'cfg_system', 'cfg_theme', 'cfg_text', 'cfg_density', 'cfg_motion', 'cfg_account',
@@ -410,9 +411,11 @@ void main() {
         expect(find.byIcon(old), findsNothing, reason: '$old');
       }
       // Ações continuam Material.
-      for (final action in [Icons.edit_outlined, Icons.delete_outline, Icons.drag_indicator, Icons.add]) {
+      for (final action in [Icons.edit_outlined, Icons.drag_indicator, Icons.add]) {
         expect(find.byIcon(action), findsWidgets, reason: '$action');
       }
+      // 2.6.0: a lixeira é a TrashIcon desenhada no app.
+      expect(find.byType(TrashIcon), findsWidgets);
       await _finish(tester);
     });
 
@@ -501,9 +504,10 @@ void main() {
         final tile = find.ancestor(of: find.text(entry.key).last, matching: find.byWidgetPredicate((w) => w is ListTile || w is SwitchListTile)).first;
         _expectArt(tester, find.descendant(of: tile, matching: _art(entry.value)), entry.value, size: 32);
       }
-      // 2.5.0: ação perigosa = botão de perigo com a lixeira (Icons.delete_outline).
-      final delete = find.widgetWithText(DangerButton, 'Apagar todos os dados locais');
-      expect(find.descendant(of: delete, matching: find.byIcon(Icons.delete_outline)), findsOneWidget);
+      // 2.6.0: ação perigosa = botão largo de alerta com a arte de apagar dados.
+      final delete = find.byKey(const ValueKey('settings-clear-data'));
+      expect(tester.widget<WideButton>(delete).kind, WideButtonKind.danger);
+      expect(find.descendant(of: delete, matching: _art(abyssSettingsArt('cfg_delete_data'))), findsOneWidget);
       // 1.3.90: o grupo do compartilhar (sem admin) passou a se chamar "Compartilhar".
       for (final group in ['Conta', 'Aparência', 'Mestre', 'Manutenção', 'Compartilhar']) {
         final title = find.widgetWithText(AbyssTabTitle, group);

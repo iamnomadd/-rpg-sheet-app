@@ -96,7 +96,11 @@ void main() {
     final create = tester.getRect(find.widgetWithText(FilledButton, 'Criar uma nova ficha'));
     final example = tester.getRect(find.widgetWithText(OutlinedButton, 'Criar uma nova ficha de exemplo'));
     expect(create.width, closeTo(example.width, .5));
-    expect(create.height, closeTo(example.height, .5));
+    // 2.6.0: botões largos (coluna fixa do ícone + folga igual do outro
+    // lado): altura mínima 52; com a fonte quadrada dos testes o texto mais
+    // longo pode quebrar em 2 linhas, então a altura não precisa ser igual.
+    expect(create.height, greaterThanOrEqualTo(52));
+    expect(example.height, greaterThanOrEqualTo(52));
     expect(create.center.dx, closeTo(example.center.dx, .5));
     expect(create.center.dx, closeTo(300, 1), reason: 'centralizados');
     final exampleText = tester.getSize(find.text('Criar uma nova ficha de exemplo'));

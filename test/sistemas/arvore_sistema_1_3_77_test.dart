@@ -14,6 +14,7 @@ import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:rpg_sheet_app/services/skill_tree_rules.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:rpg_sheet_app/widgets/danger_button.dart';
+import 'package:rpg_sheet_app/widgets/tarot_card.dart';
 
 const _flags = ['treeBranches', 'treeTiers', 'treeRanks', 'treeExclusive', 'treeAbilityLink'];
 
@@ -66,7 +67,7 @@ Future<bool> _tierLegendShown(WidgetTester tester) async {
     await tester.pump(const Duration(milliseconds: 100));
   }
   // 2.5.0: a legenda virou a caixa "Aprimoramento" do Codex.
-  final shown = find.descendant(of: find.byType(AlertDialog), matching: find.byKey(const ValueKey('codex-ranks'))).evaluate().isNotEmpty;
+  final shown = find.descendant(of: find.byType(TarotDialog), matching: find.byKey(const ValueKey('codex-ranks'))).evaluate().isNotEmpty;
   await tester.tap(find.widgetWithText(FilledButton, 'Fechar'));
   for (var i = 0; i < 4; i++) {
     await tester.pump(const Duration(milliseconds: 100));

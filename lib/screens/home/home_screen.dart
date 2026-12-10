@@ -124,7 +124,14 @@ class HomeScreen extends StatelessWidget {
           Expanded(child: !state.loaded
             ? const Center(child: CircularProgressIndicator())
             : state.characters.isEmpty
-                ? _EmptyState(onCreate: () => _newCharacter(context), onCreateExample: () => _newExampleCharacter(context), onImport: () => _importCharacter(context))
+                // 2.6.0: os botões largos têm 52 px; em tela baixa o bloco rola
+                // (centralizado quando cabe).
+                ? LayoutBuilder(builder: (context, constraints) => SingleChildScrollView(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                      child: Center(child: _EmptyState(onCreate: () => _newCharacter(context), onCreateExample: () => _newExampleCharacter(context), onImport: () => _importCharacter(context))),
+                    ),
+                  ))
                 : ListView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
                     // Contador + fichas + bloco de criação no fim da lista.
