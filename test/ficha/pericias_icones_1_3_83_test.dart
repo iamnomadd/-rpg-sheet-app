@@ -12,6 +12,10 @@ import 'package:rpg_sheet_app/screens/character/character_screen.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+// 2.9.0: os ícones são decodificados no tamanho exibido (ResizeImage sobre o
+// AssetImage).
+AssetImage _assetImage(ImageProvider p) => (p is ResizeImage ? p.imageProvider : p) as AssetImage;
+
 Future<AppState> _state() async {
   SharedPreferences.setMockInitialValues({'auto_sync': false});
   final state = AppState();
@@ -126,7 +130,7 @@ void main() {
       await tester.ensureVisible(art);
       expect(art, findsOneWidget, reason: skill);
       final image = tester.widget<Image>(art);
-      expect((image.image as AssetImage).assetName, abyssSkillArt(skill));
+      expect(_assetImage(image.image).assetName, abyssSkillArt(skill));
       expect(image.color, isNull);
       expect(image.fit, BoxFit.contain);
       expect(image.filterQuality, FilterQuality.medium);

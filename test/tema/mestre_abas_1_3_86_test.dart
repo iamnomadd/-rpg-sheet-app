@@ -14,6 +14,10 @@ import 'package:rpg_sheet_app/screens/campaigns/npc_sheet_screen.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+// 2.9.0: os ícones são decodificados no tamanho exibido (ResizeImage sobre o
+// AssetImage).
+AssetImage _assetImage(ImageProvider p) => (p is ResizeImage ? p.imageProvider : p) as AssetImage;
+
 /// Abas do Mestre: rótulo → (id da chave, arquivo).
 final _masterTabs = <String, (String, String)>{
   'Resumo': ('master_campaigns', abyssMasterArt('master_campaigns')),
@@ -87,7 +91,7 @@ void _expectTabs(WidgetTester tester, Map<String, (String, String)> tabs, {doubl
     expect(art, findsOneWidget, reason: label);
     // 2.7.0: a chave fica na própria imagem (opacidade sem camada).
     final image = tester.widget<Image>(art);
-    expect((image.image as AssetImage).assetName, path, reason: label);
+    expect(_assetImage(image.image).assetName, path, reason: label);
     expect(image.color, isNull, reason: label);
     expect(image.fit, BoxFit.contain, reason: label);
     final expectedSize = textScale <= abyssTabArtMaxTextScale ? 24 * abyssTabArtScale : 24.0;

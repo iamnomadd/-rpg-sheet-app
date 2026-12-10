@@ -1,5 +1,6 @@
 // 1.3.84 — ícone ilustrado genérico (Mestre, Sistemas e Configurações).
 import 'package:flutter/material.dart';
+import 'abyss_icon_cache.dart';
 
 /// Pasta das 12 ilustrações das Configurações (cfg_*).
 const abyssSettingsArtFolder = 'assets/icons/settings/';
@@ -37,6 +38,8 @@ class AbyssArtIcon extends StatelessWidget {
         opacity: opacity >= 1 ? null : AlwaysStoppedAnimation(opacity),
         width: size,
         height: size,
+        // 2.9.0: decodificado no tamanho exibido.
+        cacheWidth: abyssIconCacheSizeOf(context, size),
         fit: BoxFit.contain,
         filterQuality: FilterQuality.medium,
         gaplessPlayback: true,

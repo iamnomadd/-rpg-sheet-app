@@ -12,6 +12,10 @@ import 'package:rpg_sheet_app/screens/character/character_screen.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+// 2.9.0: os ícones são decodificados no tamanho exibido (ResizeImage sobre o
+// AssetImage).
+AssetImage _assetImage(ImageProvider p) => (p is ResizeImage ? p.imageProvider : p) as AssetImage;
+
 RpgSystem _system({bool dice = false}) => RpgSystem(
       id: 'sys',
       name: 'Sistema',
@@ -72,7 +76,7 @@ void main() {
       final art = find.descendant(of: medallion, matching: find.byKey(const ValueKey('attribute-art-Força')));
       expect(art, findsOneWidget);
       final image = tester.widget<Image>(art);
-      expect((image.image as AssetImage).assetName, abyssAttributeArt('Força'));
+      expect(_assetImage(image.image).assetName, abyssAttributeArt('Força'));
       expect(image.color, isNull);
       // 1.3.92: a arte ocupa 85% do diâmetro.
       expect(tester.getSize(art).width, closeTo(tester.getSize(medallion).width * .85, .01));

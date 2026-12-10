@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/app_state.dart';
+import '../../services/app_state_select.dart';
 import '../../app/wide_layout.dart';
 import '../../widgets/grimorio_notice.dart';
 import '../../widgets/wide_button.dart';
@@ -28,7 +29,8 @@ class _BetaCheckScreenState extends State<BetaCheckScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<AppState>();
+    // 2.9.0: observa só os dados do app (ver app_state_select.dart).
+    final state = context.watchAppData();
     final issues = state.dataIntegrityIssues;
 
     return Scaffold(

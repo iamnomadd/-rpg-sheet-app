@@ -70,7 +70,10 @@ Future<void> _finish(WidgetTester tester) async {
 /// partir de ~396 px (antes, 360 px); em 360 px eles empilham.
 /// [rowWidth]: largura em que as duas ações cabem na mesma linha (os rótulos
 /// longos "Manter a atual" / "Trocar árvore" só cabem a partir de ~412 px; 2.8.0: ~440 px).
-Future<void> _expectOrder(WidgetTester tester, String primary, String cancel, {double rowWidth = 400}) async {
+/// 2.9.0: mínima de 112 px e margem de 24 px no celular: os botões curtos
+/// ficam lado a lado a partir de ~330 px (o padrão passa a ser 360 px); os
+/// rótulos longos continuam empilhando em 360 px.
+Future<void> _expectOrder(WidgetTester tester, String primary, String cancel, {double rowWidth = 360}) async {
   Finder button(String label) => find.descendant(of: find.byType(AlertDialog), matching: find.ancestor(of: find.text(label), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton))).first;
 
   tester.view.physicalSize = Size(rowWidth, 800);
@@ -81,7 +84,7 @@ Future<void> _expectOrder(WidgetTester tester, String primary, String cancel, {d
   expect(p.center.dy, closeTo(c.center.dy, 1), reason: '$primary: mesma linha em $rowWidth px');
   expect(p.left, greaterThan(c.right), reason: '$primary à direita');
   if (rowWidth > 360) {
-    // Em 360 px e texto 1.0 já empilha: principal em cima.
+    // Rótulos longos em 360 px e texto 1.0 empilham: principal em cima.
     tester.view.physicalSize = const Size(360, 800);
     await _settle(tester);
     expect(tester.getRect(button(primary)).bottom, lessThanOrEqualTo(tester.getRect(button(cancel)).top), reason: '$primary em cima em 360 px');

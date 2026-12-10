@@ -10,6 +10,7 @@ import '../../app/condition_presets.dart';
 import '../../models/campaign.dart';
 import '../../models/character.dart';
 import '../../services/app_state.dart';
+import '../../services/app_state_select.dart';
 import '../../utils/resource_math.dart';
 import '../../utils/action_art.dart';
 import '../character/resource_quick_adjust.dart';
@@ -22,6 +23,7 @@ import '../../widgets/grimorio_notice.dart';
 import '../../widgets/danger_button.dart';
 import '../../widgets/short_buttons.dart';
 import '../../widgets/keyboard_form.dart';
+import '../../widgets/lazy_list.dart';
 
 part 'npc_sheet_summary.dart';
 part 'npc_sheet_tabs.dart';
@@ -79,7 +81,8 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<AppState>();
+    // 2.9.0: observa só os dados do app (ver app_state_select.dart).
+    final state = context.watchAppData();
     final campaign = _campaign(state);
     if (campaign == null) {
       return const Scaffold(

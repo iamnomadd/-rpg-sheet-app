@@ -26,6 +26,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:rpg_sheet_app/widgets/danger_button.dart';
 import 'package:rpg_sheet_app/widgets/wide_button.dart';
 
+// 2.9.0: os ícones são decodificados no tamanho exibido (ResizeImage sobre o
+// AssetImage).
+AssetImage _assetImage(ImageProvider p) => (p is ResizeImage ? p.imageProvider : p) as AssetImage;
+
 const _cfgFiles = [
   'cfg_system', 'cfg_theme', 'cfg_text', 'cfg_density', 'cfg_motion', 'cfg_account',
   'cfg_sync', 'cfg_storage', 'cfg_import_export', 'cfg_share_friend', 'cfg_install', 'cfg_delete_data',
@@ -37,7 +41,7 @@ Finder _art(String path) => find.byKey(ValueKey('abyss-art-$path'));
 void _expectArt(WidgetTester tester, Finder finder, String path, {double? size}) {
   expect(finder, findsOneWidget, reason: path);
   final image = tester.widget<Image>(finder);
-  expect((image.image as AssetImage).assetName, path);
+  expect(_assetImage(image.image).assetName, path);
   expect(image.color, isNull);
   expect(image.fit, BoxFit.contain);
   expect(image.filterQuality, FilterQuality.medium);
@@ -222,7 +226,7 @@ void main() {
       final vida = find.byKey(const ValueKey('npc-resource-art-Vida'));
       expect(vida, findsOneWidget);
       final vidaArt = find.descendant(of: vida, matching: find.byType(Image));
-      expect((tester.widget<Image>(vidaArt).image as AssetImage).assetName, 'assets/icons/resources/res_life.webp');
+      expect(_assetImage(tester.widget<Image>(vidaArt).image).assetName, 'assets/icons/resources/res_life.webp');
       expect(tester.widget<Image>(vidaArt).color, isNull);
       // Condição com arte.
       expect(conditionArtFor('Envenenado'), isNotNull);

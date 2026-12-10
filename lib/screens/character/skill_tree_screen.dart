@@ -12,6 +12,7 @@ import '../../app/theme.dart';
 import '../../models/character.dart';
 import '../../models/rpg_system.dart';
 import '../../services/app_state.dart';
+import '../../services/app_state_select.dart';
 import '../../services/skill_tree_rules.dart';
 import '../../services/skill_tree_templates.dart';
 import '../../widgets/detail_panel.dart';
@@ -513,7 +514,8 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final character = _character(context.watch<AppState>());
+    // 2.9.0: observa só os dados do app (ver app_state_select.dart).
+    final character = _character(context.watchAppData());
     if (character == null) return const Center(child: Text('Ficha não encontrada.'));
     if (widget.embedded) return _body(character);
     return Scaffold(

@@ -144,7 +144,8 @@ void _expectClose(WidgetTester tester) {
   final card = tester.getRect(find.byKey(const ValueKey('tarot-card')));
   final rect = tester.getRect(close);
   expect(rect.center.dx, closeTo(card.center.dx, .5));
-  expect(rect.width, kTarotCloseWidth);
+  // 2.9.0: mínima de 112 px (kTarotCloseWidth); o rótulo pode alargar.
+  expect(rect.width, greaterThanOrEqualTo(kTarotCloseWidth));
   expect(rect.top, greaterThan(card.bottom));
   expect(find.byIcon(Icons.close), findsNothing);
   expect(find.byIcon(Icons.close_rounded), findsNothing);

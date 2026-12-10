@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../widgets/tap_page_target.dart';
 import '../widgets/save_failed_banner.dart';
 import 'abyss_theme.dart';
+import 'app_precache.dart';
 import 'wide_layout.dart';
 import '../services/app_state.dart';
 import '../services/cloud_service.dart';
@@ -115,14 +116,19 @@ class _RpgSheetAppState extends State<RpgSheetApp> {
     final compact = context.select<AppState, bool>((s) => s.compactMode);
     final largeText = context.select<AppState, bool>((s) => s.largeText);
     final oled = context.select<AppState, bool>((s) => s.oledBackground);
+    // 2.9.0: celular (< 600 px) = margem lateral de 24 px nos diálogos. Só o
+    // tamanho da tela (não o teclado) reconstrói aqui.
+    final width = MediaQuery.maybeSizeOf(context)?.width;
+    final narrow = width == null || width < kAbyssDialogNarrowWidth;
     return FlushOnBackground(child: MaterialApp(
       title: 'Grimório',
       debugShowCheckedModeBanner: false,
-      theme: _themeCache.resolve(themeId, compact, oled: oled),
+      theme: _themeCache.resolve(themeId, compact, oled: oled, narrow: narrow),
       builder: (context, child) {
         final media = MediaQuery.of(context);
         final content = child ?? const SizedBox.shrink();
-        final themedContent = AbyssBackground(child: SaveFailedBanner(child: content));
+        // 2.9.0: pré-carrega as imagens mais usadas depois do primeiro frame.
+        final themedContent = AppImagePrecache(themeId: themeId, child: AbyssBackground(child: SaveFailedBanner(child: content)));
         final userScale = largeText ? 1.15 : (compact ? 0.90 : 1.0);
         final systemScale = media.textScaler.scale(1.0);
         final combinedScale = (systemScale * userScale).clamp(0.85, 2.0).toDouble();
@@ -147,19 +153,23 @@ class AppThemeCache {
   String? _themeId;
   bool? _compact;
   bool? _oled;
+  bool? _narrow;
   ThemeData? _theme;
 
-  ThemeData resolve(String themeId, bool compact, {bool oled = false}) {
+  ThemeData resolve(String themeId, bool compact, {bool oled = false, bool narrow = true}) {
     final cached = _theme;
-    if (cached != null && _themeId == themeId && _compact == compact && _oled == oled) return cached;
+    if (cached != null && _themeId == themeId && _compact == compact && _oled == oled && _narrow == narrow) return cached;
     _themeId = themeId;
     _compact = compact;
     _oled = oled;
-    return _theme = buildAppTheme(themeId, compact, oled: oled);
+    _narrow = narrow;
+    return _theme = buildAppTheme(themeId, compact, oled: oled, narrow: narrow);
   }
 }
 
-ThemeData buildAppTheme(String themeId, bool compact, {bool oled = false}) => buildAbyssAppTheme(buildTheme(themeId, oled), compact);
+/// [narrow] (2.9.0): tela de celular, com a margem lateral de 24 px nos
+/// diálogos comuns.
+ThemeData buildAppTheme(String themeId, bool compact, {bool oled = false, bool narrow = true}) => buildAbyssAppTheme(buildTheme(themeId, oled, narrow), compact);
 
 typedef MainTab = ({String role, String label});
 

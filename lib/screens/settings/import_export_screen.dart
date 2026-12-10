@@ -7,12 +7,14 @@ import '../../models/campaign.dart';
 import '../../models/character.dart';
 import '../../models/rpg_system.dart';
 import '../../services/app_state.dart';
+import '../../services/app_state_select.dart';
 import '../../services/rpg_file_service.dart';
 import '../../app/wide_layout.dart';
 import '../../widgets/grimorio_notice.dart';
 import '../../widgets/danger_button.dart';
 import '../../widgets/wide_button.dart';
 import '../../widgets/short_buttons.dart';
+import '../../widgets/lazy_list.dart';
 
 class ImportExportScreen extends StatefulWidget {
   const ImportExportScreen({super.key});
@@ -173,10 +175,11 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<AppState>();
+    // 2.9.0: observa só os dados do app (ver app_state_select.dart).
+    final state = context.watchAppData();
     return Scaffold(
       appBar: AppBar(title: const Text('Importar e exportar')),
-      body: CenteredContent(child: ListView(
+      body: CenteredContent(child: LazyListView(
         padding: const EdgeInsets.all(16),
         children: [
           if (busy) const LinearProgressIndicator(),
@@ -213,8 +216,7 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
           const SizedBox(height: 24),
           const AbyssTabTitle('Exportar sistemas', compact: true),
           const SizedBox(height: 8),
-          ...state.systems.map(
-            (system) => Card(
+          LazyItems(state.systems, (_, system) => Card(
               child: ListTile(
                 leading: AbyssArtIcon(abyssSettingsArt('cfg_system')),
                 title: Text(system.name),
@@ -225,16 +227,14 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
                   icon: const Icon(Icons.ios_share),
                 ),
               ),
-            ),
-          ),
+            )),
           const SizedBox(height: 24),
           const AbyssTabTitle('Exportar fichas', compact: true),
           const SizedBox(height: 8),
           if (state.characters.isEmpty)
             const Text('Nenhuma ficha criada.')
           else
-            ...state.characters.map(
-              (character) => Card(
+            LazyItems(state.characters, (_, character) => Card(
                 child: ListTile(
                   leading: const Icon(Icons.person),
                   title: Text(character.name),
@@ -245,16 +245,14 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
                     icon: const Icon(Icons.ios_share),
                   ),
                 ),
-              ),
-            ),
+              )),
           const SizedBox(height: 24),
           const AbyssTabTitle('Compartilhar campanhas', compact: true),
           const SizedBox(height: 8),
           if (state.campaigns.isEmpty)
             const Text('Nenhuma campanha criada.')
           else
-            ...state.campaigns.map(
-              (campaign) => Card(
+            LazyItems(state.campaigns, (_, campaign) => Card(
                 child: ListTile(
                   leading: const Icon(Icons.groups_outlined),
                   title: Text(campaign.name),
@@ -269,8 +267,7 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
                     ],
                   ),
                 ),
-              ),
-            ),
+              )),
         ],
       )),
     );

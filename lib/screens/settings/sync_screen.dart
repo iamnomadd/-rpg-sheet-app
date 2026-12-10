@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../app/abyss_art_icon.dart';
 import '../../app/abyss_theme.dart';
 import '../../services/app_state.dart';
+import '../../services/app_state_select.dart';
 import '../../services/cloud_service.dart';
 import '../../services/rpg_file_service.dart';
 import '../../utils/error_message.dart';
@@ -295,7 +296,10 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<AppState>();
+    // 2.9.0: observa só o que a tela mostra (dados, uso do armazenamento e
+    // estado da sincronização).
+    context.select<AppState, (AppDataKey, List<String>, int, bool, String, DateTime?)>((s) => (appDataKey(s), s.cloudUnreadableItems, s.storageUsage, s.autoSync, s.syncStatus, s.lastSyncUtc));
+    final state = context.read<AppState>();
     final current = session;
     final anonymous = current?.isAnonymous ?? false;
     final connected = current != null;

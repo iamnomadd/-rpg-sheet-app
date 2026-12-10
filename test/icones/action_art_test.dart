@@ -212,7 +212,8 @@ void main() {
         await pump(tester, 'abyss', const CharacterScreen(characterId: 'p1'), compact: compact);
         expect(tester.takeException(), isNull);
         expect(artShown(tester), containsAll(['spell_fire', 'item_pistol', 'item_potion']));
-        final sizes = tester.widgetList<Image>(find.byType(Image)).where((i) => i.image is ResizeImage).map((i) => i.width).toSet();
+        // 2.9.0: os outros ícones também são ResizeImage; aqui contam só as artes de ação.
+        final sizes = tester.widgetList<Image>(find.byType(Image)).where((i) => i.image is ResizeImage && ((i.image as ResizeImage).imageProvider as AssetImage).assetName.startsWith(ActionArtResolver.folder)).map((i) => i.width).toSet();
         expect(sizes, {actionArtSize(compact)});
         await tester.tap(find.text('Habilidades').first);
         for (var i = 0; i < 6; i++) {

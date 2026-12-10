@@ -317,7 +317,7 @@ AbyssPalette abyssPaletteFor(String themeId) => abyssPalettes[themeId] ?? abyssP
 
 /// ThemeData do design do Abissal com a paleta [p] (a do Abissal por padrão).
 /// Anexa a extensão [AbyssPalette] ao tema.
-ThemeData buildAbyssTheme([AbyssPalette p = AbyssPalette.abyss]) {
+ThemeData buildAbyssTheme([AbyssPalette p = AbyssPalette.abyss, bool narrow = true]) {
   final scheme = ColorScheme.fromSeed(seedColor: p.gold, brightness: Brightness.dark).copyWith(
     primary: p.gold,
     onPrimary: const Color(0xFF0A0F14),
@@ -441,6 +441,9 @@ ThemeData buildAbyssTheme([AbyssPalette p = AbyssPalette.abyss]) {
       // 1.3.103: em tela larga o diálogo não passa de 560 (no celular ele já
       // é mais estreito; nada muda).
       constraints: const BoxConstraints(minWidth: 280, maxWidth: kDialogMaxWidth),
+      // 2.9.0: no celular (largura < 600), 24 px nas laterais (antes 40);
+      // em tela larga, o padrão de antes (ver [abyssDialogInsetPadding]).
+      insetPadding: abyssDialogInsetPadding(narrow),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: p.overlay,

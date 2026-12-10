@@ -49,6 +49,7 @@ import '../systems/system_editor_screen.dart';
 import '../../widgets/tarot_card.dart';
 import '../../widgets/short_buttons.dart';
 import '../../widgets/keyboard_form.dart';
+import '../../app/app_precache.dart';
 
 part 'character_status_tab.dart';
 part 'character_em_cena.dart';
@@ -120,6 +121,8 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
       // 1.3.101: correção dos nós já desbloqueados sem habilidade ligada.
       final c = _findCharacter(state);
       if (c != null && syncUnlockedTreeAbilities(c)) state.updateCharacter(c);
+      // 2.9.0: ícones de recursos e atributos da ficha aberta.
+      if (c != null) precacheSheetIconsAfterFrame(context, c, compact: state.compactMode);
     });
   }
 

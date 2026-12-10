@@ -257,17 +257,15 @@ extension _MasterPlayers on _MasterScreenState {
                         width: double.maxFinite,
                         child: state.characters.isEmpty
                             ? const Text('Nenhuma ficha criada neste aparelho.')
-                            : ListView(
+                            : LazyListView(
                                 shrinkWrap: true,
-                                children: state.characters
-                                    .map((ch) => CheckboxListTile(
+                                children: [LazyItems(state.characters, (_, ch) => CheckboxListTile(
                                         value: selected.contains(ch.id),
                                         title: Text(ch.name),
                                         onChanged: (v) => setLocal(() =>
                                             v == true
                                                 ? selected.add(ch.id)
-                                                : selected.remove(ch.id))))
-                                    .toList())),
+                                                : selected.remove(ch.id))))])),
                     actions: abyssDialogActions([
                       OutlinedButton(
                           onPressed: () => Navigator.pop(context, false),

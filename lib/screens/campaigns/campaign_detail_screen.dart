@@ -12,7 +12,8 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<AppState>();
+    // 2.9.0: observa só os dados do app (ver app_state_select.dart).
+    final state = context.watchAppData();
     final matches = state.campaigns.where((c) => c.id == widget.campaignId);
     if (matches.isEmpty) {
       return const Scaffold(
@@ -283,17 +284,15 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
                         width: double.maxFinite,
                         child: state.characters.isEmpty
                             ? const Text('Crie uma ficha primeiro.')
-                            : ListView(
+                            : LazyListView(
                                 shrinkWrap: true,
-                                children: state.characters
-                                    .map((ch) => CheckboxListTile(
+                                children: [LazyItems(state.characters, (_, ch) => CheckboxListTile(
                                         value: selected.contains(ch.id),
                                         title: Text(ch.name),
                                         onChanged: (v) => setState(() =>
                                             v == true
                                                 ? selected.add(ch.id)
-                                                : selected.remove(ch.id))))
-                                    .toList())),
+                                                : selected.remove(ch.id))))])),
                     actions: abyssDialogActions([
                       OutlinedButton(
                           onPressed: () => Navigator.pop(context, false),
@@ -322,9 +321,9 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
                       width: double.maxFinite,
                       child: c.characterIds.isEmpty
                           ? const Text('Nenhuma ficha na campanha.')
-                          : ListView(
+                          : LazyListView(
                               shrinkWrap: true,
-                              children: c.characterIds.map((id) {
+                              children: [LazyItems(c.characterIds, (_, id) {
                                 final found =
                                     state.characters.where((x) => x.id == id);
                                 final name = found.isEmpty
@@ -340,7 +339,7 @@ class _CampaignDetailScreenState extends State<CampaignDetailScreen> {
                                         visible
                                             ? hidden.remove(id)
                                             : hidden.add(id)));
-                              }).toList())),
+                              })])),
                   actions: abyssDialogActions([
                     OutlinedButton(
                         onPressed: () => Navigator.pop(context, false),

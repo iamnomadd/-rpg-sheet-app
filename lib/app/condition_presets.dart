@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'abyss_icon_cache.dart';
 
 class ConditionPreset {
   final String name;
@@ -112,6 +113,8 @@ class ConditionIcon extends StatelessWidget {
           child: Image.asset(
             art,
             key: ValueKey('condition-art-$name'),
+            // 2.9.0: decodificado no tamanho exibido.
+            cacheWidth: abyssIconCacheSizeOf(context, artSize),
             fit: BoxFit.contain,
             filterQuality: FilterQuality.medium,
             excludeFromSemantics: true,
