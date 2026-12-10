@@ -80,10 +80,10 @@ Widget _npcArt(BuildContext context, String kind) {
 }
 
 /// Arte da sessão: ativa opaca, pausada com opacidade .5 (1.3.88).
-Widget _sessionArt(bool active, {double size = abyssArtListSize}) => Opacity(
+/// 2.7.0: a transparência vai na própria imagem (sem camada de Opacity).
+Widget _sessionArt(bool active, {double size = abyssArtListSize}) => KeyedSubtree(
       key: ValueKey('session-art-${active ? 'ativo' : 'pausado'}'),
-      opacity: active ? 1 : .5,
-      child: AbyssArtIcon(abyssMasterArt('master_session'), size: size),
+      child: AbyssArtIcon(abyssMasterArt('master_session'), size: size, opacity: active ? 1 : .5),
     );
 
 /// Vínculo remoto (com shareCode) do jogador com esse id, se houver.

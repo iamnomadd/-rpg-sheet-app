@@ -83,7 +83,7 @@ class _ActionsTabState extends State<_ActionsTab> with SingleTickerProviderState
     _applyResourceValues(widget.character, name, result);
     await _save(before);
   }
-  Widget _resource(String name){final current=widget.character.resourceValues[name]??0,max=widget.character.resourceMaxValues[name]??0,value=max<=0?0.0:(current/max).clamp(0.0,1.0);final themeId=context.watch<AppState>().themeId,secondary=name.toLowerCase()!='vida';return Card(child:Padding(padding:const EdgeInsets.fromLTRB(14,10,14,12),child:Column(children:[Row(children:[ThemedResourceIcon(themeId,name,fallbackIcon:secondary?Icons.bolt:themedIcon(themeId,'resources'),size:22),const SizedBox(width:8),Expanded(child:Text(name,style:const TextStyle(fontWeight:FontWeight.w700))),IconButton(tooltip:'Diminuir',visualDensity:VisualDensity.compact,onPressed:()=>_changeResource(name,-1),icon:const Icon(Icons.remove)),Text('$current / $max',style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w600)),IconButton(tooltip:'Aumentar',visualDensity:VisualDensity.compact,onPressed:()=>_changeResource(name,1),icon:const Icon(Icons.add))]),const SizedBox(height:7),ResourceBarTapTarget(label:name,onTap:()=>_editResourceValue(name),child:_ThemedResourceBar(value:value,themeId:themeId,secondary:secondary,resourceName:name))])));}
+  Widget _resource(String name){final current=widget.character.resourceValues[name]??0,max=widget.character.resourceMaxValues[name]??0,value=max<=0?0.0:(current/max).clamp(0.0,1.0);final themeId=context.select<AppState, String>((s) => s.themeId),secondary=name.toLowerCase()!='vida';return Card(child:Padding(padding:const EdgeInsets.fromLTRB(14,10,14,12),child:Column(children:[Row(children:[ThemedResourceIcon(themeId,name,fallbackIcon:secondary?Icons.bolt:themedIcon(themeId,'resources'),size:22),const SizedBox(width:8),Expanded(child:Text(name,style:const TextStyle(fontWeight:FontWeight.w700))),IconButton(tooltip:'Diminuir',visualDensity:VisualDensity.compact,onPressed:()=>_changeResource(name,-1),icon:const Icon(Icons.remove)),Text('$current / $max',style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w600)),IconButton(tooltip:'Aumentar',visualDensity:VisualDensity.compact,onPressed:()=>_changeResource(name,1),icon:const Icon(Icons.add))]),const SizedBox(height:7),ResourceBarTapTarget(label:name,onTap:()=>_editResourceValue(name),child:_ThemedResourceBar(value:value,themeId:themeId,secondary:secondary,resourceName:name))])));}
 
   Future<void> _selectConditions() async {
     final initial = widget.character.conditions.toSet();
@@ -114,7 +114,7 @@ class _ActionsTabState extends State<_ActionsTab> with SingleTickerProviderState
                       final active = selected.contains(preset.name);
                       return FilterChip(
                         selected: active,
-                        avatar: ConditionIcon(preset.name),
+                        avatar: ConditionIcon(preset.name, color: abyssChipIconColor(AbyssPalette.of(context), selected: active)),
                         label: Text(preset.name),
                         onSelected: (value) => setSheetState(() => value ? selected.add(preset.name) : selected.remove(preset.name)),
                       );
@@ -206,7 +206,7 @@ class _ActionsTabState extends State<_ActionsTab> with SingleTickerProviderState
     }
     if (names.isEmpty) return const SizedBox.shrink();
     // Lidos uma vez por grupo (não em cada linha).
-    final themeId = context.watch<AppState>().themeId;
+    final themeId = context.select<AppState, String>((s) => s.themeId);
     final artSize = actionArtSize(compact);
 
     final groupIcon = switch (id) {
@@ -366,7 +366,7 @@ class _ActionsTabState extends State<_ActionsTab> with SingleTickerProviderState
   @override
   Widget build(BuildContext context) {
     final c = widget.character;
-    final compact = context.watch<AppState>().compactMode;
+    final compact = context.select<AppState, bool>((s) => s.compactMode);
     final order = [
       ...c.actionOrder.where(_groups.contains),
       ..._groups.where((g) => !c.actionOrder.contains(g)),

@@ -188,9 +188,9 @@ class _CombatCharacter2D extends StatelessWidget {
     final incapacitated = _pose == 'incapacitated';
     final critical = _pose == 'critical';
     final agony = _pose == 'agony';
-    final state = context.watch<AppState>();
-    final themeId = state.themeId;
-    final reduceMotion = state.reduceAnimations || MediaQuery.maybeOf(context)?.disableAnimations == true;
+    // 2.7.0: só o tema e o "reduzir movimento" (select), não o estado todo.
+    final themeId = context.select<AppState, String>((s) => s.themeId);
+    final reduceMotion = context.select<AppState, bool>((s) => s.reduceAnimations) || MediaQuery.maybeOf(context)?.disableAnimations == true;
     // 2.1.0: estilo da arte do tema (pixel ou pintada). O crítico da arte
     // pintada usa a respiração leve ([PaintedCriticalBreath]) no lugar do
     // balanço; os outros estados não mudam.
@@ -220,7 +220,8 @@ class _CombatCharacter2D extends StatelessWidget {
             ),
           ]),
           const SizedBox(height: 4),
-          _customizeTarget(context, child: AnimatedBuilder(
+          // 2.7.0: a animação contínua do personagem numa camada própria.
+          _customizeTarget(context, child: RepaintBoundary(key: const ValueKey('character-2d-boundary'), child: AnimatedBuilder(
             animation: idle,
             builder: (context, _) {
               final phase = idle.value;
@@ -276,6 +277,9 @@ class _CombatCharacter2D extends StatelessWidget {
                                 reduceMotion,
                                 Image.asset(
                                   spritePath,
+                                  // 2.7.0: arte pintada decodificada no tamanho
+                                  // exibido (altura da área × densidade da tela).
+                                  cacheHeight: characterSpriteCacheHeight(artStyle, MediaQuery.devicePixelRatioOf(context)),
                                   height: characterSpriteAreaHeight,
                                   fit: BoxFit.contain,
                                   alignment: Alignment.bottomCenter,
@@ -293,7 +297,7 @@ class _CombatCharacter2D extends StatelessWidget {
                 ]),
               );
             },
-          )),
+          ))),
           if (visibleStatuses.isNotEmpty) ...[
             const SizedBox(height: 2),
             Wrap(

@@ -325,8 +325,8 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
 
   @override
   Widget build(BuildContext context) {
-    final compact = context.watch<AppState>().compactMode;
-    final themeId = context.watch<AppState>().themeId;
+    final compact = context.select<AppState, bool>((s) => s.compactMode);
+    final themeId = context.select<AppState, String>((s) => s.themeId);
     final scheme = Theme.of(context).colorScheme;
 
     final inventoryFilters = const ['Todos', 'Arma', 'Armadura', 'Consumível', 'Munição', 'Acessório', 'Ferramenta', 'Outro'];
@@ -524,7 +524,7 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
                       ),
                       if (description.isNotEmpty) ...[
                         const SizedBox(height: 3),
-                        Text(description, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant.withOpacity(.82))),
+                        Text(description, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
                       ],
                     ])),
                     if (stackable) ...[

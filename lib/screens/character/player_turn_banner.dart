@@ -312,8 +312,9 @@ class _PlayerTurnBannerState extends State<PlayerTurnBanner> with SingleTickerPr
       );
 
   @override Widget build(BuildContext context) {
-    final appState = context.watch<AppState>();
-    final reduceMotion = appState.reduceAnimations || MediaQuery.maybeOf(context)?.disableAnimations == true;
+    // 2.7.0: só o "reduzir movimento" e o tema (select), não o estado todo.
+    final reduceMotion = context.select<AppState, bool>((s) => s.reduceAnimations) || MediaQuery.maybeOf(context)?.disableAnimations == true;
+    final themeId = context.select<AppState, String>((s) => s.themeId);
     // Liga/para o brilho quando o turno ou o "reduzir movimento" mudam.
     if ((turn && !reduceMotion) != _turnPulse.isAnimating) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _syncPulse());
@@ -345,14 +346,15 @@ class _PlayerTurnBannerState extends State<PlayerTurnBanner> with SingleTickerPr
         opacity:animation,
         child:SlideTransition(position:Tween<Offset>(begin:const Offset(0,0.18),end:Offset.zero).animate(animation),child:child),
       ),
-      child:turn ? AnimatedBuilder(
+      // 2.7.0: o brilho contínuo numa camada própria (RepaintBoundary).
+      child:turn ? RepaintBoundary(key:const ValueKey('active-turn-boundary'),child:AnimatedBuilder(
         key:const ValueKey('active-turn'),
         animation:_pulse,
         // O conteúdo não muda com o brilho: só a borda é redesenhada.
         child:ListTile(
           contentPadding:const EdgeInsets.symmetric(horizontal:16,vertical:6),
           // "Seu turno" é a hora de agir: a arte do card Ações.
-          leading:ThemedSectionIcon(appState.themeId,'actions',fallbackIcon:Icons.sports_martial_arts,color:p.gold),
+          leading:ThemedSectionIcon(themeId,'actions',fallbackIcon:Icons.sports_martial_arts,color:p.gold),
           title:Text('SEU TURNO',style:titleStyle),
           subtitle:Row(children:[
             Flexible(child:Text('Rodada $round',style:theme.textTheme.bodyMedium?.copyWith(color:p.cream))),
@@ -374,7 +376,7 @@ class _PlayerTurnBannerState extends State<PlayerTurnBanner> with SingleTickerPr
             child:child,
           );
         },
-      ) : const SizedBox.shrink(key:ValueKey('no-active-turn')),
+      )) : const SizedBox.shrink(key:ValueKey('no-active-turn')),
     ),
   ])) : const SizedBox.shrink();
   }

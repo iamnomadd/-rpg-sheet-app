@@ -111,7 +111,6 @@ Future<void> showAttributeCodex(BuildContext context, RpgSystem system, {bool re
             ),
             ],
           ),
-          actions: [FilledButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Fechar'))],
         );
       },
     );

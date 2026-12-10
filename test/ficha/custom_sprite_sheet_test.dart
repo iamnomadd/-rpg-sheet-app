@@ -212,7 +212,9 @@ void main() {
     testWidgets('desligado: sprite do tema como antes; tocar abre a folha', (tester) async {
       await pumpSheet(tester, withLife(10, enabled: false));
       expect(find.byType(CustomSpriteView), findsNothing);
-      expect(find.byWidgetPredicate((w) => w is Image && w.image is AssetImage && (w.image as AssetImage).assetName.startsWith('assets/character2d/')), findsOneWidget);
+      // 2.7.0: a arte pintada vem num ResizeImage (tamanho exibido).
+      ImageProvider unwrap(ImageProvider image) => image is ResizeImage ? image.imageProvider : image;
+      expect(find.byWidgetPredicate((w) => w is Image && unwrap(w.image) is AssetImage && (unwrap(w.image) as AssetImage).assetName.startsWith('assets/character2d/')), findsOneWidget);
       await tester.tap(find.byTooltip('Personagem 2D'));
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('Usar o personagem do tema'), findsOneWidget);

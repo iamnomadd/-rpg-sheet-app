@@ -20,7 +20,9 @@ import 'character_sprites.dart';
 import 'skill_tree_screen.dart' show skillTreeRoman;
 import 'custom_sprite.dart';
 import '../../widgets/grimorio_notice.dart';
+import '../../widgets/tarot_card.dart';
 import '../../widgets/text_growth.dart';
+import '../../app/abyss_attribute_art.dart';
 
 part 'character_share_pages.dart';
 
@@ -152,6 +154,8 @@ class _ShareSprite extends StatelessWidget {
     return Image.asset(
       characterSpritePath(themeId: themeId, pose: pose),
       key: ValueKey('share-sprite-$pose'),
+      // 2.7.0: arte pintada decodificada no tamanho da imagem exportada.
+      cacheHeight: characterSpriteCacheHeight(characterArtStyleFor(themeId), shareImageWidth / shareCardWidth),
       fit: BoxFit.contain,
       alignment: Alignment.bottomCenter,
       // 2.1.0: pixel = sem suavização; arte pintada = suavizada.

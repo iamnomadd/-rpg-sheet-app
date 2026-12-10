@@ -51,11 +51,12 @@ void main() {
     // 2.0.8: largura 360 e altura pelo conteúdo, de 2:3 a 9:16 (autorizado).
     expect(tester.getSize(card).width, shareCardWidth);
     expect(tester.getSize(card).height, inInclusiveRange(shareCardMinHeight, shareCardMaxHeight));
-    // 2.0.7: abaixo do nome, "Sistema · Classe · Nível N" (sem classe aqui).
-    for (final text in ['Ana', 'Sistema da Mesa · Nível 1', 'Vida', '7 / 10', 'Mana', '3 / 5', 'FOR', '12', 'Envenenado', 'Minha condição', 'Grimório']) {
+    // 2.7.0 (carta de tarô): abaixo do nome, "Sistema · Raça" (sem raça
+    // aqui); "Classe · Nível N" no selo da arte (sem classe aqui); as
+    // condições no rodapé.
+    for (final text in ['Ana', 'Sistema da Mesa', 'Nível 1', 'Vida', '7 / 10', 'Mana', '3 / 5', 'FOR', '12', 'Envenenado · Minha condição', 'Grimório']) {
       expect(find.descendant(of: card, matching: find.text(text)), findsOneWidget, reason: text);
     }
-    expect(find.descendant(of: card, matching: find.byKey(const ValueKey('condition-art-Envenenado'))), findsOneWidget);
     // Personagem 2D na pose atual (7/10 de vida + condição negativa → agony).
     final sprite = tester.widget<Image>(find.byKey(const ValueKey('share-sprite-agony')));
     expect(sprite.fit, BoxFit.contain);
@@ -108,7 +109,8 @@ void main() {
     expect(find.textContaining('recursos'), findsNothing);
     final pages = find.byKey(const ValueKey('share-pages'));
     expect(find.descendant(of: pages, matching: find.text('+10')), findsOneWidget);
-    expect(find.descendant(of: pages, matching: find.text('+5')), findsOneWidget);
+    // 2.7.0: as condições ficam no rodapé ("… · +5").
+    expect(find.descendant(of: pages, matching: find.textContaining('+5')), findsOneWidget);
   });
 
   test('nome do arquivo e limites', () {

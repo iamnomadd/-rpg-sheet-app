@@ -254,7 +254,7 @@ void main() {
       // 2.5.0: a legenda virou a caixa "Aprimoramento" do Codex (3 linhas).
       expect(find.byKey(const ValueKey('codex-ranks')), findsOneWidget);
       expect(find.text('3º ponto: o máximo da habilidade.'), findsOneWidget);
-      await tester.tap(find.widgetWithText(FilledButton, 'Fechar'));
+      await tester.tap(find.byKey(const ValueKey('tarot-close')) /* 2.7.0: Fechar do TarotDialog */);
       for (var i = 0; i < 4; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }

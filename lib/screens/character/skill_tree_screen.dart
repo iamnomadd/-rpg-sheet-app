@@ -388,7 +388,7 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
 
   Widget _body(Character character) {
     final unlocked = character.skillTree.where((node) => node['unlocked'] == true).length;
-    final themeId = context.watch<AppState>().themeId;
+    final themeId = context.select<AppState, String>((s) => s.themeId);
     final templateLabel = SkillTreeTemplates.templateLabelForClass(character.className);
     final features = _features(character);
     // Legenda do Aprimoramento (só com ele ligado no sistema).

@@ -179,7 +179,7 @@ void main() {
     for (final line in ['1º ponto: a habilidade como foi aprendida.', '2º ponto: a versão aprimorada.', '3º ponto: o máximo da habilidade.']) {
       expect(find.descendant(of: dialog, matching: find.text(line)), findsOneWidget, reason: line);
     }
-    await tester.tap(find.widgetWithText(FilledButton, 'Fechar'));
+    await tester.tap(find.byKey(const ValueKey('tarot-close')) /* 2.7.0: Fechar do TarotDialog */);
     await _settle(tester);
     expect(dialog, findsNothing);
     await _finish(tester);

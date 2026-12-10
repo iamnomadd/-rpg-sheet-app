@@ -254,18 +254,16 @@ class _SkillNodeCard extends StatelessWidget {
 
     final cardColor = Theme.of(context).cardTheme.color ?? palette.card;
     final stripeColor = shut ? branchColor.withValues(alpha: .4) : branchColor;
-    final nearAlert = skillTreeBranchNearAlert(branchColor, palette.danger);
     const radius = BorderRadius.horizontal(right: Radius.circular(10));
     final content = Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Filete do ramo: sempre sólido, cantos retos; fechada: apagado.
-        // 2.6.0: cor perto da de alerta → contorno fino em cream a 40%.
+        // 2.7.0: sem o contorno extra perto da cor de alerta.
         Container(
           key: ValueKey('skill-node-stripe-${nodeId(node)}'),
           width: skillTreeStripeWidth,
-          color: nearAlert ? null : stripeColor,
-          decoration: nearAlert ? BoxDecoration(color: stripeColor, border: Border.all(color: skillTreeNearAlertOutline(palette), width: 1)) : null,
+          color: stripeColor,
         ),
         SizedBox(width: pad),
         Center(child: ExcludeSemantics(child: iconWidget)),

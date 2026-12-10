@@ -122,16 +122,14 @@ class _SkillTreeBranchesScreen extends StatelessWidget {
 const skillTreeBranchCardPadding = EdgeInsets.symmetric(horizontal: 12, vertical: 16);
 const skillTreeBranchSideGap = 12.0;
 
-/// Círculo da cor do ramo (20 px); perto da cor de alerta, com o contorno
-/// fino em cream a 40% ([skillTreeBranchNearAlert]).
+/// Círculo da cor do ramo (20 px). 2.7.0: sem contorno extra (a escolha da
+/// cor do ramo é livre).
 class _BranchColorDot extends StatelessWidget {
   final Color color;
   const _BranchColorDot({required this.color});
 
   @override
   Widget build(BuildContext context) {
-    final palette = AbyssPalette.of(context);
-    final near = skillTreeBranchNearAlert(color, palette.danger);
     return Container(
       key: const ValueKey('branch-color-dot'),
       width: 20,
@@ -139,7 +137,6 @@ class _BranchColorDot extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: color,
-        border: near ? Border.all(color: skillTreeNearAlertOutline(palette), width: 1) : null,
       ),
     );
   }

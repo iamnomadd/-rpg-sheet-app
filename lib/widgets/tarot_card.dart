@@ -12,7 +12,13 @@
 // conteúdo e, se passar da tela, o diálogo inteiro (carta + ações) rola, sem
 // rolagem interna na carta. Ao abrir, a carta vira (~250 ms), sem animação com
 // "reduzir movimento".
+// 2.7.0: "Fechar" em todas as cartas, sempre no mesmo lugar (centralizado,
+// embaixo das ações, ~130 px), sem X no topo; tocar fora continua fechando.
+// Atrás da carta, o escurecimento de 70% de todos os diálogos
+// ([kAbyssDialogBarrierColor]) e um desfoque leve ([kTarotBackdropBlur]) só
+// enquanto ela está aberta; com "reduzir movimento", só o escurecimento.
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
@@ -34,6 +40,12 @@ const Duration kTarotFlipDuration = Duration(milliseconds: 250);
 /// Diâmetro do selo do entalhe (no topo da carta).
 const double kTarotSealSize = 40;
 
+/// 2.7.0 — largura do botão "Fechar" (centralizado embaixo das ações).
+const double kTarotCloseWidth = 130;
+
+/// 2.7.0 — desfoque (sigma) do fundo atrás das cartas e dos Codex.
+const double kTarotBackdropBlur = 3;
+
 /// Algarismo romano (1 a 3999) do tier do nó.
 String tarotRoman(int value) {
   if (value <= 0) return '·';
@@ -50,7 +62,7 @@ String tarotRoman(int value) {
 }
 
 /// Tipo do selo do entalhe.
-enum TarotSealKind { tier, star, sword, backpack, codex }
+enum TarotSealKind { tier, star, sword, backpack, codex, pencil }
 
 /// Selo do entalhe: algarismo romano do tier (nó da árvore), estrela
 /// (habilidade fora da árvore), espada (arma), mochila (item comum) ou o
@@ -64,6 +76,9 @@ class TarotSeal {
   static const sword = TarotSeal._(TarotSealKind.sword);
   static const backpack = TarotSeal._(TarotSealKind.backpack);
   static const codex = TarotSeal._(TarotSealKind.codex);
+
+  /// 2.7.0 — lápis (edição dos dados do personagem).
+  static const pencil = TarotSeal._(TarotSealKind.pencil);
 
   /// Ícone do Codex (o do botão "Codex").
   static const codexIcon = Icons.menu_book_outlined;
@@ -82,6 +97,7 @@ class TarotSeal {
       TarotSealKind.sword => IconTheme(data: icon, child: const DetailSwordIcon(key: ValueKey('tarot-seal-sword'))),
       TarotSealKind.backpack => Icon(Icons.backpack_outlined, key: const ValueKey('tarot-seal-backpack'), color: color, size: 20),
       TarotSealKind.codex => Icon(codexIcon, key: const ValueKey('tarot-seal-codex'), color: color, size: 20),
+      TarotSealKind.pencil => Icon(Icons.edit_outlined, key: const ValueKey('tarot-seal-pencil'), color: color, size: 20),
     };
   }
 }
@@ -257,8 +273,9 @@ class TarotFramePainter extends CustomPainter {
       ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
+    // 2.7.0: cor sólida (pré-misturada sobre o fundo da carta).
     final inner = Paint()
-      ..color = color.withValues(alpha: .7)
+      ..color = Color.alphaBlend(color.withValues(alpha: .7), fill)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
     canvas.drawRRect(RRect.fromRectAndRadius(rect.deflate(.75), const Radius.circular(radius)), outer);
@@ -273,9 +290,11 @@ class TarotFramePainter extends CustomPainter {
   bool shouldRepaint(TarotFramePainter oldDelegate) => oldDelegate.color != color || oldDelegate.fill != fill;
 }
 
-/// Diálogo da carta: a carta e, FORA dela, embaixo, as [actions]. Largura
-/// da área do diálogo (até [kTarotMaxWidth]); se não couber na altura, rola
-/// tudo junto ([scrollKey]).
+/// Diálogo da carta: a carta e, FORA dela, embaixo, as [actions] e o
+/// "Fechar" ([closeLabel], centralizado, [kTarotCloseWidth]). Largura da área
+/// do diálogo (até [kTarotMaxWidth]); se não couber na altura, rola tudo junto
+/// ([scrollKey]). 2.7.0: atrás, o desfoque leve do fundo (sem ele com
+/// "reduzir movimento").
 class TarotDialog extends StatelessWidget {
   final Widget card;
   final List<Widget> actions;
@@ -286,10 +305,25 @@ class TarotDialog extends StatelessWidget {
 
   final Key? scrollKey;
 
-  /// Sem a virada ao abrir (além do "reduzir movimento" do sistema).
+  /// Sem a virada ao abrir e sem o desfoque (além do "reduzir movimento" do
+  /// sistema).
   final bool reduceMotion;
 
-  const TarotDialog({super.key, required this.card, this.actions = const [], this.actionsChild, this.scrollKey, this.reduceMotion = false});
+  /// 2.7.0 — o "Fechar" embaixo das ações (falso quando as próprias ações já
+  /// fecham, ex.: "Cancelar" e "Salvar").
+  final bool showClose;
+  final String closeLabel;
+
+  const TarotDialog({
+    super.key,
+    required this.card,
+    this.actions = const [],
+    this.actionsChild,
+    this.scrollKey,
+    this.reduceMotion = false,
+    this.showClose = true,
+    this.closeLabel = 'Fechar',
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -299,13 +333,13 @@ class TarotDialog extends StatelessWidget {
             ? null
             : Wrap(
                 key: const ValueKey('tarot-actions'),
-                alignment: WrapAlignment.end,
+                alignment: WrapAlignment.center,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 spacing: 8,
                 runSpacing: 8,
                 children: actions,
               ));
-    return Dialog(
+    final dialog = Dialog(
       insetPadding: kTarotInsetPadding,
       backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
@@ -323,11 +357,46 @@ class TarotDialog extends StatelessWidget {
               const SizedBox(height: 12),
               KeyedSubtree(key: const ValueKey('tarot-actions-area'), child: bottom),
             ],
+            if (showClose) ...[
+              const SizedBox(height: 12),
+              Center(
+                child: SizedBox(
+                  key: const ValueKey('tarot-close-area'),
+                  width: kTarotCloseWidth,
+                  child: OutlinedButton(
+                    key: const ValueKey('tarot-close'),
+                    onPressed: () => Navigator.maybePop(context),
+                    child: Text(closeLabel),
+                  ),
+                ),
+              ),
+            ],
           ]),
         ),
       ),
     );
+    if (still) return dialog;
+    return Stack(fit: StackFit.expand, children: [
+      const Positioned.fill(child: TarotBackdropBlur()),
+      dialog,
+    ]);
   }
+}
+
+/// 2.7.0 — desfoque leve (sigma [kTarotBackdropBlur]) de tudo o que está atrás
+/// da carta/Codex, só enquanto ela está aberta (faz parte da rota do
+/// diálogo). Não recebe toques: tocar fora continua fechando.
+class TarotBackdropBlur extends StatelessWidget {
+  const TarotBackdropBlur({super.key});
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+        child: BackdropFilter(
+          key: const ValueKey('tarot-backdrop-blur'),
+          filter: ui.ImageFilter.blur(sigmaX: kTarotBackdropBlur, sigmaY: kTarotBackdropBlur),
+          child: const SizedBox.expand(),
+        ),
+      );
 }
 
 /// Virada da carta ao abrir (eixo Y, ~250 ms).

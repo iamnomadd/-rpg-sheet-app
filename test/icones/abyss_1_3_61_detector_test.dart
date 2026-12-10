@@ -53,7 +53,7 @@ void main() {
   group('D: aba selecionada pelo parâmetro', () {
     Future<double> opacityOf(WidgetTester tester, Widget icon) async {
       await tester.pumpWidget(MaterialApp(home: Center(child: icon)));
-      return tester.widget<Opacity>(find.byKey(const ValueKey('abyss-tab-art-general'))).opacity;
+      return (tester.widget<Image>(find.byKey(const ValueKey('abyss-tab-art-general'))).opacity?.value ?? 1.0);
     }
 
     testWidgets('selected decide a opacidade mesmo com outra cor', (tester) async {

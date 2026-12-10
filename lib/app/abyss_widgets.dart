@@ -220,7 +220,8 @@ class AbyssTabCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = AbyssPalette.of(context);
-    final color = selected ? p.goldLight : p.cream.withValues(alpha: .6);
+    // 2.7.0: não selecionada em creamMuted (100%), o nível secundário.
+    final color = selected ? p.goldLight : p.creamMuted;
     return AnimatedContainer(
       duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 180),
       padding: padding,

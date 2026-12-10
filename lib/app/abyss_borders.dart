@@ -23,14 +23,28 @@ const double abyssFrameGap = .4;
 /// Área ocupada pela moldura a partir da borda (contorno + filete + entalhes).
 const double abyssFrameReach = 6;
 
+/// 2.7.0 — cor de traço sólida: [color] pré-misturada sobre [background]
+/// (a cor do card/diálogo). Sem [background], a própria [color].
+Color abyssSolidStroke(Color color, Color? background) =>
+    background == null || color.a >= 1 ? color : Color.alphaBlend(color, background.withValues(alpha: 1));
+
 /// Moldura dupla com cantos chanfrados: contorno externo ([side], preto) +
 /// filete interno dourado e, opcionalmente, pequenos entalhes dourados nos
 /// cantos. Não muda o tamanho nem o padding do conteúdo.
+///
+/// 2.7.0: o filete e os entalhes formam um único caminho (sem traços
+/// sobrepostos, que deixavam "pontinhos" nos cantos com a cor translúcida) e,
+/// com [background], as cores são sólidas, pré-misturadas sobre o fundo
+/// ([abyssSolidStroke]): a mesma cor final, espessura e chanfro.
 class AbyssFrameBorder extends OutlinedBorder {
   final double chamfer;
   final Color innerColor;
   final double innerWidth;
   final bool ornaments;
+
+  /// 2.7.0 — fundo sob a moldura (cor do card/diálogo) para pré-misturar as
+  /// cores translúcidas do contorno e do filete. Nulo: cores como vieram.
+  final Color? background;
 
   /// Sombra chapada (sem blur) desenhada logo abaixo da forma, em px.
   final double shadowOffset;
@@ -42,19 +56,21 @@ class AbyssFrameBorder extends OutlinedBorder {
     this.innerWidth = 1.2,
     this.ornaments = true,
     this.shadowOffset = 0,
+    this.background,
   });
 
   @override
   EdgeInsetsGeometry get dimensions => EdgeInsets.all(side.strokeInset > 0 ? side.strokeInset : 0);
 
   @override
-  AbyssFrameBorder copyWith({BorderSide? side, double? chamfer, Color? innerColor, double? innerWidth, bool? ornaments, double? shadowOffset}) => AbyssFrameBorder(
+  AbyssFrameBorder copyWith({BorderSide? side, double? chamfer, Color? innerColor, double? innerWidth, bool? ornaments, double? shadowOffset, Color? background}) => AbyssFrameBorder(
         side: side ?? this.side,
         chamfer: chamfer ?? this.chamfer,
         innerColor: innerColor ?? this.innerColor,
         innerWidth: innerWidth ?? this.innerWidth,
         ornaments: ornaments ?? this.ornaments,
         shadowOffset: shadowOffset ?? this.shadowOffset,
+        background: background ?? this.background,
       );
 
   @override
@@ -65,6 +81,7 @@ class AbyssFrameBorder extends OutlinedBorder {
         innerWidth: innerWidth * t,
         ornaments: ornaments,
         shadowOffset: shadowOffset * t,
+        background: background,
       );
 
   AbyssFrameBorder _lerp(AbyssFrameBorder a, AbyssFrameBorder b, double t) => AbyssFrameBorder(
@@ -74,6 +91,7 @@ class AbyssFrameBorder extends OutlinedBorder {
         innerWidth: lerpDouble(a.innerWidth, b.innerWidth, t)!,
         ornaments: t < .5 ? a.ornaments : b.ornaments,
         shadowOffset: lerpDouble(a.shadowOffset, b.shadowOffset, t)!,
+        background: Color.lerp(a.background, b.background, t),
       );
 
   @override
@@ -117,7 +135,7 @@ class AbyssFrameBorder extends OutlinedBorder {
       canvas.drawPath(
         _chamferedPath(rect.deflate(math.min(half, rect.shortestSide / 2)), math.max(0.0, chamfer - half * .414)),
         Paint()
-          ..color = side.color
+          ..color = abyssSolidStroke(side.color, background)
           ..style = PaintingStyle.stroke
           ..strokeWidth = side.width,
       );
@@ -128,25 +146,24 @@ class AbyssFrameBorder extends OutlinedBorder {
     if (rect.width <= inset * 2 + 4 || rect.height <= inset * 2 + 4) return;
     final innerRect = rect.deflate(inset);
     final innerChamfer = math.max(2.0, chamfer - inset * .414);
-    final goldLine = Paint()
-      ..color = innerColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = innerWidth;
-    canvas.drawPath(_chamferedPath(innerRect, innerChamfer), goldLine);
-    if (!ornaments || rect.width < 48 || rect.height < 36) return;
-    _paintCornerOrnaments(canvas, innerRect, innerChamfer);
+    // Filete + entalhes num único caminho, desenhado uma vez (sem pontos de
+    // sobreposição), com a cor sólida sobre o fundo quando ele é conhecido.
+    final path = _chamferedPath(innerRect, innerChamfer);
+    if (ornaments && rect.width >= 48 && rect.height >= 36) _addCornerOrnaments(path, innerRect, innerChamfer);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = abyssSolidStroke(innerColor, background)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = innerWidth
+        ..strokeJoin = StrokeJoin.miter,
+    );
   }
 
-  /// Entalhes em L nos quatro cantos: um traço paralelo ao chanfro e dois
-  /// traços curtos ao longo das bordas.
-  void _paintCornerOrnaments(Canvas canvas, Rect r, double c) {
-    final paint = Paint()
-      // 2.6.0: nas molduras decorativas a 50% (cards) os cantos ficam na
-      // mesma cor da linha; nas demais (>= 70%), um pouco mais fortes.
-      ..color = innerColor.a <= .5 ? innerColor : innerColor.withValues(alpha: math.min(1.0, innerColor.a + .2))
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = innerWidth + .4
-      ..strokeCap = StrokeCap.square;
+  /// Entalhes em L nos quatro cantos (um traço paralelo ao chanfro e dois
+  /// traços curtos ao longo das bordas), cada um como uma linha contínua
+  /// (braço → traço → braço) acrescentada a [path].
+  void _addCornerOrnaments(Path path, Rect r, double c) {
     const arm = 3.5;
     const gap = 2.5;
     // (canto, direção x, direção y)
@@ -157,13 +174,15 @@ class AbyssFrameBorder extends OutlinedBorder {
       (r.bottomLeft, 1, -1),
     ];
     for (final (corner, dx, dy) in corners) {
-      // Traço paralelo ao chanfro, um pouco para dentro.
       final a = corner + Offset(dx * (c + gap), dy * gap);
       final b = corner + Offset(dx * gap, dy * (c + gap));
-      canvas.drawLine(a, b, paint);
-      // Braços do L ao longo das bordas.
-      canvas.drawLine(a, a + Offset(dx * arm, 0), paint);
-      canvas.drawLine(b, b + Offset(0, dy * arm), paint);
+      final start = a + Offset(dx * arm, 0);
+      final end = b + Offset(0, dy * arm);
+      path
+        ..moveTo(start.dx, start.dy)
+        ..lineTo(a.dx, a.dy)
+        ..lineTo(b.dx, b.dy)
+        ..lineTo(end.dx, end.dy);
     }
   }
 
@@ -175,10 +194,11 @@ class AbyssFrameBorder extends OutlinedBorder {
       other.innerColor == innerColor &&
       other.innerWidth == innerWidth &&
       other.ornaments == ornaments &&
-      other.shadowOffset == shadowOffset;
+      other.shadowOffset == shadowOffset &&
+      other.background == background;
 
   @override
-  int get hashCode => Object.hash(side, chamfer, innerColor, innerWidth, ornaments, shadowOffset);
+  int get hashCode => Object.hash(side, chamfer, innerColor, innerWidth, ornaments, shadowOffset, background);
 }
 
 /// Folha inferior: só os cantos de CIMA chanfrados; contorno e filete
@@ -249,7 +269,11 @@ class AbyssInputBorder extends InputBorder {
   final double chamfer;
   final double gapPadding;
 
-  const AbyssInputBorder({super.borderSide = const BorderSide(color: AbyssColors.goldLine), this.chamfer = 7, this.gapPadding = 4});
+  /// 2.7.0 — fundo sob o traço (o preenchimento do campo) para a cor sólida
+  /// ([abyssSolidStroke]). Nulo: a cor do [borderSide] como veio.
+  final Color? background;
+
+  const AbyssInputBorder({super.borderSide = const BorderSide(color: AbyssColors.goldLine), this.chamfer = 7, this.gapPadding = 4, this.background});
 
   @override
   bool get isOutline => true;
@@ -259,15 +283,15 @@ class AbyssInputBorder extends InputBorder {
 
   @override
   AbyssInputBorder copyWith({BorderSide? borderSide, double? chamfer}) =>
-      AbyssInputBorder(borderSide: borderSide ?? this.borderSide, chamfer: chamfer ?? this.chamfer, gapPadding: gapPadding);
+      AbyssInputBorder(borderSide: borderSide ?? this.borderSide, chamfer: chamfer ?? this.chamfer, gapPadding: gapPadding, background: background);
 
   @override
-  ShapeBorder scale(double t) => AbyssInputBorder(borderSide: borderSide.scale(t), chamfer: chamfer * t, gapPadding: gapPadding * t);
+  ShapeBorder scale(double t) => AbyssInputBorder(borderSide: borderSide.scale(t), chamfer: chamfer * t, gapPadding: gapPadding * t, background: background);
 
   @override
   ShapeBorder? lerpFrom(ShapeBorder? a, double t) {
     if (a is AbyssInputBorder) {
-      return AbyssInputBorder(borderSide: BorderSide.lerp(a.borderSide, borderSide, t), chamfer: lerpDouble(a.chamfer, chamfer, t)!, gapPadding: gapPadding);
+      return AbyssInputBorder(borderSide: BorderSide.lerp(a.borderSide, borderSide, t), chamfer: lerpDouble(a.chamfer, chamfer, t)!, gapPadding: gapPadding, background: background);
     }
     return super.lerpFrom(a, t);
   }
@@ -275,7 +299,7 @@ class AbyssInputBorder extends InputBorder {
   @override
   ShapeBorder? lerpTo(ShapeBorder? b, double t) {
     if (b is AbyssInputBorder) {
-      return AbyssInputBorder(borderSide: BorderSide.lerp(borderSide, b.borderSide, t), chamfer: lerpDouble(chamfer, b.chamfer, t)!, gapPadding: gapPadding);
+      return AbyssInputBorder(borderSide: BorderSide.lerp(borderSide, b.borderSide, t), chamfer: lerpDouble(chamfer, b.chamfer, t)!, gapPadding: gapPadding, background: background);
     }
     return super.lerpTo(b, t);
   }
@@ -290,7 +314,7 @@ class AbyssInputBorder extends InputBorder {
   @override
   void paint(Canvas canvas, Rect rect, {double? gapStart, double gapExtent = 0.0, double gapPercentage = 0.0, TextDirection? textDirection}) {
     if (rect.isEmpty || borderSide.style == BorderStyle.none) return;
-    final paint = borderSide.toPaint();
+    final paint = borderSide.toPaint()..color = abyssSolidStroke(borderSide.color, background);
     final r = rect.deflate(borderSide.width / 2);
     final c = math.max(0.0, math.min(chamfer, r.shortestSide / 2));
     if (gapStart == null || gapExtent <= 0 || gapPercentage <= 0) {
@@ -317,10 +341,10 @@ class AbyssInputBorder extends InputBorder {
   }
 
   @override
-  bool operator ==(Object other) => other is AbyssInputBorder && other.borderSide == borderSide && other.chamfer == chamfer && other.gapPadding == gapPadding;
+  bool operator ==(Object other) => other is AbyssInputBorder && other.borderSide == borderSide && other.chamfer == chamfer && other.gapPadding == gapPadding && other.background == background;
 
   @override
-  int get hashCode => Object.hash(borderSide, chamfer, gapPadding);
+  int get hashCode => Object.hash(borderSide, chamfer, gapPadding, background);
 }
 
 /// Indicador da aba selecionada: chanfrado, borda dourada.

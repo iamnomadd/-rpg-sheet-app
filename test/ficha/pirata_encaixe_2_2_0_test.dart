@@ -132,7 +132,9 @@ void main() {
         for (final pose in _poses) {
           await _pumpSheet(tester, theme: entry.key, life: _lifeFor[pose]!);
           final image = tester.widget<Image>(_spriteImage);
-          expect((image.image as AssetImage).assetName, contains(entry.value), reason: '${entry.key}/$pose');
+          // 2.7.0: a arte pintada vem num ResizeImage (tamanho exibido).
+          final provider = image.image is ResizeImage ? (image.image as ResizeImage).imageProvider : image.image;
+          expect((provider as AssetImage).assetName, contains(entry.value), reason: '${entry.key}/$pose');
           expect(tester.getSize(_spriteImage).height, 212, reason: '${entry.key}/$pose');
           expect(tester.getSize(_spriteImage).width, lessThanOrEqualTo(260), reason: '${entry.key}/$pose');
           expect(image.fit, BoxFit.contain);

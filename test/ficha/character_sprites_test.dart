@@ -183,9 +183,15 @@ void main() {
       expect(special, {'parchment', 'cyberpunk', 'vampire', 'arcane', 'medieval', 'infernal'});
     });
 
-    test('pubspec.yaml declara assets/character2d/', () {
-      final pubspec = File('pubspec.yaml').readAsLinesSync().map((l) => l.trim());
-      expect(pubspec, contains('- assets/character2d/'));
+    // 2.7.0: o pubspec lista um a um só os sprites em uso (os antigos ficam
+    // fora do pacote do app).
+    test('pubspec.yaml declara os sprites em uso de assets/character2d/', () {
+      final pubspec = File('pubspec.yaml').readAsLinesSync().map((l) => l.trim()).toList();
+      for (final preset in _expected.keys) {
+        for (final pose in _poses) {
+          expect(pubspec, contains('- ${characterSpritePath(themeId: preset, pose: pose)}'), reason: '$preset/$pose');
+        }
+      }
     });
   });
 

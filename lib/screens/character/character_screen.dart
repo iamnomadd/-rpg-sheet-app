@@ -57,6 +57,7 @@ part 'character_item_details.dart';
 part 'character_items_tab.dart';
 part 'character_screen_split.dart';
 part 'character_screen_actions.dart';
+part 'character_basic_dialog.dart';
 part 'character_screen_body.dart';
 part 'character_header.dart';
 part 'character_compact_bar.dart';

@@ -75,7 +75,7 @@ Future<void> _pump(WidgetTester tester, Widget Function() screen, {double width 
 
 Finder _tabArt(String id) => find.byKey(ValueKey('abyss-tab-art-$id'));
 
-double _opacity(WidgetTester tester, String id) => tester.widget<Opacity>(_tabArt(id)).opacity;
+double _opacity(WidgetTester tester, String id) => (tester.widget<Image>(_tabArt(id)).opacity?.value ?? 1.0);
 
 /// Confere cada aba: arte certa (assetName), sem tint, contain, no tamanho
 /// padrão da aba × escala; nenhum Icon Material na barra.
@@ -85,7 +85,8 @@ void _expectTabs(WidgetTester tester, Map<String, (String, String)> tabs, {doubl
     final tab = find.ancestor(of: find.descendant(of: bar, matching: find.text(label)), matching: find.byType(Tab));
     final art = find.descendant(of: tab, matching: _tabArt(id));
     expect(art, findsOneWidget, reason: label);
-    final image = tester.widget<Image>(find.descendant(of: art, matching: find.byType(Image)));
+    // 2.7.0: a chave fica na própria imagem (opacidade sem camada).
+    final image = tester.widget<Image>(art);
     expect((image.image as AssetImage).assetName, path, reason: label);
     expect(image.color, isNull, reason: label);
     expect(image.fit, BoxFit.contain, reason: label);

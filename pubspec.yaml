@@ -1,7 +1,7 @@
 name: rpg_sheet_app
 description: "Grimório — fichas de RPG simples, com sistemas próprios, árvore de habilidades, campanhas e Modo Mestre."
 publish_to: "none"
-version: 2.6.0+226
+version: 2.7.0+227
 environment:
   sdk: ">=3.5.0 <4.0.0"
 
@@ -25,7 +25,37 @@ dev_dependencies:
 
 flutter:
   assets:
-    - assets/character2d/
+    # 2.7.0: só os sprites em uso (character_sprites.dart). Os antigos
+    # (vampiric_*.png, cyberpunk_*.png, pirate_skeleton_*.png e pirate_*.webp)
+    # ficam no repositório, fora do pacote do app.
+    - assets/character2d/normal.png
+    - assets/character2d/agony.png
+    - assets/character2d/critical.png
+    - assets/character2d/incapacitated.png
+    - assets/character2d/arcane_normal.png
+    - assets/character2d/arcane_agony.png
+    - assets/character2d/arcane_critical.png
+    - assets/character2d/arcane_incapacitated.png
+    - assets/character2d/cyber_merc_normal.png
+    - assets/character2d/cyber_merc_agony.png
+    - assets/character2d/cyber_merc_critical.png
+    - assets/character2d/cyber_merc_incapacitated.png
+    - assets/character2d/infernal_demon_normal.png
+    - assets/character2d/infernal_demon_agony.png
+    - assets/character2d/infernal_demon_critical.png
+    - assets/character2d/infernal_demon_incapacitated.png
+    - assets/character2d/knight_normal.png
+    - assets/character2d/knight_agony.png
+    - assets/character2d/knight_critical.png
+    - assets/character2d/knight_incapacitated.png
+    - assets/character2d/pirate_captain_normal.png
+    - assets/character2d/pirate_captain_agony.png
+    - assets/character2d/pirate_captain_critical.png
+    - assets/character2d/pirate_captain_incapacitated.png
+    - assets/character2d/vampire_painted_normal.png
+    - assets/character2d/vampire_painted_agony.png
+    - assets/character2d/vampire_painted_critical.png
+    - assets/character2d/vampire_painted_incapacitated.png
     - assets/icons/action/
     - assets/icons/tabs/
     - assets/icons/resources/

@@ -64,15 +64,18 @@ String? abyssTabArt(String role) {
   return file == null ? null : '$abyssTabArtFolder$file.webp';
 }
 
-Widget _artImage(String path, double size, Widget fallback) => Image.asset(
+Widget _artImage(String path, double size, Widget fallback, {Key? key, double opacity = 1}) => Image.asset(
       path,
+      key: key,
+      // 2.7.0: a transparência vai na própria imagem (sem camada de Opacity).
+      opacity: opacity >= 1 ? null : AlwaysStoppedAnimation(opacity),
       width: size,
       height: size,
       fit: BoxFit.contain,
       filterQuality: FilterQuality.medium,
       gaplessPlayback: true,
       excludeFromSemantics: true,
-      errorBuilder: (_, __, ___) => fallback,
+      errorBuilder: (_, __, ___) => opacity >= 1 ? fallback : Opacity(opacity: opacity, child: fallback),
     );
 
 /// Ícone da aba da ficha no Abissal: a ilustração (ou null se o papel não tem
@@ -94,11 +97,7 @@ Widget? abyssCharacterTabArt(String role, {required double size, Color? color, b
 Widget _tabArt(BuildContext context, String path, {required String id, required double size, required bool selected, required Widget fallback}) {
   final textScale = MediaQuery.textScalerOf(context).scale(1);
   final artSize = textScale <= abyssTabArtMaxTextScale ? size * abyssTabArtScale : size;
-  return Opacity(
-    key: ValueKey('abyss-tab-art-$id'),
-    opacity: selected ? 1.0 : abyssTabArtUnselectedOpacity,
-    child: _artImage(path, artSize, fallback),
-  );
+  return _artImage(path, artSize, fallback, key: ValueKey('abyss-tab-art-$id'), opacity: selected ? 1.0 : abyssTabArtUnselectedOpacity);
 }
 
 /// Ícone de uma aba de TabBar Material com ilustração (1.3.86: Mestre e ficha

@@ -71,7 +71,8 @@ void main() {
       // Design do Abissal (padrão desde a 1.3.62): selecionada goldLight, as outras cream a 60%.
       final palette = AbyssPalette.of(tester.element(find.byType(MainTabsShell)));
       final selectedColor = palette.goldLight;
-      final unselectedColor = palette.cream.withValues(alpha: .6);
+      // 2.7.0: não selecionada em creamMuted (100%), o nível secundário.
+      final unselectedColor = palette.creamMuted;
 
       expect(find.text('Mestre'), masterTools ? findsOneWidget : findsNothing);
       expect(find.text('Página Fichas'), findsOneWidget);

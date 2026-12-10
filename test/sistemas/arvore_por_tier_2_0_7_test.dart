@@ -79,8 +79,8 @@ Future<void> _finish(WidgetTester tester) async {
 Finder _key(String key) => find.byKey(ValueKey(key));
 Finder _card(String id) => _key('skill-node-stripe-$id');
 
-/// 2.6.0: o filete perto da cor de alerta leva contorno (cor na decoração).
-Color? _stripeColor(Container c) => c.color ?? (c.decoration as BoxDecoration?)?.color;
+/// Cor do filete (2.7.0: sempre sólida, sem o contorno perto do alerta).
+Color? _stripeColor(Container c) => c.color;
 
 Rect _rect(WidgetTester tester, String id) => tester.getRect(find.ancestor(of: _card(id), matching: find.byType(Material)).first);
 

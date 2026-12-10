@@ -52,8 +52,11 @@ Future<void> _pumpSheet(WidgetTester tester, {required String theme, int life = 
   await tester.pump(const Duration(milliseconds: 500));
 }
 
+/// 2.7.0: a arte pintada vem num ResizeImage (decodificada no tamanho exibido).
+ImageProvider _unwrap(ImageProvider image) => image is ResizeImage ? image.imageProvider : image;
+
 Finder _sprite(String fragment) =>
-    find.byWidgetPredicate((w) => w is Image && w.image is AssetImage && (w.image as AssetImage).assetName.contains(fragment));
+    find.byWidgetPredicate((w) => w is Image && _unwrap(w.image) is AssetImage && (_unwrap(w.image) as AssetImage).assetName.contains(fragment));
 
 Finder get _card => find.ancestor(of: find.text('Estado do personagem'), matching: find.byType(Card)).first;
 
