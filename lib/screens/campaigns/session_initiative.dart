@@ -92,10 +92,9 @@ extension _SessionInitiative on SessionToolsScreen {
                 contentPadding: kKeyboardFormDialogPadding,
                 content: KeyboardFormContent(child: SizedBox(
                   width: double.maxFinite,
-                  child: ListView(
+                  child: LazyListView(
                     shrinkWrap: true,
-                    children: options
-                        .map((o) => Row(children: [
+                    children: [LazyItems(options, (_, o) => Row(children: [
                               Checkbox(
                                   value: selected[o['id']] == true,
                                   onChanged: (v) => setDialogState(
@@ -110,8 +109,7 @@ extension _SessionInitiative on SessionToolsScreen {
                                     decoration: const InputDecoration(
                                         labelText: 'Inic.'),
                                   )),
-                            ]))
-                        .toList(),
+                            ]))],
                   ),
                 )),
                 actions: abyssDialogActions([

@@ -15,6 +15,10 @@ import 'package:rpg_sheet_app/screens/campaigns/npc_sheet_screen.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+// 2.9.0: os ícones são decodificados no tamanho exibido (ResizeImage sobre o
+// AssetImage).
+AssetImage _assetImage(ImageProvider p) => (p is ResizeImage ? p.imageProvider : p) as AssetImage;
+
 const _masterFiles = ['master_campaigns', 'master_session', 'master_players', 'master_npcs', 'master_conditions'];
 
 Future<void> _settle(WidgetTester tester, [int steps = 8]) async {
@@ -36,7 +40,7 @@ void _expectTitleArt(WidgetTester tester, String title, String file) {
   final art = find.descendant(of: row, matching: find.byKey(ValueKey('abyss-art-${abyssMasterArt(file)}')));
   expect(art, findsOneWidget, reason: '$title → $file');
   final image = tester.widget<Image>(art);
-  expect((image.image as AssetImage).assetName, abyssMasterArt(file));
+  expect(_assetImage(image.image).assetName, abyssMasterArt(file));
   expect(image.color, isNull);
   expect(image.fit, BoxFit.contain);
   expect(image.filterQuality, FilterQuality.medium);

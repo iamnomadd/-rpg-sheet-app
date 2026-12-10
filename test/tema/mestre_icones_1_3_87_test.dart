@@ -11,6 +11,10 @@ import 'package:rpg_sheet_app/screens/campaigns/campaigns_screen.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+// 2.9.0: os ícones são decodificados no tamanho exibido (ResizeImage sobre o
+// AssetImage).
+AssetImage _assetImage(ImageProvider p) => (p is ResizeImage ? p.imageProvider : p) as AssetImage;
+
 const _players = 'assets/icons/master/master_players.webp';
 const _npcs = 'assets/icons/master/master_npcs.webp';
 const _campaigns = 'assets/icons/master/master_campaigns.webp';
@@ -77,7 +81,7 @@ void _expectArtIn(WidgetTester tester, String text, String path, {Type item = Li
   final art = find.descendant(of: container, matching: _art(path));
   expect(art, findsOneWidget, reason: '$text → $path');
   final image = tester.widget<Image>(art);
-  expect((image.image as AssetImage).assetName, path, reason: text);
+  expect(_assetImage(image.image).assetName, path, reason: text);
   expect(image.color, isNull, reason: text);
   expect(image.fit, BoxFit.contain, reason: text);
   expect(tester.getSize(art), Size(size, size), reason: text);

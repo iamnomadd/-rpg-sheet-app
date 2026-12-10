@@ -128,8 +128,9 @@ Widget themedCharacterTabIcon(String themeId, String role, {double size = 18, Co
 }
 
 /// ThemeData do tema: o design do Abissal com a paleta do tema.
-ThemeData buildTheme([String themeId = 'classic', bool oled = false]) {
+ThemeData buildTheme([String themeId = 'classic', bool oled = false, bool narrow = true]) {
   final p = abyssPaletteFor(themeId);
   // 2.8.0: "Fundo OLED" (preto absoluto no fundo, barra e trilhas).
-  return buildAbyssTheme(oled ? p.oled() : p);
+  // 2.9.0: [narrow] = tela de celular (margem dos diálogos).
+  return buildAbyssTheme(oled ? p.oled() : p, narrow);
 }

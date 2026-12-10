@@ -5,7 +5,8 @@ part of 'npc_sheet_screen.dart';
 extension _NpcSheetSummary on _NpcSheetScreenState {
   Widget _summary(
       Campaign campaign, Map<String, dynamic> npc, Character sheet) {
-    final state = context.watch<AppState>();
+    // 2.9.0: observa só os dados do app (ver app_state_select.dart).
+    final state = context.watchAppData();
     final matchingSystems = state.systems.where((s) => s.id == sheet.systemId);
     final systemName =
         matchingSystems.isEmpty ? sheet.systemId : matchingSystems.first.name;

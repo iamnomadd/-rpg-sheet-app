@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../services/app_state.dart';
 import 'abyss_art_size.dart';
+import 'abyss_icon_cache.dart';
 
 /// Pasta das 24 ilustrações de recurso.
 const abyssResourceArtFolder = 'assets/icons/resources/';
@@ -147,6 +148,8 @@ class ThemedResourceIcon extends StatelessWidget {
       path,
       width: side,
       height: side,
+      // 2.9.0: decodificado no tamanho exibido.
+      cacheWidth: abyssIconCacheSizeOf(context, side),
       fit: BoxFit.contain,
       filterQuality: FilterQuality.medium,
       gaplessPlayback: true,

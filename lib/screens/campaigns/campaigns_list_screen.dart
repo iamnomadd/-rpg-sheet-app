@@ -99,7 +99,8 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<AppState>();
+    // 2.9.0: observa só os dados do app (ver app_state_select.dart).
+    final state = context.watchAppData();
     final campaigns = _visibleCampaigns(state);
 
     return SafeArea(

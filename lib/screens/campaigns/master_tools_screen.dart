@@ -6,7 +6,8 @@ class MasterToolsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<AppState>();
+    // 2.9.0: observa só os dados do app (ver app_state_select.dart).
+    final state = context.watchAppData();
     final matches = state.campaigns.where((c) => c.id == campaignId);
     if (matches.isEmpty) {
       return const Scaffold(

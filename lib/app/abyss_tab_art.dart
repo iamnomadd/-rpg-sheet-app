@@ -8,6 +8,7 @@ import '../services/app_state.dart';
 import 'abyss_art_size.dart';
 import 'abyss_theme.dart';
 import 'theme.dart';
+import 'abyss_icon_cache.dart';
 
 /// Pasta das 8 ilustrações das abas.
 const abyssTabArtFolder = 'assets/icons/tabs/';
@@ -64,9 +65,12 @@ String? abyssTabArt(String role) {
   return file == null ? null : '$abyssTabArtFolder$file.webp';
 }
 
-Widget _artImage(String path, double size, Widget fallback, {Key? key, double opacity = 1}) => Image.asset(
+Widget _artImage(String path, double size, Widget fallback, {Key? key, double opacity = 1}) => Builder(
+      builder: (context) => Image.asset(
       path,
       key: key,
+      // 2.9.0: decodificado no tamanho exibido.
+      cacheWidth: abyssIconCacheSizeOf(context, size),
       // 2.7.0: a transparência vai na própria imagem (sem camada de Opacity).
       opacity: opacity >= 1 ? null : AlwaysStoppedAnimation(opacity),
       width: size,
@@ -76,6 +80,7 @@ Widget _artImage(String path, double size, Widget fallback, {Key? key, double op
       gaplessPlayback: true,
       excludeFromSemantics: true,
       errorBuilder: (_, __, ___) => opacity >= 1 ? fallback : Opacity(opacity: opacity, child: fallback),
+    ),
     );
 
 /// Ícone da aba da ficha no Abissal: a ilustração (ou null se o papel não tem

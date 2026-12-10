@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 import '../../app/abyss_art_icon.dart';
 import '../../models/rpg_system.dart';
 import '../../services/app_state.dart';
+import '../../services/app_state_select.dart';
 import '../../services/rpg_file_service.dart';
 import 'system_editor_screen.dart';
 import '../../widgets/card_spacing.dart';
@@ -12,6 +13,7 @@ import '../../app/wide_layout.dart';
 import '../../widgets/grimorio_notice.dart';
 import '../../widgets/danger_button.dart';
 import '../../widgets/short_buttons.dart';
+import '../../widgets/lazy_list.dart';
 
 class SystemsScreen extends StatefulWidget {
   const SystemsScreen({super.key});
@@ -190,7 +192,8 @@ class _SystemsScreenState extends State<SystemsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<AppState>();
+    // 2.9.0: observa só os dados do app (ver app_state_select.dart).
+    final state = context.watchAppData();
 
     return SafeArea(
       child: Scaffold(
@@ -204,7 +207,7 @@ class _SystemsScreenState extends State<SystemsScreen> {
             ),
           ],
         ),
-        body: CenteredContent(child: ListView(
+        body: CenteredContent(child: LazyListView(
           padding: const EdgeInsets.all(16),
           children: [
             if (_busy) ...[
@@ -266,8 +269,7 @@ class _SystemsScreenState extends State<SystemsScreen> {
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 8),
-            ...state.systems.map(
-              (system) => Card(
+            LazyItems(state.systems, (_, system) => Card(
                 margin: cardSpacingMargin,
                 child: ListTile(
                   leading: AbyssArtIcon(abyssSettingsArt('cfg_system'), key: ValueKey('system-art-${system.id}')),
@@ -334,8 +336,7 @@ class _SystemsScreenState extends State<SystemsScreen> {
                     ],
                   ),
                 ),
-              ),
-            ),
+              )),
           ],
         )),
       ),

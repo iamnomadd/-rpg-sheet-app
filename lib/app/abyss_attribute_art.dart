@@ -2,6 +2,7 @@
 // arte de assets/icons/attributes/. Toda a lógica fica aqui; as telas só
 // usam o AttributeArtIcon. A arte já tem cor própria (sem tint).
 import 'package:flutter/material.dart';
+import 'abyss_icon_cache.dart';
 
 /// Pasta das 13 ilustrações de atributo (1.3.89: + Malícia, o camaleão).
 const abyssAttributeArtFolder = 'assets/icons/attributes/';
@@ -113,6 +114,8 @@ class AttributeArtIcon extends StatelessWidget {
         key: ValueKey('attribute-art-$name'),
         width: size,
         height: size,
+        // 2.9.0: decodificado no tamanho exibido.
+        cacheWidth: abyssIconCacheSizeOf(context, size),
         fit: BoxFit.contain,
         filterQuality: FilterQuality.medium,
         gaplessPlayback: true,

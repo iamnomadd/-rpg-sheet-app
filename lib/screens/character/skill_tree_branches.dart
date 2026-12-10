@@ -11,7 +11,8 @@ class _SkillTreeBranchesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<AppState>();
+    // 2.9.0: observa só os dados do app (ver app_state_select.dart).
+    final state = context.watchAppData();
     final character = state.characters.where((c) => c.id == characterId).firstOrNull;
     if (character == null) return const Scaffold(body: Center(child: Text('Ficha não encontrada.')));
     Future<void> save() => context.read<AppState>().updateCharacter(character);

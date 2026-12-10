@@ -43,7 +43,8 @@ const Duration kTarotFlipDuration = Duration(milliseconds: 250);
 const double kTarotSealSize = 40;
 
 /// 2.7.0 — largura do botão "Fechar" (centralizado embaixo das ações).
-const double kTarotCloseWidth = 130;
+/// 2.9.0: a mínima dos botões curtos (112).
+const double kTarotCloseWidth = kShortButtonMinWidth;
 
 /// 2.7.0 — desfoque (sigma) do fundo atrás das cartas e dos Codex.
 const double kTarotBackdropBlur = 3;
@@ -356,22 +357,14 @@ class TarotDialog extends StatelessWidget {
             ? null
             // 2.8.0: botões curtos com a largura mínima do "Fechar",
             // centralizados, 12 px entre eles.
-            : ShortButtonMinWidth(
-                child: Wrap(
-                  key: const ValueKey('tarot-actions'),
-                  alignment: WrapAlignment.center,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: kShortButtonGap,
-                  runSpacing: 8,
-                  children: actions,
-                ),
-              ));
+            // 2.9.0: no padrão único (ver [ShortButtonBar]).
+            : ShortButtonBar(key: const ValueKey('tarot-actions'), children: actions));
     final keyboard = form && keyboardOpen(context);
     final close = showClose
         ? Center(
-            child: SizedBox(
+            // 2.9.0: mínimo de 112 × 44 (um rótulo longo faz o botão crescer).
+            child: ShortButtonMinWidth(
               key: const ValueKey('tarot-close-area'),
-              width: kTarotCloseWidth,
               child: OutlinedButton(
                 key: const ValueKey('tarot-close'),
                 onPressed: () => Navigator.maybePop(context),

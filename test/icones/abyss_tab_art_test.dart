@@ -15,6 +15,10 @@ import 'package:rpg_sheet_app/screens/character/character_screen.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+// 2.9.0: os ícones são decodificados no tamanho exibido (ResizeImage sobre o
+// AssetImage).
+AssetImage _assetImage(ImageProvider p) => (p is ResizeImage ? p.imageProvider : p) as AssetImage;
+
 const _files = ['tab_scene', 'tab_status', 'tab_abilities', 'tab_actions', 'tab_tree', 'tab_skills', 'tab_inventory', 'tab_sections'];
 const _sheetTabs = ['general', 'attributesResources', 'abilities', 'skills', 'inventory', 'skillTree', 'sections'];
 
@@ -58,7 +62,7 @@ Future<void> _finish(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 1));
 }
 
-String? _assetOf(Image image) => image.image is AssetImage ? (image.image as AssetImage).assetName : null;
+String? _assetOf(Image image) => image.image is AssetImage || image.image is ResizeImage ? _assetImage(image.image).assetName : null;
 
 void main() {
   setUpAll(() async {

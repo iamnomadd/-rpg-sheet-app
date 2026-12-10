@@ -5,6 +5,7 @@ import '../../app/abyss_art_icon.dart';
 import '../../app/abyss_theme.dart';
 import '../../app/theme.dart';
 import '../../services/app_state.dart';
+import '../../services/app_state_select.dart';
 import 'theme_screen.dart';
 import 'beta_check_screen.dart';
 import 'invite_manager_screen.dart';
@@ -24,7 +25,10 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<AppState>();
+    // 2.9.0: observa só os dados do app (contagens e integridade) e as
+    // preferências desta tela.
+    context.select<AppState, (AppDataKey, bool, bool, bool, bool, bool)>((s) => (appDataKey(s), s.largeText, s.compactMode, s.reduceAnimations, s.oledBackground, s.masterToolsEnabled));
+    final state = context.read<AppState>();
     return SafeArea(
       child: Scaffold(
         appBar: AppBar(title: const Text('Configurações')),

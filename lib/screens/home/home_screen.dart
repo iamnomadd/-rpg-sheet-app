@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../../app/abyss_theme.dart';
 import '../../services/app_state.dart';
+import '../../services/app_state_select.dart';
+import '../../services/safe_items.dart' show LoadWarning;
 import '../../services/example_character.dart';
 import '../../services/rpg_file_service.dart';
 import '../../models/character.dart';
@@ -98,7 +100,9 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<AppState>();
+    // 2.9.0: observa só os dados do app e o aviso de carregamento.
+    context.select<AppState, (AppDataKey, LoadWarning?, bool)>((s) => (appDataKey(s), s.loadWarning, s.loadWarningDismissed));
+    final state = context.read<AppState>();
 
     return SafeArea(
       child: Scaffold(

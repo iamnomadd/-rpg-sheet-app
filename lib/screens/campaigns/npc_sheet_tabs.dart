@@ -54,7 +54,7 @@ extension _NpcSheetTabs on _NpcSheetScreenState {
         .toList();
     final themeId = context.select<AppState, String>((s) => s.themeId);
     final artSize = actionArtSize(context.select<AppState, bool>((s) => s.compactMode));
-    return ListView(padding: const EdgeInsets.all(16), children: [
+    return LazyListView(padding: const EdgeInsets.all(16), children: [
       Row(children: [
         const Expanded(child: AbyssTabTitle('Ataques')),
         IconButton(
@@ -67,7 +67,7 @@ extension _NpcSheetTabs on _NpcSheetScreenState {
             child: Padding(
                 padding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 child: Text('Nenhum ataque cadastrado.'))),
-      ...weaponNames.map((name) {
+      LazyItems(weaponNames, (_, name) {
         final d = sheet.inventoryDetails[name] ?? {};
         return Card(
             margin: cardSpacingMargin,
@@ -103,7 +103,7 @@ extension _NpcSheetTabs on _NpcSheetScreenState {
             child: Padding(
                 padding: EdgeInsets.all(16),
                 child: Text('Nenhuma habilidade cadastrada.'))),
-      ...sheet.abilities.map((name) {
+      LazyItems(sheet.abilities, (_, name) {
         final d = sheet.abilityDetails[name] ?? {};
         final isSpell = d['category'] == 'Magia';
         return Card(
@@ -144,7 +144,7 @@ extension _NpcSheetTabs on _NpcSheetScreenState {
           {required String title,
           required List<String> items,
           required Map<String, String> descriptions}) =>
-      ListView(
+      LazyListView(
         padding: const EdgeInsets.all(16),
         children: [
           Row(children: [
@@ -161,7 +161,7 @@ extension _NpcSheetTabs on _NpcSheetScreenState {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 12, vertical: 10),
                     child: Text('Nenhum item em $title.'))),
-          ...items.map((name) => Card(
+          LazyItems(items, (_, name) => Card(
               margin: cardSpacingMargin,
               child: ListTile(
                 contentPadding:

@@ -14,6 +14,10 @@ import 'package:rpg_sheet_app/screens/character/character_screen.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+// 2.9.0: os ícones são decodificados no tamanho exibido (ResizeImage sobre o
+// AssetImage).
+AssetImage _assetImage(ImageProvider p) => (p is ResizeImage ? p.imageProvider : p) as AssetImage;
+
 const _files = [
   'res_life', 'res_temp_hp', 'res_energy', 'res_mana', 'res_sanity', 'res_stamina', 'res_defense', 'res_faith',
   'res_fury', 'res_ecstasy', 'res_ki', 'res_generic', 'res_blood', 'res_humanity', 'res_willpower', 'res_hunger',
@@ -80,7 +84,7 @@ Future<void> _finish(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 1));
 }
 
-String? _asset(Widget w) => w is Image && w.image is AssetImage ? (w.image as AssetImage).assetName : null;
+String? _asset(Widget w) => w is Image && (w.image is AssetImage || w.image is ResizeImage) ? _assetImage(w.image).assetName : null;
 
 Set<String> _resourceArtShown(WidgetTester tester) => {
       for (final w in tester.widgetList(find.byType(Image)))

@@ -86,9 +86,13 @@ void main() {
     await _open(tester);
     expect(find.text('Ficha de exemplo'), findsNothing);
     final dialog = tester.widget<AlertDialog>(find.byType(AlertDialog));
-    expect(dialog.actions, hasLength(2));
-    expect((dialog.actions![0] as ShortButtonMinWidth).child, isA<OutlinedButton>());
-    expect((dialog.actions![1] as ShortButtonMinWidth).child, isA<FilledButton>());
+    // 2.9.0: as ações vêm numa barra centralizada (ShortButtonBar) com os 2
+    // botões.
+    expect(dialog.actions, hasLength(1));
+    final bar = (dialog.actions!.single as SizedBox).child as ShortButtonBar;
+    expect(bar.children, hasLength(2));
+    expect(bar.children[0], isA<OutlinedButton>());
+    expect(bar.children[1], isA<FilledButton>());
     expect(dialog.actionsOverflowDirection, VerticalDirection.up);
     final create = tester.getRect(_action('Criar'));
     final cancel = tester.getRect(_action('Cancelar'));

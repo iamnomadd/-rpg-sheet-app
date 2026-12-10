@@ -13,6 +13,10 @@ import 'package:rpg_sheet_app/screens/character/player_turn_banner.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+// 2.9.0: os ícones são decodificados no tamanho exibido (ResizeImage sobre o
+// AssetImage).
+AssetImage _assetImage(ImageProvider p) => (p is ResizeImage ? p.imageProvider : p) as AssetImage;
+
 const _json = {'content-type': 'application/json; charset=utf-8'};
 
 const _session = <String, Object>{
@@ -129,7 +133,7 @@ void main() {
         expect(shape.side.width, 2);
         expect(shape.side.color.a, greaterThan(0));
         final art = tester.widget<Image>(find.descendant(of: card, matching: find.byType(Image)));
-        expect((art.image as AssetImage).assetName, 'assets/icons/sections/section_actions.webp');
+        expect(_assetImage(art.image).assetName, 'assets/icons/sections/section_actions.webp');
         expect(find.byTooltip('Atualizar agora'), findsOneWidget);
         // Sem sombra pulsando no card inteiro.
         expect(find.descendant(of: find.byType(PlayerTurnBanner), matching: find.byWidgetPredicate((w) => w is Container && w.decoration is BoxDecoration && (w.decoration! as BoxDecoration).boxShadow != null)), findsNothing);

@@ -3,6 +3,7 @@
 // lógica fica aqui; as telas só usam o SkillArtIcon. A arte já tem cor
 // própria (sem tint).
 import 'package:flutter/material.dart';
+import 'abyss_icon_cache.dart';
 
 /// Pasta das 34 ilustrações de perícia.
 const abyssSkillArtFolder = 'assets/icons/skills/';
@@ -106,6 +107,8 @@ class SkillArtIcon extends StatelessWidget {
         key: ValueKey('skill-art-$name'),
         width: size,
         height: size,
+        // 2.9.0: decodificado no tamanho exibido.
+        cacheWidth: abyssIconCacheSizeOf(context, size),
         fit: BoxFit.contain,
         filterQuality: FilterQuality.medium,
         gaplessPlayback: true,

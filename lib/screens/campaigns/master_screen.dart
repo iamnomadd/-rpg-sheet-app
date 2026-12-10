@@ -139,7 +139,8 @@ class _MasterScreenState extends State<MasterScreen>
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<AppState>();
+    // 2.9.0: observa só os dados do app (ver app_state_select.dart).
+    final state = context.watchAppData();
     if (state.campaigns.isEmpty) {
       return Scaffold(
           appBar: AppBar(title: const Text('Mestre')),
@@ -234,7 +235,7 @@ class _MasterScreenState extends State<MasterScreen>
   }
 
   Widget _players(BuildContext context, AppState state, Campaign c) =>
-      ListView(padding: const EdgeInsets.all(16), children: [
+      LazyListView(padding: const EdgeInsets.all(16), children: [
         Card(
             child: ListTile(
                 leading: AbyssArtIcon(abyssMasterArt('master_players')),
@@ -254,7 +255,7 @@ class _MasterScreenState extends State<MasterScreen>
           const Row(children: [
             Expanded(child: AbyssTabTitle('Vínculos remotos', compact: true)),
           ]),
-          ...c.linkedCharacters.map((x) {
+          LazyItems(c.linkedCharacters, (_, x) {
             final snap = Map<String, dynamic>.from(x['snapshot'] as Map? ?? {});
             final resources =
                 Map<String, dynamic>.from(snap['resourceValues'] as Map? ?? {});
@@ -339,7 +340,7 @@ class _MasterScreenState extends State<MasterScreen>
               child: Padding(
                   padding: EdgeInsets.all(16),
                   child: Text('Nenhum jogador vinculado a esta campanha.'))),
-        ...c.characterIds.map((id) {
+        LazyItems(c.characterIds, (_, id) {
           final found = state.characters.where((x) => x.id == id);
           if (found.isEmpty) return const SizedBox.shrink();
           final ch = found.first;
@@ -363,7 +364,7 @@ class _MasterScreenState extends State<MasterScreen>
 
   Widget _npcs(BuildContext context, Campaign c) {
     final total = c.npcSheets.length + c.npcs.length;
-    return ListView(padding: const EdgeInsets.all(16), children: [
+    return LazyListView(padding: const EdgeInsets.all(16), children: [
       Row(children: [
         Expanded(
             child:
@@ -392,7 +393,7 @@ class _MasterScreenState extends State<MasterScreen>
                   Text('Crie uma ficha própria ou copie uma ficha existente.',
                       textAlign: TextAlign.center)
                 ]))),
-      ...spacedCards(c.npcSheets.map((npc) {
+      LazyItems(c.npcSheets, (_, npc) {
         final raw = npc['sheet'];
         final sheet = raw is Map
             ? Character.fromJson(Map<String, dynamic>.from(raw))
@@ -444,12 +445,12 @@ class _MasterScreenState extends State<MasterScreen>
                   builder: (_) =>
                       NpcSheetScreen(campaignId: c.id, npcId: '${npc['id']}'))),
         ));
-      })),
+      }, spaced: true),
       if (c.npcs.isNotEmpty) ...[
         const SizedBox(height: 10),
         Text('NPCs antigos', style: Theme.of(context).textTheme.labelLarge),
         const SizedBox(height: 4),
-        ...spacedCards(c.npcs.asMap().entries.map((e) => Card(
+        LazyItems(c.npcs.asMap().entries, (_, e) => Card(
             child: ListTile(
                 leading: AbyssArtIcon(abyssMasterArt('master_npcs')),
                 title: Text(e.value),
@@ -476,7 +477,7 @@ class _MasterScreenState extends State<MasterScreen>
                         c.npcs.removeAt(e.key);
                         await context.read<AppState>().updateCampaign(c);
                       }
-                    }))))),
+                    }))), spaced: true),
       ],
     ]);
   }

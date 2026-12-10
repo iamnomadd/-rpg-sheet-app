@@ -191,7 +191,7 @@ void main() {
   });
 
   group('2) botões curtos com a largura do "Fechar"', () {
-    testWidgets('embaixo da carta: Cancelar/Salvar ≥ 130, centralizados, 12 px entre eles', (tester) async {
+    testWidgets('embaixo da carta: Cancelar/Salvar ≥ 112 (2.9.0), centralizados, 12 px entre eles', (tester) async {
       await _openBasic(tester);
       final cancel = tester.getRect(find.widgetWithText(OutlinedButton, 'Cancelar'));
       final save = tester.getRect(find.widgetWithText(FilledButton, 'Salvar'));
@@ -203,31 +203,32 @@ void main() {
       await _finish(tester);
     });
 
-    testWidgets('diálogo comum: ≥ 130 e alinhados à direita como antes (tela larga)', (tester) async {
+    // 2.9.0: mínima de 112 px e botões centralizados (antes, 130 e à direita).
+    testWidgets('diálogo comum: ≥ 112 e centralizados (tela larga)', (tester) async {
       await _pump(tester, _dialogOpener(), size: const Size(800, 900));
       await tester.tap(find.text('abrir'));
       await _settle(tester);
       final no = tester.getRect(find.widgetWithText(OutlinedButton, 'Não'));
       final yes = tester.getRect(find.widgetWithText(FilledButton, 'Sim'));
-      expect(no.width, greaterThanOrEqualTo(130));
-      expect(yes.width, greaterThanOrEqualTo(130));
+      expect(no.width, greaterThanOrEqualTo(kShortButtonMinWidth));
+      expect(yes.width, greaterThanOrEqualTo(kShortButtonMinWidth));
       expect(no.center.dy, yes.center.dy);
       final dialog = tester.getRect(_dialogMaterial());
-      expect(yes.right, closeTo(dialog.right - 24, 1), reason: 'à direita, com o recuo padrão');
+      expect((no.left + yes.right) / 2, closeTo(dialog.center.dx, 1), reason: 'centralizados');
       await _finish(tester);
     });
 
-    testWidgets('diálogo comum em 320 px: os botões empilham à direita (sem estouro)', (tester) async {
+    testWidgets('diálogo comum em 320 px: os botões empilham centralizados (sem estouro)', (tester) async {
       await _pump(tester, _dialogOpener(), size: const Size(320, 700));
       Rect dialogRect() => tester.getRect(_dialogMaterial());
       await tester.tap(find.text('abrir'));
       await _settle(tester);
       final no = tester.getRect(find.widgetWithText(OutlinedButton, 'Não'));
       final yes = tester.getRect(find.widgetWithText(FilledButton, 'Sim'));
-      expect(no.width, greaterThanOrEqualTo(130));
+      expect(no.width, greaterThanOrEqualTo(kShortButtonMinWidth));
       expect(yes.top, isNot(no.top), reason: 'um em cima do outro');
-      expect(yes.right, closeTo(dialogRect().right - 24, 1));
-      expect(no.right, closeTo(dialogRect().right - 24, 1));
+      expect(yes.center.dx, closeTo(dialogRect().center.dx, 1));
+      expect(no.center.dx, closeTo(dialogRect().center.dx, 1));
       expect(tester.takeException(), isNull);
       await _finish(tester);
     });

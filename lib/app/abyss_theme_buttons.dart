@@ -64,6 +64,15 @@ ButtonStyle abyssButtonStyle(AbyssPalette p, {Color? accent, Color? content, Tex
 /// 2.7.0 — escurecimento atrás dos diálogos, cartas e Codex (preto a 70%).
 const Color kAbyssDialogBarrierColor = Color.from(alpha: .70, red: 0, green: 0, blue: 0);
 
+/// 2.9.0 — largura abaixo da qual os diálogos comuns usam a margem lateral do
+/// celular.
+const double kAbyssDialogNarrowWidth = 600;
+
+/// 2.9.0 — margem dos diálogos comuns: 24 px nas laterais no celular ([narrow]);
+/// em tela larga, a padrão do Material (40 × 24). As cartas de tarô têm a
+/// própria (16 px).
+EdgeInsets abyssDialogInsetPadding(bool narrow) => EdgeInsets.symmetric(horizontal: narrow ? 24 : 40, vertical: 24);
+
 /// 2.6.0 — espaço entre chips nas barras horizontais de filtro.
 const double abyssChipGap = 8;
 
