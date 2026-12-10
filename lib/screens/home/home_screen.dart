@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../app/abyss_theme.dart';
 import '../../services/app_state.dart';
 import '../../services/example_character.dart';
 import '../../services/rpg_file_service.dart';
@@ -11,6 +12,7 @@ import '../../widgets/card_spacing.dart';
 import '../../widgets/load_warning_banner.dart';
 import '../../app/wide_layout.dart';
 import '../../widgets/grimorio_notice.dart';
+import '../../widgets/danger_button.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -201,7 +203,7 @@ class _NewCharacterDialogState extends State<_NewCharacterDialog> {
             },
           ),
           const SizedBox(height: 16),
-          DropdownButtonFormField<String>(
+          DropdownButtonFormField<String>(style: abyssFieldValueStyle(context), 
             value: _selectedSystemId,
             isExpanded: true,
             decoration: const InputDecoration(
@@ -401,7 +403,7 @@ class _CharacterCard extends StatelessWidget {
         trailing: IconButton(
           visualDensity: VisualDensity.compact,
           tooltip: 'Excluir ficha',
-          icon: const Icon(Icons.delete_outline),
+          icon: const DeleteIcon(),
           onPressed: () => _confirmDelete(context, character),
         ),
         onTap: () {
@@ -433,10 +435,7 @@ class _CharacterCard extends StatelessWidget {
             onPressed: () => Navigator.pop(context, false),
             child: const Text('Cancelar'),
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Excluir'),
-          ),
+          DangerButton(onPressed: () => Navigator.pop(context, true), label: 'Excluir'),
         ],
       ),
     );

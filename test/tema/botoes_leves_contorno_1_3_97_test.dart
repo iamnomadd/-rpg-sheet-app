@@ -36,8 +36,9 @@ void main() {
         final diff = (drawn.computeLuminance() - background.computeLuminance()).abs();
         expect(diff, greaterThan(.03), reason: '${preset.id}: diferença de luminância $diff');
       }
-      // O fundo do botão leve se distingue do fundo da tela.
-      expect(style.backgroundColor!.resolve({}), p.raised);
+      // O fundo do botão leve se distingue do fundo da tela (2.5.0: dourado
+      // do tema a 10%).
+      expect(style.backgroundColor!.resolve({}), p.gold.withValues(alpha: .10));
       expect(p.raised, isNot(p.backgroundMiddle));
     });
   }

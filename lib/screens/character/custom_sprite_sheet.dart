@@ -10,6 +10,7 @@ import '../../services/app_state.dart';
 import '../../widgets/confirm_delete_dialog.dart';
 import 'custom_sprite.dart';
 import '../../widgets/grimorio_notice.dart';
+import '../../widgets/danger_button.dart';
 
 /// Escolhe um arquivo de imagem e devolve os bytes (null se cancelado).
 typedef CustomSpritePicker = Future<Uint8List?> Function();
@@ -243,10 +244,9 @@ class _CustomSpriteSheetState extends State<_CustomSpriteSheet> {
               label: const Text('Imagens separadas'),
             ),
             if (_hasImages)
-              OutlinedButton.icon(
+              DangerButton(
                 onPressed: editable ? _remove : null,
-                icon: const Icon(Icons.delete_outline),
-                label: const Text('Remover imagens próprias'),
+                label: 'Remover imagens próprias',
               ),
           ],
         ]),

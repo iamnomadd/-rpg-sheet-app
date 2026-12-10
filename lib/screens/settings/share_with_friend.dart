@@ -13,8 +13,8 @@ String currentSiteOrigin() => kIsWeb ? Uri.base.origin : '';
 
 /// Mensagem do "Compartilhar com um amigo" com o endereço [origin] do site.
 String friendShareMessage(String origin) => origin.isEmpty
-    ? 'Estou usando o Grimório para as fichas de RPG.'
-    : 'Estou usando o Grimório para as fichas de RPG. Entra por aqui e instala no celular: $origin';
+    ? '⚔️ Um novo tomo foi aberto. No Grimório, cada ficha guarda sua história.'
+    : '⚔️ Um novo tomo foi aberto. No Grimório, cada ficha guarda sua história. Abra o portão e instale no celular: $origin';
 
 /// Abre o compartilhamento do sistema com a mensagem; sem compartilhamento
 /// disponível (ou se falhar), copia a mensagem e avisa "Mensagem copiada".

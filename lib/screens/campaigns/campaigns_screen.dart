@@ -21,6 +21,8 @@ import '../character/resource_quick_adjust.dart';
 import '../../widgets/confirm_delete_dialog.dart';
 import '../../widgets/card_spacing.dart';
 import '../../widgets/grimorio_notice.dart';
+import '../../widgets/danger_button.dart';
+import '../../widgets/count_badge.dart';
 
 part 'master_screen.dart';
 part 'master_summary.dart';

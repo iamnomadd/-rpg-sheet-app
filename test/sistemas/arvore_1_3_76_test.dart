@@ -251,8 +251,9 @@ void main() {
       for (var i = 0; i < 4; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      expect(find.text('Talento → Façanha → Lenda'), findsOneWidget);
-      expect(find.text(skillTreeRanksLegend), findsOneWidget);
+      // 2.5.0: a legenda virou a caixa "Aprimoramento" do Codex (3 linhas).
+      expect(find.byKey(const ValueKey('codex-ranks')), findsOneWidget);
+      expect(find.text('3º ponto: o máximo da habilidade.'), findsOneWidget);
       await tester.tap(find.widgetWithText(FilledButton, 'Fechar'));
       for (var i = 0; i < 4; i++) {
         await tester.pump(const Duration(milliseconds: 100));

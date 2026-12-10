@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../app/abyss_theme.dart';
 import '../../services/cloud_service.dart';
 import '../../utils/error_message.dart';
 import '../../app/wide_layout.dart';
 import '../../widgets/grimorio_notice.dart';
+import '../../widgets/danger_button.dart';
 
 class InviteManagerScreen extends StatefulWidget {
   const InviteManagerScreen({super.key});
@@ -40,10 +42,10 @@ class _InviteManagerScreenState extends State<InviteManagerScreen> {
       content:Column(mainAxisSize:MainAxisSize.min,children:[
         TextField(controller:label,decoration:const InputDecoration(labelText:'Identificação',hintText:'Ex.: João')),
         const SizedBox(height:12),
-        DropdownButtonFormField<int>(value:uses,decoration:const InputDecoration(labelText:'Quantidade de usos'),
+        DropdownButtonFormField<int>(style: abyssFieldValueStyle(context), value:uses,decoration:const InputDecoration(labelText:'Quantidade de usos'),
           items:[1,2,5,10].map((v)=>DropdownMenuItem(value:v,child:Text('$v'))).toList(),onChanged:(v)=>setLocal(()=>uses=v??1)),
         const SizedBox(height:12),
-        DropdownButtonFormField<int>(value:days,decoration:const InputDecoration(labelText:'Validade'),
+        DropdownButtonFormField<int>(style: abyssFieldValueStyle(context), value:days,decoration:const InputDecoration(labelText:'Validade'),
           items:const [DropdownMenuItem(value:0,child:Text('Sem expiração')),DropdownMenuItem(value:7,child:Text('7 dias')),DropdownMenuItem(value:30,child:Text('30 dias'))],
           onChanged:(v)=>setLocal(()=>days=v??0)),
       ]),
@@ -70,7 +72,7 @@ class _InviteManagerScreenState extends State<InviteManagerScreen> {
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(actionsOverflowDirection: VerticalDirection.up, title:const Text('Revogar convite?'),
       content:Text('O código ${item['code']} deixará de aceitar novos acessos.'),
       actions:[OutlinedButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),
-        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Revogar'))]));
+        DangerButton(onPressed:()=>Navigator.pop(ctx,true),label:'Revogar')]));
     if(ok==true){await CloudService.revokeInviteAdmin(_session!,item['id'].toString());await _load();}
   }
 

@@ -11,6 +11,7 @@ import 'package:rpg_sheet_app/models/character.dart';
 import 'package:rpg_sheet_app/models/rpg_system.dart';
 import 'package:rpg_sheet_app/screens/character/character_screen.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
+import 'package:rpg_sheet_app/widgets/danger_button.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<AppState> _pump(WidgetTester tester, Character character, {RpgSystem? system, String? tab}) async {
@@ -279,7 +280,7 @@ void main() {
           expect(find.descendant(of: _row(name), matching: find.byWidgetPredicate((w) => w is PopupMenuButton)), findsNothing, reason: name);
           final trash = tester.widget<IconButton>(find.descendant(of: _row(name), matching: find.widgetWithIcon(IconButton, Icons.delete_outline)));
           expect(trash.tooltip, 'Excluir');
-          expect((trash.icon as Icon).size, 20);
+          expect((trash.icon as DeleteIcon).size, 20); // 2.5.0: lixeira na cor de alerta (DeleteIcon).
         }
         // Tocar na linha abre a edição.
         await tester.tap(find.text(names.first).last);

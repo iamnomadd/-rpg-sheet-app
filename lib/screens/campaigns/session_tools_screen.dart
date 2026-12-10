@@ -164,12 +164,13 @@ class SessionToolsScreen extends StatelessWidget {
                       trailing: Wrap(
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          CircleAvatar(child: Text('${entry['value'] ?? 0}')),
+                          // 2.5.0: número encaixado no círculo (sem corte).
+                          CountBadge('${entry['value'] ?? 0}', size: 40),
                           IconButton(
                             tooltip: 'Editar iniciativa',
                             onPressed: () =>
                                 _editInitiativeValue(context, campaign, entry),
-                            icon: const Icon(Icons.edit_outlined),
+                            icon: const EditIcon(),
                           ),
                           IconButton(
                             tooltip: 'Remover do combate',

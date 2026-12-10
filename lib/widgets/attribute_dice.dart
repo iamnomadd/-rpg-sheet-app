@@ -8,6 +8,7 @@ import '../app/abyss_attribute_art.dart';
 import '../app/abyss_theme.dart';
 import '../app/attribute_descriptions.dart';
 import '../models/rpg_system.dart';
+import 'codex.dart';
 
 /// Cartões por linha na aba Status (1.3.91), 2 no máximo: 1 → [1];
 /// 3 → [2, 1]; 4 → [2, 2]; 5 → [2, 1, 2]; os outros, 2 por linha (a sobra
@@ -59,7 +60,7 @@ int attributePointsUsed(RpgSystem system, Map<String, int> attributes) {
   return total;
 }
 
-/// Diálogo "Códice" (1.3.91): no modo dados, as 2 linhas de como rolar; e,
+/// Diálogo "Codex" (1.3.91): no modo dados, as 2 linhas de como rolar; e,
 /// em qualquer modo, cada atributo do sistema com a arte, o nome e uma
 /// descrição curta (sem descrição quando não há regra). As faixas (Falha,
 /// Com problema…) ficam só na prévia do editor de sistema.
@@ -70,7 +71,8 @@ Future<void> showAttributeCodex(BuildContext context, RpgSystem system) => showD
         final heading = textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700);
         return AlertDialog(
           actionsOverflowDirection: VerticalDirection.up,
-          title: const Text('Códice'),
+          insetPadding: kCodexInsetPadding,
+          title: const Text('Codex'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,

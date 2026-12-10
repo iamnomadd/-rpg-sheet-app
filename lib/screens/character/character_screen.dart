@@ -44,6 +44,9 @@ import '../../widgets/text_growth.dart';
 import '../../widgets/page_ticker_mode.dart';
 import '../../widgets/detail_panel.dart';
 import '../../widgets/grimorio_notice.dart';
+import '../../widgets/danger_button.dart';
+import '../systems/system_editor_screen.dart';
+import '../../widgets/codex.dart';
 
 part 'character_status_tab.dart';
 part 'character_em_cena.dart';
@@ -56,6 +59,7 @@ part 'character_screen_split.dart';
 part 'character_screen_actions.dart';
 part 'character_screen_body.dart';
 part 'character_header.dart';
+part 'character_compact_bar.dart';
 
 
 class CharacterScreen extends StatefulWidget {
@@ -160,7 +164,9 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
 
   void _updateShowTitle(double offset) {
     final height = _headerKey.currentContext?.size?.height;
-    final hidden = height != null && height > 0 && offset >= height - 1;
+    // 2.5.0: a barra aparece quando o cabeçalho encolheu até a altura dela
+    // (os últimos px dele ficam presos no topo, sob a barra).
+    final hidden = height != null && height > 0 && offset >= height - math.min(sheetCompactBarHeight, height) - 1;
     if (hidden != _showTitle.value) _showTitle.value = hidden;
   }
 
@@ -323,7 +329,8 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
     // Canal do número flutuante dos recursos (só mudanças feitas nesta tela).
     // 2.4.0: sem a barra do topo enquanto o cabeçalho está visível (a seta
     // de voltar e as ações ficam nele); quando ele sai da tela ao rolar,
-    // aparece uma barra compacta com a seta e o nome.
+    // aparece uma barra compacta com a seta e o nome (2.5.0: por cima do
+    // conteúdo, ver character_compact_bar.dart).
     final body = SafeArea(
       bottom: false,
       // 2.0.5: as notificações aparecem logo abaixo da barra de abas.
@@ -331,19 +338,9 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
         builder: (context) => _sheetBody(context, c: c, system: system, state: state, visible: visible, leftId: leftId, centered: centered, reduceMotion: reduceMotion, width: width, wide: wide, split: split),
       )),
     );
-    return ResourceDeltaScope(events: _resourceDeltas, child: ValueListenableBuilder<bool>(
-      valueListenable: _showTitle,
-      child: body,
-      builder: (context, show, body) => Scaffold(
-        bottomNavigationBar: PlayerTurnBanner(character: c),
-        appBar: show
-            ? AppBar(
-                key: const ValueKey('sheet-compact-bar'),
-                title: Text(c.name, key: const ValueKey('appbar-name'), maxLines: 1, overflow: TextOverflow.ellipsis),
-              )
-            : null,
-        body: body,
-      ),
+    return ResourceDeltaScope(events: _resourceDeltas, child: Scaffold(
+      bottomNavigationBar: PlayerTurnBanner(character: c),
+      body: body,
     ));
     });
   }

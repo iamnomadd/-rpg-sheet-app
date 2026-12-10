@@ -29,9 +29,9 @@ void main() {
         expect(shape.ornaments, isFalse);
         expect(shape.chamfer, chipShape.chamfer, reason: 'mesmo formato do chip');
         final side = outlined.side!.resolve({})!;
-        // 1.3.97: o contorno é o destaque do tema a 45% (o do chip é a sombra
-        // preta das molduras, que sumia no fundo escuro).
-        expect(side.color, theme.extension<AbyssPalette>()!.gold.withValues(alpha: .45), reason: 'contorno no destaque do tema');
+        // 1.3.97: o contorno é o destaque do tema (o do chip era a sombra
+        // preta das molduras, que sumia no fundo escuro). 2.5.0: cheio.
+        expect(side.color, theme.extension<AbyssPalette>()!.gold, reason: 'contorno no destaque do tema');
         expect(side.width, inInclusiveRange(1.0, 1.5));
         expect(outlined.backgroundColor!.resolve({}), theme.chipTheme.backgroundColor, reason: 'fundo do chip');
         // Desabilitado continua visível e diferente.
@@ -39,11 +39,15 @@ void main() {
         expect(outlined.foregroundColor!.resolve({WidgetState.disabled}), isNot(outlined.foregroundColor!.resolve({})));
         expect(outlined.overlayColor!.resolve({WidgetState.pressed}), isNotNull, reason: 'toque visível');
 
+        // 2.5.0: todos os botões com texto no mesmo visual (sem sombra
+        // deslocada nem contorno preto; borda de 1,5 no destaque).
         for (final main in [filled, elevated]) {
           final frame = main.shape!.resolve({})! as AbyssFrameBorder;
-          expect(frame.shadowOffset, 2, reason: 'principal com destaque');
-          expect(frame.innerColor.a, greaterThan(0));
-          expect(main.side!.resolve({})!.width, 2);
+          expect(frame.shadowOffset, 0, reason: 'sem sombra deslocada');
+          expect(frame.innerWidth == 0 || frame.innerColor.a == 0, isTrue, reason: 'sem linha interna');
+          expect(main.side!.resolve({})!.width, 1.5);
+          expect(main.side!.resolve({})!.color, side.color);
+          expect(main.backgroundColor!.resolve({}), outlined.backgroundColor!.resolve({}));
         }
         // Altura mínima, padding e densidade iguais aos do principal.
         expect(outlined.minimumSize!.resolve({}), filled.minimumSize!.resolve({}));

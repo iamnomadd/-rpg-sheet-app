@@ -104,6 +104,16 @@ const skillTreeBranchColors = <Color>[
   Color(0xFF4DABF7), // azul
   Color(0xFFB197FC), // violeta
   Color(0xFFF783AC), // rosa
+  // 2.5.0: mais 8 cores, depois das 8 de antes (que ficam nas mesmas
+  // posições: os ramos existentes não mudam).
+  Color(0xFFE03131), // carmesim
+  Color(0xFFC8843C), // cobre
+  Color(0xFFE8C872), // dourado
+  Color(0xFFA9E34B), // lima
+  Color(0xFF66D9E8), // ciano
+  Color(0xFF748FFC), // índigo
+  Color(0xFFDA77F2), // magenta
+  Color(0xFFCED4DA), // prata
 ];
 
 String _str(Object? value) => value?.toString() ?? '';

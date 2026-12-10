@@ -11,6 +11,7 @@ import 'error_report_tile.dart';
 import 'import_export_screen.dart';
 import '../../app/wide_layout.dart';
 import '../../widgets/grimorio_notice.dart';
+import '../../widgets/danger_button.dart';
 
 class SyncScreen extends StatefulWidget {
   const SyncScreen({super.key});
@@ -191,7 +192,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
                 content: Text('Este aparelho está vazio. Enviar agora vai substituir o backup da nuvem, que tem ${counts.characters} ficha(s) e ${counts.campaigns} campanha(s). Continuar?'),
                 actions: [
                   OutlinedButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
-                  FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Substituir')),
+                  DangerButton(onPressed: () => Navigator.pop(dialogContext, true), label: 'Substituir'),
                 ],
               ),
             );
@@ -211,7 +212,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
                 content: Text('Este aparelho foi apagado e depois alterado. Enviar agora vai substituir o backup da nuvem, que tem ${counts.characters} ficha(s) e ${counts.campaigns} campanha(s). Continuar?'),
                 actions: [
                   OutlinedButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
-                  FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Substituir')),
+                  DangerButton(onPressed: () => Navigator.pop(dialogContext, true), label: 'Substituir'),
                 ],
               ),
             );
@@ -242,7 +243,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
             content: const Text('Os dados locais de fichas, sistemas, campanhas e preferências serão substituídos pelo backup da nuvem.'),
             actions: [
               OutlinedButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
-              FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Restaurar')),
+              DangerButton(onPressed: () => Navigator.pop(dialogContext, true), label: 'Restaurar'),
             ],
           ),
         );

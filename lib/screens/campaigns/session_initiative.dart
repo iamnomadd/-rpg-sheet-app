@@ -198,9 +198,9 @@ extension _SessionInitiative on SessionToolsScreen {
           OutlinedButton(
               onPressed: () => Navigator.pop(context, false),
               child: const Text('Cancelar')),
-          FilledButton(
+          DangerButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Encerrar')),
+              label: 'Encerrar'),
         ],
       ),
     );
@@ -320,7 +320,7 @@ extension _SessionInitiative on SessionToolsScreen {
                   actionsOverflowDirection: VerticalDirection.up,
                   title: const Text('Adicionar participante'),
                   content: Column(mainAxisSize: MainAxisSize.min, children: [
-                    DropdownButtonFormField<String>(
+                    DropdownButtonFormField<String>(style: abyssFieldValueStyle(context), 
                       value: chosen,
                       hint: const Text('Participante'),
                       items: options

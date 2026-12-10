@@ -69,7 +69,8 @@ void main() {
 
   test('a mensagem contém a origem do site, sem domínio fixo', () {
     expect(friendShareMessage('https://exemplo.test'),
-        'Estou usando o Grimório para as fichas de RPG. Entra por aqui e instala no celular: https://exemplo.test');
+        // 2.5.0: texto novo do convite.
+        '⚔️ Um novo tomo foi aberto. No Grimório, cada ficha guarda sua história. Abra o portão e instale no celular: https://exemplo.test');
     expect(friendShareMessage(''), isNot(contains('http')));
   });
 
@@ -93,7 +94,7 @@ void main() {
     await tester.tap(find.widgetWithText(ListTile, 'Compartilhar com um amigo'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(shared, hasLength(1));
-    expect(shared.single, startsWith('Estou usando o Grimório para as fichas de RPG.'));
+    expect(shared.single, startsWith('⚔️ Um novo tomo foi aberto. No Grimório, cada ficha guarda sua história.'));
     expect(copied, isEmpty);
   });
 
@@ -103,7 +104,7 @@ void main() {
     await tester.tap(find.widgetWithText(ListTile, 'Compartilhar com um amigo'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(copied, hasLength(1));
-    expect(copied.single, startsWith('Estou usando o Grimório'));
+    expect(copied.single, startsWith('⚔️ Um novo tomo foi aberto.'));
     expect(find.text('Mensagem copiada'), findsOneWidget);
   });
 

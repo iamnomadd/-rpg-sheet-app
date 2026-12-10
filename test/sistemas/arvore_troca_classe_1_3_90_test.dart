@@ -9,6 +9,7 @@ import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:rpg_sheet_app/services/skill_tree_rules.dart';
 import 'package:rpg_sheet_app/services/skill_tree_templates.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:rpg_sheet_app/widgets/danger_button.dart';
 
 /// Ficha do Tormenta20 (PV/PM) com a árvore gerada para [className].
 Character _sheet(String className, {int pv = 20}) {
@@ -119,7 +120,7 @@ void main() {
     // De novo, agora trocando.
     await edit(tester, 'Paladino Sagrado');
     expect(find.byType(AlertDialog), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'Trocar árvore'));
+    await tester.tap(find.widgetWithText(DangerButton, 'Trocar árvore'));
     await settle(tester);
     expect(c.skillTree.every((n) => n['template'] == 'paladino' && nodeRank(n) == 0), isTrue);
     expectOtherFields(c, 'Paladino Sagrado');
@@ -138,7 +139,7 @@ void main() {
     expect(c.skillTree, isNotEmpty);
     expectOtherFields(c, 'Bardo');
     await edit(tester, 'Bardo 2');
-    await tester.tap(find.widgetWithText(FilledButton, 'Remover árvore'));
+    await tester.tap(find.widgetWithText(DangerButton, 'Remover árvore'));
     await settle(tester);
     expect(c.skillTree, isEmpty);
     expect(c.skillTreeBranches, isEmpty);
@@ -153,7 +154,7 @@ void main() {
     syncNodeStatBonus(c, pv);
     expect([c.resourceMaxValues['PV'], c.resourceValues['PV']], [30, 30]);
     await edit(tester, 'Paladino');
-    await tester.tap(find.widgetWithText(FilledButton, 'Trocar árvore'));
+    await tester.tap(find.widgetWithText(DangerButton, 'Trocar árvore'));
     await settle(tester);
     expect(c.resourceMaxValues['PV'], 20);
     expect(c.resourceValues['PV'], 20);
@@ -172,7 +173,7 @@ void main() {
     await pump(tester, c);
     expect(c.abilities, contains(nodeName(node)));
     await edit(tester, 'Mago');
-    await tester.tap(find.widgetWithText(FilledButton, 'Trocar árvore'));
+    await tester.tap(find.widgetWithText(DangerButton, 'Trocar árvore'));
     await settle(tester);
     expect(c.abilities, ['Golpe manual']);
     expect(c.abilityDescriptions['Golpe manual'], 'feita à mão');

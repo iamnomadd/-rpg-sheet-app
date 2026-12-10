@@ -86,7 +86,7 @@ extension _NpcSheetTabs on _NpcSheetScreenState {
               title: Text(name),
               subtitle: Text(
                   'Dano ${d['damage'] ?? '—'}${d['ammo'] != null ? ' • Munição ${d['ammo']}' : ''}'),
-              trailing: const Icon(Icons.edit_outlined),
+              trailing: const EditIcon(),
               onTap: () =>
                   _editAction(campaign, npc, sheet, name, weapon: true),
             ));
@@ -131,7 +131,7 @@ extension _NpcSheetTabs on _NpcSheetScreenState {
                 if ((sheet.abilityDescriptions[name] ?? '').isNotEmpty)
                   sheet.abilityDescriptions[name]!
               ].join(' • ')),
-              trailing: const Icon(Icons.edit_outlined),
+              trailing: const EditIcon(),
               onTap: () =>
                   _editAction(campaign, npc, sheet, name, weapon: false),
             ));

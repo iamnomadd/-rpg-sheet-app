@@ -11,7 +11,6 @@ import 'package:rpg_sheet_app/models/character.dart';
 import 'package:rpg_sheet_app/models/rpg_system.dart';
 import 'package:rpg_sheet_app/screens/character/skill_tree_screen.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
-import 'package:rpg_sheet_app/services/skill_tree_rules.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _red = 0xFFE05A5A;
@@ -110,7 +109,7 @@ void main() {
     expect(find.byIcon(Icons.help_outline), findsNothing);
     final button = _key('skill-tree-codex-button');
     expect(button, findsOneWidget);
-    expect(find.descendant(of: button, matching: find.text('Códice')), findsOneWidget);
+    expect(find.descendant(of: button, matching: find.text('Codex')), findsOneWidget);
     expect(find.descendant(of: button, matching: find.byIcon(Icons.menu_book_outlined)), findsOneWidget);
     await _finish(tester);
   });
@@ -119,7 +118,7 @@ void main() {
     await _pump(tester);
     await _openCodex(tester);
     final dialog = find.byType(AlertDialog);
-    expect(find.descendant(of: dialog, matching: find.text('Códice')), findsOneWidget);
+    expect(find.descendant(of: dialog, matching: find.text('Codex')), findsOneWidget);
     expect(_key('codex-branches'), findsOneWidget);
 
     final attack = _key('codex-branch-r1');
@@ -171,10 +170,14 @@ void main() {
     for (final id in ['unlocked', 'available', 'closed', 'level']) {
       expect(_key('codex-state-$id'), findsOneWidget, reason: id);
     }
-    expect(find.descendant(of: _key('codex-state-level'), matching: find.textContaining('nível 3')), findsWidgets);
+    // 2.5.0: textos curtos novos dos estados e a caixa "Aprimoramento" com as
+    // 3 linhas (no lugar da legenda "Talento → Façanha → Lenda").
+    expect(find.descendant(of: _key('codex-state-level'), matching: find.textContaining('nível')), findsWidgets);
     expect(find.descendant(of: dialog, matching: find.text('Progressão: cima → baixo')), findsNothing);
-    expect(find.descendant(of: dialog, matching: find.text('Talento → Façanha → Lenda')), findsOneWidget);
-    expect(find.descendant(of: dialog, matching: find.text(skillTreeRanksLegend)), findsOneWidget);
+    expect(find.descendant(of: dialog, matching: _key('codex-ranks')), findsOneWidget);
+    for (final line in ['1º ponto: a habilidade como foi aprendida.', '2º ponto: a versão aprimorada.', '3º ponto: o máximo da habilidade.']) {
+      expect(find.descendant(of: dialog, matching: find.text(line)), findsOneWidget, reason: line);
+    }
     await tester.tap(find.widgetWithText(FilledButton, 'Fechar'));
     await _settle(tester);
     expect(dialog, findsNothing);
@@ -182,7 +185,7 @@ void main() {
 
     await _pump(tester, ranks: false);
     await _openCodex(tester);
-    expect(find.text('Talento → Façanha → Lenda'), findsNothing);
+    expect(_key('codex-ranks'), findsNothing);
     await _finish(tester);
   });
 

@@ -57,26 +57,32 @@ class DetailMedallion extends StatelessWidget {
   }
 }
 
-/// Etiqueta pequena (categoria do item, "Nível N" do nó).
+/// Etiqueta pequena (categoria do item, "Nível N" do nó). 2.5.0: no esquema
+/// dos selos (fundo 10% do destaque, borda fina cheia, texto em goldLight);
+/// [color] troca o destaque (ex.: a cor do ramo da árvore).
 class DetailChip extends StatelessWidget {
   final String text;
 
   /// Chave do [Text] de dentro.
   final Key? textKey;
 
-  const DetailChip(this.text, {super.key, this.textKey});
+  /// Cor do selo (fundo 10%, borda e texto); sem ela, a do tema.
+  final Color? color;
+
+  const DetailChip(this.text, {super.key, this.textKey, this.color});
 
   @override
   Widget build(BuildContext context) {
     final palette = AbyssPalette.of(context);
+    final accent = color ?? palette.gold;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration: BoxDecoration(
-        color: palette.gold.withValues(alpha: .12),
+        color: accent.withValues(alpha: .10),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: palette.goldLine.withValues(alpha: .7)),
+        border: Border.all(color: accent, width: 1),
       ),
-      child: Text(text, key: textKey, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: palette.goldLight, fontWeight: FontWeight.w700)),
+      child: Text(text, key: textKey, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: color ?? palette.goldLight, fontWeight: FontWeight.w700)),
     );
   }
 }
@@ -175,16 +181,19 @@ class DetailStatusCard extends StatelessWidget {
 class DetailDescription extends StatelessWidget {
   final Widget child;
 
-  const DetailDescription({super.key, required this.child});
+  /// 2.5.0: cor da faixa lateral e do fundo (ex.: a do ramo); sem ela, a do tema.
+  final Color? color;
+
+  const DetailDescription({super.key, required this.child, this.color});
 
   @override
   Widget build(BuildContext context) {
     final palette = AbyssPalette.of(context);
     return Container(
       decoration: BoxDecoration(
-        color: palette.gold.withValues(alpha: .06),
+        color: (color ?? palette.gold).withValues(alpha: .06),
         borderRadius: const BorderRadius.horizontal(right: Radius.circular(10)),
-        border: Border(left: BorderSide(color: palette.goldLine, width: 2)),
+        border: Border(left: BorderSide(color: color ?? palette.goldLine, width: 2)),
       ),
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       child: child,

@@ -146,7 +146,7 @@ extension _MasterSession on _MasterScreenState {
                         : c.masterNotes,
                     maxLines: 4,
                     overflow: TextOverflow.ellipsis),
-                trailing: const Icon(Icons.edit_outlined),
+                trailing: const EditIcon(),
                 onTap: () => _editNotes(context, c, true))),
         Card(
             margin: cardSpacingMargin,
@@ -157,7 +157,7 @@ extension _MasterSession on _MasterScreenState {
                 title: const Text('Notas da campanha'),
                 subtitle: Text(c.notes.isEmpty ? 'Nenhuma nota.' : c.notes,
                     maxLines: 4, overflow: TextOverflow.ellipsis),
-                trailing: const Icon(Icons.edit_outlined),
+                trailing: const EditIcon(),
                 onTap: () => _editNotes(context, c, false))),
       ]);
   Future<void> _editNotes(

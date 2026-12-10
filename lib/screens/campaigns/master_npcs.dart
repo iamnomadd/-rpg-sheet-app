@@ -48,7 +48,7 @@ extension _MasterNpcs on _MasterScreenState {
                           autofocus: true,
                           decoration: const InputDecoration(labelText: 'Nome')),
                       const SizedBox(height: 10),
-                      DropdownButtonFormField<String>(
+                      DropdownButtonFormField<String>(style: abyssFieldValueStyle(context), 
                           value: kind,
                           decoration: const InputDecoration(labelText: 'Tipo'),
                           items: const ['NPC', 'Monstro', 'Aliado', 'Chefe']
@@ -57,7 +57,7 @@ extension _MasterNpcs on _MasterScreenState {
                               .toList(),
                           onChanged: (v) => setD(() => kind = v ?? kind)),
                       const SizedBox(height: 10),
-                      DropdownButtonFormField<String>(
+                      DropdownButtonFormField<String>(style: abyssFieldValueStyle(context), 
                           value: systemId,
                           decoration:
                               const InputDecoration(labelText: 'Sistema'),

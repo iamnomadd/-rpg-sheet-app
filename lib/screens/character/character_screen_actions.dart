@@ -120,7 +120,7 @@ mixin _CharacterScreenActions on _CharacterScreenStateBase {
             : '$className não tem árvore pronta. O progresso atual será perdido.'),
         actions: [
           OutlinedButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Manter a atual')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(hasTemplate ? 'Trocar árvore' : 'Remover árvore')),
+          DangerButton(onPressed: () => Navigator.pop(dialogContext, true), label: hasTemplate ? 'Trocar árvore' : 'Remover árvore'),
         ],
       ),
     );

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:provider/provider.dart';
 
 import '../../app/abyss_art_icon.dart';
@@ -12,6 +13,8 @@ import '../../widgets/card_spacing.dart';
 import '../../widgets/dispose_on_removed.dart';
 import '../../app/wide_layout.dart';
 import '../../widgets/grimorio_notice.dart';
+import '../../widgets/danger_button.dart';
+import '../../widgets/count_badge.dart';
 
 part 'system_editor_lists.dart';
 part 'system_editor_presets.dart';
@@ -19,16 +22,24 @@ part 'system_editor_presets.dart';
 class SystemEditorScreen extends StatefulWidget {
   final RpgSystem system;
 
-  const SystemEditorScreen({super.key, required this.system});
+  /// 2.5.0: abre já rolado até "Seções da ficha" (atalho do Codex da aba
+  /// Seções da ficha).
+  final bool openSections;
+
+  const SystemEditorScreen({super.key, required this.system, this.openSections = false});
 
   @override
   State<SystemEditorScreen> createState() => _SystemEditorScreenState();
 }
 
 class _SystemEditorScreenState extends _SystemEditorStateBase with _SystemEditorLists, _SystemEditorPresets {
+  final _scroll = ScrollController();
+  final _sectionsKey = GlobalKey();
+
   @override
   void initState() {
     super.initState();
+    if (widget.openSections) WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToSections());
     name = TextEditingController(text: widget.system.name);
     description = TextEditingController(text: widget.system.description);
     attributes = [...widget.system.attributes];
@@ -96,7 +107,7 @@ class _SystemEditorScreenState extends _SystemEditorStateBase with _SystemEditor
         content: const Text('As mudanças neste sistema ainda não foram salvas.'),
         actions: [
           OutlinedButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Continuar editando')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Sair sem salvar')),
+          DangerButton(onPressed: () => Navigator.pop(dialogContext, true), label: 'Sair sem salvar'),
         ],
       ),
     );
@@ -105,6 +116,7 @@ class _SystemEditorScreenState extends _SystemEditorStateBase with _SystemEditor
 
   @override
   void dispose() {
+    _scroll.dispose();
     name.dispose();
     description.dispose();
     attributeMaxPoints.dispose();
@@ -139,6 +151,28 @@ class _SystemEditorScreenState extends _SystemEditorStateBase with _SystemEditor
     }
   }
 
+  /// 2.5.0: rola até o card "Seções da ficha". A lista monta só o que está
+  /// perto da tela, então desce de tela em tela até o card existir.
+  Future<void> _scrollToSections() async {
+    for (var i = 0; i < 40 && mounted && _scroll.hasClients; i++) {
+      final position = _scroll.position;
+      if (_revealSections(position)) return;
+      if (position.pixels >= position.maxScrollExtent) return;
+      _scroll.jumpTo((position.pixels + position.viewportDimension * .8).clamp(0.0, position.maxScrollExtent));
+      await WidgetsBinding.instance.endOfFrame;
+    }
+  }
+
+  /// Mostra o card de Seções no topo (com um respiro), se ele já existe.
+  bool _revealSections(ScrollPosition position) {
+    final box = _sectionsKey.currentContext?.findRenderObject();
+    final viewport = box == null ? null : RenderAbstractViewport.maybeOf(box);
+    if (box == null || viewport == null) return false;
+    final target = viewport.getOffsetToReveal(box, 0).offset - 12;
+    _scroll.jumpTo(target.clamp(position.minScrollExtent, position.maxScrollExtent).toDouble());
+    return true;
+  }
+
   @override
   Widget build(BuildContext context) {
     final totalItems = attributes.length + skills.length + resources.length + sections.length;
@@ -162,6 +196,7 @@ class _SystemEditorScreenState extends _SystemEditorStateBase with _SystemEditor
         ],
       ),
       body: CenteredContent(child: ListView(
+        controller: _scroll,
         padding: const EdgeInsets.all(16),
         children: [
           Card(
@@ -211,7 +246,8 @@ class _SystemEditorScreenState extends _SystemEditorStateBase with _SystemEditor
           const SizedBox(height: 12),
           TextField(textCapitalization: TextCapitalization.sentences, 
             controller: description,
-            maxLines: 3,
+            minLines: 3,
+            maxLines: 6,
             decoration: const InputDecoration(
               labelText: 'Descrição',
               alignLabelWithHint: true,
@@ -263,6 +299,7 @@ class _SystemEditorScreenState extends _SystemEditorStateBase with _SystemEditor
             onReorder: (a, b) => _reorder(resources, a, b),
           ),
           _EditorSection(
+            key: _sectionsKey,
             title: 'Seções da ficha',
             art: 'assets/icons/sections/section_sections.webp',
             description: 'Áreas personalizadas exibidas na aba Seções.',
@@ -298,7 +335,7 @@ class _SystemEditorScreenState extends _SystemEditorStateBase with _SystemEditor
                 ),
                 if (attributeMode == 'dice') ...[
                   const SizedBox(height: 12),
-                  DropdownButtonFormField<int>(
+                  DropdownButtonFormField<int>(style: abyssFieldValueStyle(context), 
                     key: const ValueKey('attribute-die'),
                     initialValue: attributeDie,
                     decoration: const InputDecoration(labelText: 'Dado'),
@@ -454,6 +491,7 @@ class _EditorSection extends StatelessWidget {
   final ValueChanged<int>? onTapItem;
 
   const _EditorSection({
+    super.key,
     required this.title,
     required this.art,
     required this.description,
@@ -477,7 +515,8 @@ class _EditorSection extends StatelessWidget {
         title: Row(
           children: [
             Expanded(child: AbyssTabTitle(title, compact: true)),
-            Badge(label: Text('${items.length}')),
+            // 2.5.0: contador no esquema dos selos (antes o Badge rosa).
+            CountBadge.number(items.length, key: ValueKey('section-count-$title')),
           ],
         ),
         subtitle: Text(description),
@@ -517,12 +556,12 @@ class _EditorSection extends StatelessWidget {
                     children: [
                       IconButton(
                         tooltip: 'Renomear',
-                        icon: const Icon(Icons.edit_outlined),
+                        icon: const EditIcon(),
                         onPressed: () => onEdit(index),
                       ),
                       IconButton(
                         tooltip: 'Excluir',
-                        icon: const Icon(Icons.delete_outline),
+                        icon: const DeleteIcon(),
                         onPressed: () => onDelete(index),
                       ),
                     ],

@@ -13,6 +13,7 @@ import 'package:rpg_sheet_app/screens/systems/system_editor_screen.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:rpg_sheet_app/services/skill_tree_rules.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:rpg_sheet_app/widgets/danger_button.dart';
 
 const _flags = ['treeBranches', 'treeTiers', 'treeRanks', 'treeExclusive', 'treeAbilityLink'];
 
@@ -64,7 +65,8 @@ Future<bool> _tierLegendShown(WidgetTester tester) async {
   for (var i = 0; i < 4; i++) {
     await tester.pump(const Duration(milliseconds: 100));
   }
-  final shown = find.descendant(of: find.byType(AlertDialog), matching: find.text('Talento → Façanha → Lenda')).evaluate().isNotEmpty;
+  // 2.5.0: a legenda virou a caixa "Aprimoramento" do Codex.
+  final shown = find.descendant(of: find.byType(AlertDialog), matching: find.byKey(const ValueKey('codex-ranks'))).evaluate().isNotEmpty;
   await tester.tap(find.widgetWithText(FilledButton, 'Fechar'));
   for (var i = 0; i < 4; i++) {
     await tester.pump(const Duration(milliseconds: 100));
@@ -331,7 +333,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('node-primary-action')));
       await settle(tester);
       expect(find.text('Remover a habilidade?'), findsOneWidget);
-      await tester.tap(find.widgetWithText(FilledButton, 'Remover'));
+      await tester.tap(find.widgetWithText(DangerButton, 'Remover'));
       await settle(tester);
       expect(nodeRank(c.skillTree.single), 0);
       expect(c.abilities, isEmpty);

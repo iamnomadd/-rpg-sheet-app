@@ -139,15 +139,20 @@ extension _CharacterScreenBody on _CharacterScreenState {
       onEdit: _editBasic,
       actions: _SheetHeaderActions(character: c, system: system, wide: wide, split: split, onToggleSplit: _toggleSplitMode, onMasterRequests: _manageMasterRequests),
     );
+    // 2.5.0: barra compacta por cima do topo (character_compact_bar.dart).
+    final compactBar = _SheetCompactBar(show: _showTitle, name: c.name, reduceMotion: reduceMotion);
     if (leftId == null) {
-      return NestedScrollView(
-        controller: _outerScroll,
-        headerSliverBuilder: (context, innerBoxIsScrolled) => [
-          SliverToBoxAdapter(child: _centerIf(centered, header)),
-          tabsHeader,
-        ],
-        body: pages,
-      );
+      return Stack(children: [
+        NestedScrollView(
+          controller: _outerScroll,
+          headerSliverBuilder: (context, innerBoxIsScrolled) => [
+            _PinnedTailSliver(pinExtent: sheetCompactBarHeight, child: _centerIf(centered, header)),
+            tabsHeader,
+          ],
+          body: pages,
+        ),
+        compactBar,
+      ]);
     }
     // Modo dividido: painel esquerdo (cabeçalho + seletor + aba
     // escolhida, tudo rola junto), divisória e a coluna direita com a
@@ -162,14 +167,17 @@ extension _CharacterScreenBody on _CharacterScreenState {
         SizedBox(
           key: const ValueKey('sheet-split-left'),
           width: leftWidth,
-          child: NestedScrollView(
-            controller: _leftScroll,
-            headerSliverBuilder: (context, innerBoxIsScrolled) => [
-              SliverToBoxAdapter(child: CenteredContent(child: header)),
-              SliverToBoxAdapter(child: CenteredContent(child: _splitSelector(context, visible, leftId, state.themeId))),
-            ],
-            body: _centerIf(true, KeyedSubtree(key: ValueKey('sheet-split-left-$leftId'), child: _tabPage(leftId, c, system)), id: leftId),
-          ),
+          child: Stack(children: [
+            NestedScrollView(
+              controller: _leftScroll,
+              headerSliverBuilder: (context, innerBoxIsScrolled) => [
+                _PinnedTailSliver(pinExtent: sheetCompactBarHeight, child: CenteredContent(child: header)),
+                SliverToBoxAdapter(child: CenteredContent(child: _splitSelector(context, visible, leftId, state.themeId))),
+              ],
+              body: _centerIf(true, KeyedSubtree(key: ValueKey('sheet-split-left-$leftId'), child: _tabPage(leftId, c, system)), id: leftId),
+            ),
+            compactBar,
+          ]),
         ),
         _SplitDivider(
           key: const ValueKey('sheet-split-divider'),

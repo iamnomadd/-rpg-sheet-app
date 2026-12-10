@@ -63,8 +63,9 @@ void main() {
     expect(find.descendant(of: _codexButton, matching: find.byIcon(Icons.menu_book_outlined)), findsOneWidget);
     await _openLegend(tester);
     final dialog = find.byType(AlertDialog);
-    expect(find.descendant(of: dialog, matching: find.text('Códice')), findsOneWidget);
-    for (final text in ['Desbloqueada', 'Disponível', 'Fechada', 'Talento → Façanha → Lenda', skillTreeRanksLegend]) {
+    expect(find.descendant(of: dialog, matching: find.text('Codex')), findsOneWidget);
+    // 2.5.0: a legenda do Aprimoramento virou a caixa com as 3 linhas.
+    for (final text in ['Desbloqueada', 'Disponível', 'Fechada', 'Talento', 'Façanha', 'Lenda', '1º ponto: a habilidade como foi aprendida.']) {
       expect(find.descendant(of: dialog, matching: find.text(text)), findsWidgets, reason: text);
     }
     expect(find.byKey(const ValueKey('codex-state-level')), findsOneWidget);
@@ -84,6 +85,7 @@ void main() {
     expect(find.byKey(const ValueKey('codex-states')), findsOneWidget);
     expect(find.descendant(of: dialog, matching: find.text('Talento → Façanha → Lenda')), findsNothing);
     expect(find.descendant(of: dialog, matching: find.text(skillTreeRanksLegend)), findsNothing);
+    expect(find.byKey(const ValueKey('codex-ranks')), findsNothing);
     await _finish(tester);
   });
 

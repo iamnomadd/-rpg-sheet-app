@@ -107,7 +107,8 @@ class _CountChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Chip(
-      avatar: CircleAvatar(child: Text('$value')),
+      // 2.5.0: círculo fixo com o número encaixado (antes cortava no avatar).
+      avatar: CountBadge.number(value, key: ValueKey('count-chip-$label'), size: 24),
       label: Text(label),
       visualDensity: VisualDensity.compact,
     );

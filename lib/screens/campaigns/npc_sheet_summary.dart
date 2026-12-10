@@ -227,7 +227,7 @@ extension _NpcSheetSummary on _NpcSheetScreenState {
                         key: const ValueKey('npc-attribute-codex'),
                         onPressed: () => showAttributeCodex(context, codexSystem),
                         icon: const Icon(Icons.menu_book_outlined, size: 18),
-                        label: const Text('Códice'),
+                        label: const Text('Codex'),
                       ),
                     ],
                     const SizedBox(height: 10),
@@ -422,7 +422,7 @@ extension _NpcSheetSummary on _NpcSheetScreenState {
                         IconButton(
                             onPressed: () =>
                                 _editIdentity(campaign, npc, sheet),
-                            icon: const Icon(Icons.edit_outlined)),
+                            icon: const EditIcon()),
                       ]),
                       if (sheet.background.trim().isNotEmpty) ...[
                         const SizedBox(height: 12),

@@ -49,7 +49,8 @@ class _HeaderNameBlock extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               // Só indicação: o toque é o do bloco inteiro.
-              ExcludeSemantics(child: Icon(Icons.edit, key: const ValueKey('sheet-header-edit-icon'), size: 15, color: palette.creamMuted)),
+              // 2.5.0: Icons.edit_outlined na cor do tema, como todos os lápis.
+              ExcludeSemantics(child: Icon(Icons.edit_outlined, key: const ValueKey('sheet-header-edit-icon'), size: 15, color: palette.gold)),
             ]),
             if (details.isNotEmpty) ...[
               const SizedBox(height: 2),
