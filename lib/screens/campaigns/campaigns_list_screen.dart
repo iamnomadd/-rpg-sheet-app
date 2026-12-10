@@ -25,7 +25,8 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
       builder: (_) => AlertDialog(
         actionsOverflowDirection: VerticalDirection.up,
         title: const Text('Nova campanha'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
+        contentPadding: kKeyboardFormDialogPadding,
+        content: KeyboardFormContent(child: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(
             textCapitalization: TextCapitalization.sentences,
             controller: name,
@@ -39,15 +40,15 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
             minLines: 3,
             maxLines: 5,
           ),
-        ]),
-        actions: [
+        ])),
+        actions: abyssDialogActions([
           OutlinedButton(
               onPressed: () => Navigator.pop(context),
               child: const Text('Cancelar')),
           FilledButton(
               onPressed: () => Navigator.pop(context, true),
               child: const Text('Criar')),
-        ],
+        ]),
       ),
     );
     if (result != true || name.text.trim().isEmpty || !context.mounted) return;
@@ -328,12 +329,12 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
         title: const Text('Excluir campanha?'),
         content: Text(
             'A campanha “${campaign.name}” será excluída. As fichas não serão apagadas.'),
-        actions: [
+        actions: abyssDialogActions([
           OutlinedButton(
               onPressed: () => Navigator.pop(context, false),
               child: const Text('Cancelar')),
           DangerButton(onPressed: () => Navigator.pop(context, true), label: 'Excluir'),
-        ],
+        ]),
       ),
     );
     if (ok == true && context.mounted) {

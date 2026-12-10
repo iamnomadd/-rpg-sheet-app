@@ -111,7 +111,8 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
           return AlertDialog(
             actionsOverflowDirection: VerticalDirection.up,
             title: Text(editing ? 'Editar ${widget.singular}' : 'Adicionar ${widget.singular}'),
-            content: SingleChildScrollView(
+            contentPadding: kKeyboardFormDialogPadding,
+            content: KeyboardFormContent(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 TextField(
                   controller: name,
@@ -207,7 +208,7 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
                 TextField(controller: description, textCapitalization: TextCapitalization.sentences, minLines: 3, maxLines: 6, decoration: const InputDecoration(labelText: 'Descrição', hintText: 'Detalhes, efeitos, observações...')),
               ]),
             ),
-            actions: [
+            actions: abyssDialogActions([
               OutlinedButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancelar')),
               FilledButton(
                 onPressed: () {
@@ -248,7 +249,7 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
                 },
                 child: const Text('Salvar'),
               ),
-            ],
+            ]),
           );
         },
       ),

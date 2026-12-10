@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'danger_button.dart';
+import 'short_buttons.dart';
 
 /// Pergunta antes de excluir. Retorna true só se o usuário confirmar; Cancelar
 /// ou fechar tocando fora retorna false.
@@ -16,11 +17,11 @@ Future<bool> confirmDelete(
       actionsOverflowDirection: VerticalDirection.up,
       title: Text(title),
       content: Text(message),
-      actions: [
+      actions: abyssDialogActions([
         OutlinedButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
         // 2.5.0: ação perigosa na cor de alerta, com a lixeira.
         DangerButton(onPressed: () => Navigator.pop(dialogContext, true), label: confirmLabel),
-      ],
+      ]),
     ),
   );
   return result == true;

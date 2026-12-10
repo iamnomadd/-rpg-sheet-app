@@ -6,7 +6,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
-import 'package:rpg_sheet_app/app/abyss_theme.dart';
 import 'package:rpg_sheet_app/app/app.dart';
 import 'package:rpg_sheet_app/models/character.dart';
 import 'package:rpg_sheet_app/models/rpg_system.dart';
@@ -112,93 +111,57 @@ void main() {
     expect(find.descendant(of: _page(1), matching: find.text('Grimório')), findsOneWidget);
   });
 
-  // 2.7.0: a carta de tarô limita as habilidades e mostra "+N" (uma
-  // página); as páginas de 9:16 ficam só para fichas com recursos demais.
-  testWidgets('ficha grande (12 habilidades): 1 carta, "+N", nenhum item cortado', (tester) async {
+  testWidgets('ficha grande (12 habilidades com descrição): 2+ páginas de 9:16, nenhum item cortado, "1/2"', (tester) async {
     final c = _sheet(count: 12);
     final sizes = await _sizes(tester, c);
-    expect(sizes, hasLength(1));
-    expect(sizes.single.width, shareCardWidth);
-    expect(sizes.single.height, inInclusiveRange(shareCardMinHeight, shareCardMaxHeight));
-
-    final errors = await _pumpScreen(tester, c, size: const Size(800, 3000));
-    expect(errors, isEmpty, reason: errors.join('\n'));
-    final page = _page(1);
-    final box = tester.getRect(page);
-    final shown = c.abilities.where((name) => _key('share-ability-$name').evaluate().isNotEmpty).toList();
-    expect(shown, isNotEmpty);
-    for (final name in shown) {
-      final rect = tester.getRect(_key('share-ability-$name'));
-      expect(rect.top >= box.top && rect.bottom <= box.bottom, isTrue, reason: '$name cortada');
-    }
-    expect(tester.widget<Text>(_key('share-abilities-more')).data, '+${c.abilities.length - shown.length}');
-    expect(_key('share-page-number'), findsNothing);
-    expect(_page(2), findsNothing);
-  });
-
-  testWidgets('recursos demais: páginas de 9:16, nenhum item cortado, "1/2" e "(cont.)"', (tester) async {
-    final many = [for (var i = 1; i <= 30; i++) 'Recurso $i'];
-    final system = RpgSystem(id: 's', name: 'Abismo', resources: many, attributes: ['Força', 'Destreza', 'Vigor']);
-    final c = _sheet(count: 2)
-      ..resourceValues = {for (final r in many) r: 5}
-      ..resourceMaxValues = {for (final r in many) r: 10};
-    late List<Size> sizes;
-    final state = await _state();
-    await tester.pumpWidget(ChangeNotifierProvider<AppState>.value(
-      value: state,
-      child: MaterialApp(
-        theme: buildAppTheme('abyss', false),
-        home: Builder(builder: (context) {
-          sizes = shareCardPageSizes(context, c, system);
-          return const SizedBox();
-        }),
-      ),
-    ));
     expect(sizes.length, greaterThanOrEqualTo(2));
     for (final size in sizes) {
       expect(size, const Size(shareCardWidth, shareCardMaxHeight));
     }
-    tester.view.physicalSize = const Size(800, 4000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(ChangeNotifierProvider<AppState>.value(
-      value: state,
-      child: MaterialApp(theme: buildAppTheme('abyss', false), home: CharacterShareImageScreen(character: c, system: system)),
-    ));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(tester.takeException(), isNull);
+
+    final errors = await _pumpScreen(tester, c, size: const Size(800, 3000));
+    expect(errors, isEmpty, reason: errors.join('\n'));
     final pages = [for (var n = 1; n <= sizes.length; n++) _page(n)];
+    for (final page in pages) {
+      expect(page, findsOneWidget);
+      expect(tester.getSize(page), const Size(shareCardWidth, shareCardMaxHeight));
+    }
+    // Rodapé com o número da página.
     for (var n = 1; n <= pages.length; n++) {
       expect(find.descendant(of: pages[n - 1], matching: find.text('$n/${pages.length}')), findsOneWidget);
     }
-    for (final r in many) {
-      final rect = tester.getRect(_key('share-resource-$r'));
+    // Cada habilidade aparece uma vez, inteira dentro de uma página.
+    for (final name in c.abilities) {
+      final ability = _key('share-ability-$name');
+      expect(ability, findsOneWidget, reason: name);
+      final rect = tester.getRect(ability);
       final inside = pages.where((page) {
         final box = tester.getRect(page);
         return rect.top >= box.top && rect.bottom <= box.bottom;
       });
-      expect(inside, hasLength(1), reason: '$r cortado entre páginas');
+      expect(inside, hasLength(1), reason: '$name cortada entre páginas');
     }
-    expect(find.descendant(of: pages[1], matching: _key('share-small-name')), findsOneWidget);
+    // Página 1: cabeçalho completo; depois, só o nome pequeno e o "(cont.)".
+    expect(find.descendant(of: pages[0], matching: _key('share-subtitle')), findsOneWidget);
     expect(find.descendant(of: pages[1], matching: _key('share-subtitle')), findsNothing);
+    expect(find.descendant(of: pages[1], matching: _key('share-small-name')), findsOneWidget);
+    expect(find.descendant(of: pages[1], matching: find.text('HABILIDADES (CONT.)')), findsOneWidget);
   });
 
-  testWidgets('todos os recursos aparecem; habilidades que não cabem viram "+N"', (tester) async {
+  testWidgets('todos os recursos e todas as habilidades aparecem (sem "+N")', (tester) async {
     final c = _sheet(count: 8, descriptions: false);
     await _pumpScreen(tester, c, size: const Size(800, 3000));
     for (final r in _resources) {
       expect(_key('share-resource-$r'), findsOneWidget, reason: r);
     }
-    final shown = c.abilities.where((name) => _key('share-ability-$name').evaluate().isNotEmpty).length;
-    final more = _key('share-abilities-more');
-    if (shown < c.abilities.length) {
-      expect(tester.widget<Text>(more).data, '+${c.abilities.length - shown}');
-    } else {
-      expect(more, findsNothing);
+    for (final name in c.abilities) {
+      expect(_key('share-ability-$name'), findsOneWidget, reason: name);
     }
+    expect(find.textContaining('recursos'), findsNothing);
+    expect(find.textContaining(RegExp(r'^\+\d+ habilidades')), findsNothing);
   });
 
-  testWidgets('fontes: nome 20 (títulos), subtítulo 13, seção 11 dourado, conteúdo 13, sem descrição', (tester) async {
+  testWidgets('fontes: nome 22/500, subtítulo 13, seção 11 dourado, conteúdo 13, descrição 12', (tester) async {
     final c = _sheet(count: 1)..conditions = [];
     c.abilities.add('Sem texto');
     c.abilityDetails['Sem texto'] = {'category': 'Passiva'};
@@ -206,19 +169,23 @@ void main() {
     final card = _page(1);
     Text text(String data) => tester.widget<Text>(find.descendant(of: card, matching: find.text(data)));
 
-    expect(text('Ana').style?.fontSize, 20);
-    expect(text('Ana').style?.fontFamily, abyssTitleFontFamily);
+    expect(text('Ana').style?.fontSize, 22);
+    expect(text('Ana').style?.fontWeight, FontWeight.w500);
     expect(tester.widget<Text>(_key('share-subtitle')).style?.fontSize, 13);
     final section = tester.widget<Text>(find.descendant(of: card, matching: find.text('ATRIBUTOS')));
     expect(section.style?.fontSize, 11);
     expect(section.style?.letterSpacing, greaterThan(0));
     expect(section.style?.color, text('HABILIDADES').style?.color);
-    // Atributos: nome 11 (secundário) embaixo da arte e do dado.
-    expect(text('Força').style?.fontSize, 11);
-    // "Nenhuma condição ativa" no rodapé.
-    expect(text('Nenhuma condição ativa').style?.fontSize, 11);
+    // Atributos: nome e valor 13; valor em 500.
+    expect(text('Força').style?.fontSize, 13);
+    expect(text('Força').style?.fontWeight, FontWeight.w400);
+    // "Nenhuma condição ativa": 13, peso normal, cor apagada.
+    final none = text('Nenhuma condição ativa');
+    expect(none.style?.fontSize, 13);
+    expect(none.style?.fontWeight, FontWeight.w400);
+    expect(none.style?.color, text('Força').style?.color);
 
-    // Habilidade: nome (500) + " · detalhe" (13) numa linha, sem descrição.
+    // Habilidade: nome (500) + " · detalhe" (13) numa linha; descrição 12.
     final rich = tester.widget<RichText>(find.descendant(of: _key('share-ability-Habilidade 1'), matching: find.byType(RichText)).first);
     final spans = (rich.text as TextSpan).children!.first as TextSpan;
     final name = spans.children![0] as TextSpan;
@@ -228,9 +195,15 @@ void main() {
     expect(name.style?.fontWeight, FontWeight.w500);
     expect(detail.text, startsWith(' · '));
     expect(detail.style?.fontSize, 13);
+    expect(detail.style?.fontWeight, FontWeight.w400);
     expect(rich.maxLines, 1);
-    expect(_key('share-ability-description-Habilidade 1'), findsNothing);
+    final description = tester.widget<Text>(_key('share-ability-description-Habilidade 1'));
+    expect(description.style?.fontSize, 12);
+    expect(description.maxLines, 2);
+    expect(description.overflow, TextOverflow.ellipsis);
+    // Sem descrição: só a primeira linha.
     expect(_key('share-ability-Sem texto'), findsOneWidget);
+    expect(_key('share-ability-description-Sem texto'), findsNothing);
   });
 
   for (final size in const [Size(320, 568), Size(1920, 1080)]) {

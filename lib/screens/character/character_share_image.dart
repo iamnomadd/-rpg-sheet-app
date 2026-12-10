@@ -20,9 +20,7 @@ import 'character_sprites.dart';
 import 'skill_tree_screen.dart' show skillTreeRoman;
 import 'custom_sprite.dart';
 import '../../widgets/grimorio_notice.dart';
-import '../../widgets/tarot_card.dart';
 import '../../widgets/text_growth.dart';
-import '../../app/abyss_attribute_art.dart';
 
 part 'character_share_pages.dart';
 

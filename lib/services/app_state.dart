@@ -119,6 +119,7 @@ class AppState extends _AppStateBase with _AppStateLoad, _AppStateSave, _AppStat
         largeText = prefs.getBool('large_text') ?? false;
         compactMode = prefs.getBool('compact_mode') ?? false;
         reduceAnimations = prefs.getBool('reduce_animations') ?? false;
+        oledBackground = prefs.getBool('oled_background') ?? false;
         masterToolsEnabled = prefs.getBool('master_tools_enabled') ?? false;
         autoSync = prefs.getBool('auto_sync') ?? true;
         lastKnownAppAdmin = prefs.getBool('last_known_app_admin') ?? false;
@@ -181,6 +182,8 @@ class AppState extends _AppStateBase with _AppStateLoad, _AppStateSave, _AppStat
   /// Os dados continuam na memória (e a sincronização, se ligada, segue).
   @override
   Future<void> save({bool markLocalChange = true}) async {
+    // 2.8.0: os dados podem ter mudado (as fichas mudam no lugar).
+    dataRevision++;
     Object? failure;
     SharedPreferences? prefs;
     try {
@@ -195,6 +198,7 @@ class AppState extends _AppStateBase with _AppStateLoad, _AppStateSave, _AppStat
         await prefs.setBool('large_text', largeText),
         await prefs.setBool('compact_mode', compactMode),
         await prefs.setBool('reduce_animations', reduceAnimations),
+        await prefs.setBool('oled_background', oledBackground),
         await prefs.setBool('master_tools_enabled', masterToolsEnabled),
         await prefs.setBool('auto_sync', autoSync),
       ];
@@ -429,6 +433,15 @@ abstract class _AppStateBase extends ChangeNotifier {
   bool largeText = false;
   bool compactMode = false;
   bool reduceAnimations = false;
+
+  /// 2.8.0: "Fundo OLED" (só neste aparelho): fundo, barra e trilhas em
+  /// preto absoluto, sem gradiente nem fumaça.
+  bool oledBackground = false;
+
+  /// 2.8.0 — sobe a cada gravação dos dados (fichas, sistemas e campanhas
+  /// mudam no lugar): quem observa só a própria ficha com `select` usa isto
+  /// para saber que ela pode ter mudado.
+  int dataRevision = 0;
   bool masterToolsEnabled = false;
   bool autoSync = true;
 

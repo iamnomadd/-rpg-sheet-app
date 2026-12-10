@@ -11,6 +11,7 @@ import '../../widgets/card_spacing.dart';
 import '../../app/wide_layout.dart';
 import '../../widgets/grimorio_notice.dart';
 import '../../widgets/danger_button.dart';
+import '../../widgets/short_buttons.dart';
 
 class SystemsScreen extends StatefulWidget {
   const SystemsScreen({super.key});
@@ -350,13 +351,13 @@ class _SystemsScreenState extends State<SystemsScreen> {
         content: Text(
           'O sistema "${system.name}" será removido. Personagens existentes não serão apagados.',
         ),
-        actions: [
+        actions: abyssDialogActions([
           OutlinedButton(
             onPressed: () => Navigator.pop(context, false),
             child: const Text('Cancelar'),
           ),
           DangerButton(onPressed: () => Navigator.pop(context, true), label: 'Excluir'),
-        ],
+        ]),
       ),
     );
 

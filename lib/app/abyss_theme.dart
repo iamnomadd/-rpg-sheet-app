@@ -45,6 +45,9 @@ abstract final class AbyssColors {
   static const smoke = Color(0xFF6B3FA0);
 }
 
+/// 2.8.0: preto absoluto do "Fundo OLED".
+const Color kOledBlack = Color(0xFF000000);
+
 /// Paleta do design do Abissal para um tema (os mesmos campos de
 /// [AbyssColors]). Fica no `ThemeData` como extensão; os widgets e pintores do
 /// design leem com [AbyssPalette.of].
@@ -83,6 +86,36 @@ class AbyssPalette extends ThemeExtension<AbyssPalette> {
   /// a 50% (antes, [goldLine] a 70%). O destaque cheio fica só nos botões,
   /// seleção, itens ativos e na moldura da carta de tarô.
   Color get frameLine => gold.withValues(alpha: .5);
+
+  /// 2.8.0 — fundo das janelas (diálogos, folhas, menus, listas suspensas e
+  /// cartas de tarô): o card com 3% do destaque e depois 25% de preto. Os
+  /// cards, o fundo da tela e os campos não mudam; [raised] continua nos
+  /// outros usos.
+  /// Canais em 8 bits, arredondados a cada passo (metade para o par), como
+  /// nos exemplos do pedido (Clássico #121518, Vampírico #120F10, Arcano
+  /// #161220).
+  Color get overlay {
+    int round8(double v) {
+      final floor = v.floorToDouble();
+      if ((v - floor - .5).abs() < 1e-9) return floor.toInt().isEven ? floor.toInt() : floor.toInt() + 1;
+      return v.round();
+    }
+
+    int channel(double card, double gold) => round8(round8(card * 255 * .97 + gold * 255 * .03) * .75);
+    return Color.fromARGB(255, channel(card.r, gold.r), channel(card.g, gold.g), channel(card.b, gold.b));
+  }
+
+  /// 2.8.0 — "Fundo OLED": fundo, barra e trilhas em preto absoluto, sem
+  /// gradiente nem fumaça (fumaça transparente). Destaques, cards, janelas
+  /// ([overlay]) e personagens não mudam.
+  AbyssPalette oled() => copyWith(
+        backgroundTop: kOledBlack,
+        backgroundMiddle: kOledBlack,
+        backgroundBottom: kOledBlack,
+        bar: kOledBlack,
+        track: kOledBlack,
+        smoke: const Color(0x00000000),
+      );
 
   const AbyssPalette({
     required this.backgroundTop,
@@ -313,7 +346,8 @@ ThemeData buildAbyssTheme([AbyssPalette p = AbyssPalette.abyss]) {
   // (card, diálogo e preenchimento do campo), sem pontos nos cantos.
   final fieldBackground = Color.alphaBlend(p.track, p.card);
   final cardFrame = AbyssFrameBorder(side: BorderSide(color: p.outline, width: 2), innerColor: p.frameLine, background: p.card);
-  final dialogFrame = AbyssFrameBorder(side: BorderSide(color: p.outline, width: 2), innerColor: p.goldLine, background: p.raised);
+  // 2.8.0: janelas no fundo [AbyssPalette.overlay].
+  final dialogFrame = AbyssFrameBorder(side: BorderSide(color: p.outline, width: 2), innerColor: p.goldLine, background: p.overlay);
   final inputBorder = AbyssInputBorder(borderSide: BorderSide(color: p.goldLine), background: fieldBackground);
 
   final base = ThemeData(
@@ -401,7 +435,7 @@ ThemeData buildAbyssTheme([AbyssPalette p = AbyssPalette.abyss]) {
     dialogTheme: DialogThemeData(
       // 2.7.0: escurecimento de 70% atrás de todos os diálogos (showDialog).
       barrierColor: kAbyssDialogBarrierColor,
-      backgroundColor: p.raised,
+      backgroundColor: p.overlay,
       surfaceTintColor: Colors.transparent,
       shape: dialogFrame,
       // 1.3.103: em tela larga o diálogo não passa de 560 (no celular ele já
@@ -409,7 +443,7 @@ ThemeData buildAbyssTheme([AbyssPalette p = AbyssPalette.abyss]) {
       constraints: const BoxConstraints(minWidth: 280, maxWidth: kDialogMaxWidth),
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: p.raised,
+      backgroundColor: p.overlay,
       surfaceTintColor: Colors.transparent,
       shape: AbyssSheetBorder(outlineColor: p.outline, lineColor: p.goldLine),
       clipBehavior: Clip.antiAlias,
@@ -417,9 +451,18 @@ ThemeData buildAbyssTheme([AbyssPalette p = AbyssPalette.abyss]) {
       dragHandleColor: p.gold.withValues(alpha: .7),
     ),
     popupMenuTheme: PopupMenuThemeData(
-      color: p.raised,
+      color: p.overlay,
       surfaceTintColor: Colors.transparent,
-      shape: AbyssFrameBorder(chamfer: 8, side: BorderSide(color: p.outline, width: 2), innerColor: p.goldLine, ornaments: false, background: p.raised),
+      shape: AbyssFrameBorder(chamfer: 8, side: BorderSide(color: p.outline, width: 2), innerColor: p.goldLine, ornaments: false, background: p.overlay),
+    ),
+    // 2.8.0: listas suspensas (DropdownButton usa canvasColor; DropdownMenu, o
+    // menuStyle) no fundo das janelas.
+    canvasColor: p.overlay,
+    dropdownMenuTheme: DropdownMenuThemeData(
+      menuStyle: MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(p.overlay),
+        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+      ),
     ),
     chipTheme: abyssChipTheme(p),
     floatingActionButtonTheme: FloatingActionButtonThemeData(

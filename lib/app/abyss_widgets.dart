@@ -79,23 +79,30 @@ class AbyssBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = AbyssPalette.of(context);
+    // 2.8.0: "Fundo OLED" (fundo de uma cor só e fumaça transparente): cor
+    // sólida, sem gradiente nem fumaça.
+    final solid = p.backgroundTop == p.backgroundMiddle && p.backgroundMiddle == p.backgroundBottom;
+    final smoke = p.smoke.a > 0;
     return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [p.backgroundTop, p.backgroundMiddle, p.backgroundBottom],
-          stops: const [0, .52, 1],
-        ),
-      ),
+      decoration: solid
+          ? BoxDecoration(color: p.backgroundTop)
+          : BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [p.backgroundTop, p.backgroundMiddle, p.backgroundBottom],
+                stops: const [0, .52, 1],
+              ),
+            ),
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Positioned.fill(
-            child: IgnorePointer(
-              child: RepaintBoundary(child: CustomPaint(painter: AbyssSmokePainter(color: p.smoke))),
+          if (smoke)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: RepaintBoundary(child: CustomPaint(key: const ValueKey('abyss-smoke'), painter: AbyssSmokePainter(color: p.smoke))),
+              ),
             ),
-          ),
           child,
         ],
       ),

@@ -67,6 +67,13 @@ const _themeCharacterSprites = <String, Map<String, String>>{
     'agony': 'assets/character2d/infernal_demon_agony.png',
     'normal': 'assets/character2d/infernal_demon_normal.png',
   },
+  // 2.8.0: Lobo Prata (lobisomem), em arte pintada.
+  'ocean': {
+    'incapacitated': 'assets/character2d/werewolf_silver_incapacitated.png',
+    'critical': 'assets/character2d/werewolf_silver_critical.png',
+    'agony': 'assets/character2d/werewolf_silver_agony.png',
+    'normal': 'assets/character2d/werewolf_silver_normal.png',
+  },
   // 2.1.0: Arcano (mago), em arte pintada (ver [characterArtStyleFor]).
   'arcane': {
     'incapacitated': 'assets/character2d/arcane_incapacitated.png',
@@ -91,6 +98,7 @@ const _themeCharacterArtStyles = <String, CharacterArtStyle>{
   'vampire': CharacterArtStyle.painted,
   'cyberpunk': CharacterArtStyle.painted,
   'infernal': CharacterArtStyle.painted,
+  'ocean': CharacterArtStyle.painted,
 };
 
 /// Estilo da arte do personagem 2D no tema [themeId] (padrão: pixel).

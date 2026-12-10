@@ -12,6 +12,7 @@ import '../../app/wide_layout.dart';
 import '../../widgets/grimorio_notice.dart';
 import '../../widgets/danger_button.dart';
 import '../../widgets/wide_button.dart';
+import '../../widgets/short_buttons.dart';
 
 class ImportExportScreen extends StatefulWidget {
   const ImportExportScreen({super.key});
@@ -113,7 +114,7 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
                 ],
               ),
             ),
-            actions: [
+            actions: abyssDialogActions([
               OutlinedButton(
                 onPressed: () => Navigator.pop(dialogContext, false),
                 child: const Text('Cancelar'),
@@ -125,7 +126,7 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
                 label: 'Restaurar selecionados',
                 icon: const Icon(Icons.restore),
               ),
-            ],
+            ]),
           ),
         ),
       );

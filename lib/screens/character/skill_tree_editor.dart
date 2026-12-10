@@ -70,7 +70,8 @@ extension _SkillTreeEditor on _SkillTreeScreenState {
         builder: (context, setDialogState) => AlertDialog(
           actionsOverflowDirection: VerticalDirection.up,
           title: Text(editing ? 'Editar habilidade da árvore' : 'Nova habilidade da árvore'),
-          content: SingleChildScrollView(
+          contentPadding: kKeyboardFormDialogPadding,
+          content: KeyboardFormContent(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -267,7 +268,7 @@ extension _SkillTreeEditor on _SkillTreeScreenState {
               ],
             ),
           ),
-          actions: [
+          actions: abyssDialogActions([
             OutlinedButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancelar')),
             FilledButton(
               onPressed: () {
@@ -302,7 +303,7 @@ extension _SkillTreeEditor on _SkillTreeScreenState {
               },
               child: const Text('Salvar'),
             ),
-          ],
+          ]),
         ),
       ),
       ),
@@ -449,10 +450,10 @@ extension _SkillTreeEditor on _SkillTreeScreenState {
                 title: Text('Remover também a habilidade $linked das Habilidades'),
               ),
           ]),
-          actions: [
+          actions: abyssDialogActions([
             OutlinedButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
             DangerButton(onPressed: () => Navigator.pop(dialogContext, true), label: 'Excluir'),
-          ],
+          ]),
         ),
       ),
     );

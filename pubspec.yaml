@@ -1,7 +1,7 @@
 name: rpg_sheet_app
 description: "Grimório — fichas de RPG simples, com sistemas próprios, árvore de habilidades, campanhas e Modo Mestre."
 publish_to: "none"
-version: 2.7.0+227
+version: 2.8.0+228
 environment:
   sdk: ">=3.5.0 <4.0.0"
 
@@ -56,6 +56,10 @@ flutter:
     - assets/character2d/vampire_painted_agony.png
     - assets/character2d/vampire_painted_critical.png
     - assets/character2d/vampire_painted_incapacitated.png
+    - assets/character2d/werewolf_silver_normal.png
+    - assets/character2d/werewolf_silver_agony.png
+    - assets/character2d/werewolf_silver_critical.png
+    - assets/character2d/werewolf_silver_incapacitated.png
     - assets/icons/action/
     - assets/icons/tabs/
     - assets/icons/resources/

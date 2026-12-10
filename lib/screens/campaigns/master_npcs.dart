@@ -42,7 +42,8 @@ extension _MasterNpcs on _MasterScreenState {
             builder: (context, setD) => AlertDialog(
                     actionsOverflowDirection: VerticalDirection.up,
                     title: const Text('Criar NPC / Monstro'),
-                    content: Column(mainAxisSize: MainAxisSize.min, children: [
+                    contentPadding: kKeyboardFormDialogPadding,
+                    content: KeyboardFormContent(child: Column(mainAxisSize: MainAxisSize.min, children: [
                       TextField(
                           controller: name,
                           autofocus: true,
@@ -67,15 +68,15 @@ extension _MasterNpcs on _MasterScreenState {
                               .toList(),
                           onChanged: (v) =>
                               setD(() => systemId = v ?? systemId)),
-                    ]),
-                    actions: [
+                    ])),
+                    actions: abyssDialogActions([
                       OutlinedButton(
                           onPressed: () => Navigator.pop(d, false),
                           child: const Text('Cancelar')),
                       FilledButton(
                           onPressed: () => Navigator.pop(d, true),
                           child: const Text('Criar ficha'))
-                    ])));
+                    ]))));
     if (ok != true || name.text.trim().isEmpty || !context.mounted) return;
     final matches = state.systems.where((s) => s.id == systemId);
     final system = matches.isEmpty ? null : matches.first;

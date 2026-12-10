@@ -117,7 +117,7 @@ class _SheetHeaderActions extends StatelessWidget {
               final session = await CloudService.ensureSession();
               await CloudService.publishCharacter(session, c.toJson(), c.shareCode);
               if (!context.mounted) return;
-              await showDialog<void>(context: context, builder: (_) => AlertDialog(actionsOverflowDirection: VerticalDirection.up, title: const Text('Código da ficha'), content: Column(mainAxisSize: MainAxisSize.min, children: [const Text('Passe este código ao Mestre. O vínculo só será concluído após sua aprovação.'), const SizedBox(height: 16), SelectableText(c.shareCode, style: Theme.of(context).textTheme.headlineMedium)]), actions: [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Fechar'))]));
+              await showDialog<void>(context: context, builder: (_) => AlertDialog(actionsOverflowDirection: VerticalDirection.up, title: const Text('Código da ficha'), content: Column(mainAxisSize: MainAxisSize.min, children: [const Text('Passe este código ao Mestre. O vínculo só será concluído após sua aprovação.'), const SizedBox(height: 16), SelectableText(c.shareCode, style: Theme.of(context).textTheme.headlineMedium)]), actions: abyssDialogActions([FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Fechar'))])));
             } else if (value == 'file') {
               await RpgFileService.exportCharacter(c, system);
             } else if (value == 'summary') {

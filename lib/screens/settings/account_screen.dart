@@ -8,6 +8,7 @@ import 'sync_screen.dart';
 import '../../app/wide_layout.dart';
 import '../../widgets/grimorio_notice.dart';
 import '../../widgets/wide_button.dart';
+import '../../widgets/short_buttons.dart';
 
 class AccountScreen extends StatefulWidget {
   const AccountScreen({super.key});
@@ -43,10 +44,10 @@ class _AccountScreenState extends State<AccountScreen> {
       actionsOverflowDirection: VerticalDirection.up,
       title:const Text('Sair da conta?'),
       content:const Text('Suas fichas locais continuarão neste dispositivo. A sincronização da conta será desconectada até você entrar novamente.'),
-      actions:[
+      actions:abyssDialogActions([
         OutlinedButton(onPressed:()=>Navigator.pop(context,false),child:const Text('Cancelar')),
         FilledButton(onPressed:()=>Navigator.pop(context,true),child:const Text('Sair')),
-      ],
+      ]),
     ));
     if(ok!=true||!mounted)return;
     // 1.3.92: sem conta, o "é admin" salvo (só exibição) volta a falso.

@@ -64,11 +64,13 @@ Future<void> _finish(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 1));
 }
 
-/// Com o diálogo aberto: em 360 px e texto 1.0, mesma linha e principal à
-/// direita; em 320 px e texto 2.0, empilhados e principal em cima.
+/// Com o diálogo aberto: em 400 px e texto 1.0, mesma linha e principal à
+/// direita; em 320 px e texto 2.0, empilhados e principal em cima. 2.8.0:
+/// com a largura mínima de 130 px nos botões, os dois só cabem numa linha a
+/// partir de ~396 px (antes, 360 px); em 360 px eles empilham.
 /// [rowWidth]: largura em que as duas ações cabem na mesma linha (os rótulos
-/// longos "Manter a atual" / "Trocar árvore" só cabem a partir de ~412 px).
-Future<void> _expectOrder(WidgetTester tester, String primary, String cancel, {double rowWidth = 360}) async {
+/// longos "Manter a atual" / "Trocar árvore" só cabem a partir de ~412 px; 2.8.0: ~440 px).
+Future<void> _expectOrder(WidgetTester tester, String primary, String cancel, {double rowWidth = 400}) async {
   Finder button(String label) => find.descendant(of: find.byType(AlertDialog), matching: find.ancestor(of: find.text(label), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton))).first;
 
   tester.view.physicalSize = Size(rowWidth, 800);
@@ -155,7 +157,8 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Salvar'));
     await _settle(tester);
     expect(find.text('Trocar a árvore de habilidades?'), findsOneWidget);
-    await _expectOrder(tester, 'Trocar árvore', 'Manter a atual', rowWidth: 412);
+    // 2.8.0: com a largura mínima de 130 px, cabem numa linha a partir de ~440 px (antes, 412).
+    await _expectOrder(tester, 'Trocar árvore', 'Manter a atual', rowWidth: 440);
     await _finish(tester);
   });
 

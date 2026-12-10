@@ -15,6 +15,8 @@ import '../../app/wide_layout.dart';
 import '../../widgets/grimorio_notice.dart';
 import '../../widgets/danger_button.dart';
 import '../../widgets/count_badge.dart';
+import '../../widgets/short_buttons.dart';
+import '../../widgets/keyboard_form.dart';
 
 part 'system_editor_lists.dart';
 part 'system_editor_presets.dart';
@@ -105,10 +107,10 @@ class _SystemEditorScreenState extends _SystemEditorStateBase with _SystemEditor
         actionsOverflowDirection: VerticalDirection.up,
         title: const Text('Descartar alterações?'),
         content: const Text('As mudanças neste sistema ainda não foram salvas.'),
-        actions: [
+        actions: abyssDialogActions([
           OutlinedButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Continuar editando')),
           DangerButton(onPressed: () => Navigator.pop(dialogContext, true), label: 'Sair sem salvar', icon: const Icon(Icons.logout)),
-        ],
+        ]),
       ),
     );
     if (discard == true && mounted) Navigator.pop(context);

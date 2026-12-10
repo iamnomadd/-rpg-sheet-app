@@ -16,6 +16,8 @@ import '../../app/wide_layout.dart';
 import '../../widgets/grimorio_notice.dart';
 import '../../widgets/danger_button.dart';
 import '../../widgets/wide_button.dart';
+import '../../widgets/short_buttons.dart';
+import '../../widgets/keyboard_form.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -82,6 +84,16 @@ class SettingsScreen extends StatelessWidget {
                     subtitle: const Text('Desativa movimentos decorativos do personagem 2D.'),
                     value: state.reduceAnimations,
                     onChanged: state.setReduceAnimations,
+                  ),
+                  const Divider(height: 1),
+                  // 2.8.0: fundo em preto absoluto (só neste aparelho).
+                  SwitchListTile(
+                    key: const ValueKey('settings-oled'),
+                    secondary: AbyssArtIcon(abyssSettingsArt('cfg_theme')),
+                    title: const Text('Fundo OLED'),
+                    subtitle: Text(oledBackgroundDescription(state.oledBackground)),
+                    value: state.oledBackground,
+                    onChanged: state.setOledBackground,
                   ),
                 ],
               ),
@@ -184,7 +196,8 @@ class _ClearAllDialogState extends State<_ClearAllDialog> {
   Widget build(BuildContext context) => AlertDialog(
         actionsOverflowDirection: VerticalDirection.up,
         title: const Text('Apagar todos os dados deste aparelho?'),
-        content: SingleChildScrollView(
+        contentPadding: kKeyboardFormDialogPadding,
+        content: KeyboardFormContent(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             const Text('Fichas, sistemas personalizados e campanhas serão apagados SÓ deste aparelho. A sincronização automática será desligada para não apagar o seu backup na nuvem. Para trazer os dados de volta, use Restaurar da nuvem em Dados e sincronização.'),
             const SizedBox(height: 14),
@@ -196,10 +209,10 @@ class _ClearAllDialogState extends State<_ClearAllDialog> {
             ),
           ]),
         ),
-        actions: [
+        actions: abyssDialogActions([
           OutlinedButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
           DangerButton(onPressed: _ok ? () => Navigator.pop(context, true) : null, label: 'Apagar'),
-        ],
+        ]),
       );
 }
 
@@ -269,3 +282,8 @@ class _AdminShareSectionState extends State<_AdminShareSection> {
     ]);
   }
 }
+
+/// 2.8.0: descrição do "Fundo OLED" (desligado / ligado).
+String oledBackgroundDescription(bool on) => on
+    ? 'A escuridão prevalece. Desligue para voltar ao padrão, onde a luz prevalece.'
+    : 'Deixe a escuridão prevalecer. Fundo em preto absoluto, ideal para telas OLED.';

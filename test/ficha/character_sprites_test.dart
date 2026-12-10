@@ -45,7 +45,13 @@ const _expected = <String, Map<String, String>>{
     'normal': 'assets/character2d/vampire_painted_normal.png',
   },
   'forest': _defaultSprites,
-  'ocean': _defaultSprites,
+  // 2.8.0: lobisomem prateado (arte pintada).
+  'ocean': {
+    'incapacitated': 'assets/character2d/werewolf_silver_incapacitated.png',
+    'critical': 'assets/character2d/werewolf_silver_critical.png',
+    'agony': 'assets/character2d/werewolf_silver_agony.png',
+    'normal': 'assets/character2d/werewolf_silver_normal.png',
+  },
   // 2.3.0: mercenário cyber (os cyberpunk_*.png ficam sem uso).
   'cyberpunk': {
     'incapacitated': 'assets/character2d/cyber_merc_incapacitated.png',
@@ -180,7 +186,8 @@ void main() {
 
     test('Pirata, Cyberpunk, Vampírico, Arcano, Medieval e Infernal (2.3.0) usam sprite próprio', () {
       final special = _expected.keys.where(characterUsesSpecialSprite).toSet();
-      expect(special, {'parchment', 'cyberpunk', 'vampire', 'arcane', 'medieval', 'infernal'});
+      // 2.8.0: + Lobo Prata ('ocean').
+      expect(special, {'parchment', 'cyberpunk', 'vampire', 'arcane', 'medieval', 'infernal', 'ocean'});
     });
 
     // 2.7.0: o pubspec lista um a um só os sprites em uso (os antigos ficam
@@ -219,7 +226,8 @@ void main() {
         expect(characterSpritePath(themeId: 'arcane', pose: pose), 'assets/character2d/arcane_$pose.png');
       }
       expect(characterArtStyleFor('arcane'), CharacterArtStyle.painted);
-      for (final theme in ['classic', 'forest', 'ocean', 'ice', 'abyss', 'tema-desconhecido']) {
+      // 2.8.0: 'ocean' (Lobo Prata) passou a painted.
+      for (final theme in ['classic', 'forest', 'ice', 'abyss', 'tema-desconhecido']) {
         expect(characterArtStyleFor(theme), CharacterArtStyle.pixel, reason: theme);
       }
     });

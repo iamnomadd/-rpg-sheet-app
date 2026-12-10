@@ -519,7 +519,8 @@ void main() {
       }
       // Chevrons e switches continuam Material.
       expect(find.byIcon(Icons.chevron_right), findsWidgets);
-      expect(find.byType(Switch), findsNWidgets(4));
+      // 2.8.0: + "Fundo OLED" (5 switches).
+      expect(find.byType(Switch), findsNWidgets(5));
       await _finish(tester);
     });
 

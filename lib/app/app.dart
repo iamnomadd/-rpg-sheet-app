@@ -114,10 +114,11 @@ class _RpgSheetAppState extends State<RpgSheetApp> {
     final themeId = context.select<AppState, String>((s) => s.themeId);
     final compact = context.select<AppState, bool>((s) => s.compactMode);
     final largeText = context.select<AppState, bool>((s) => s.largeText);
+    final oled = context.select<AppState, bool>((s) => s.oledBackground);
     return FlushOnBackground(child: MaterialApp(
       title: 'Grimório',
       debugShowCheckedModeBanner: false,
-      theme: _themeCache.resolve(themeId, compact),
+      theme: _themeCache.resolve(themeId, compact, oled: oled),
       builder: (context, child) {
         final media = MediaQuery.of(context);
         final content = child ?? const SizedBox.shrink();
@@ -145,18 +146,20 @@ class _RpgSheetAppState extends State<RpgSheetApp> {
 class AppThemeCache {
   String? _themeId;
   bool? _compact;
+  bool? _oled;
   ThemeData? _theme;
 
-  ThemeData resolve(String themeId, bool compact) {
+  ThemeData resolve(String themeId, bool compact, {bool oled = false}) {
     final cached = _theme;
-    if (cached != null && _themeId == themeId && _compact == compact) return cached;
+    if (cached != null && _themeId == themeId && _compact == compact && _oled == oled) return cached;
     _themeId = themeId;
     _compact = compact;
-    return _theme = buildAppTheme(themeId, compact);
+    _oled = oled;
+    return _theme = buildAppTheme(themeId, compact, oled: oled);
   }
 }
 
-ThemeData buildAppTheme(String themeId, bool compact) => buildAbyssAppTheme(buildTheme(themeId), compact);
+ThemeData buildAppTheme(String themeId, bool compact, {bool oled = false}) => buildAbyssAppTheme(buildTheme(themeId, oled), compact);
 
 typedef MainTab = ({String role, String label});
 

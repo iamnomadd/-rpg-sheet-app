@@ -47,6 +47,8 @@ import '../../widgets/grimorio_notice.dart';
 import '../../widgets/danger_button.dart';
 import '../systems/system_editor_screen.dart';
 import '../../widgets/tarot_card.dart';
+import '../../widgets/short_buttons.dart';
+import '../../widgets/keyboard_form.dart';
 
 part 'character_status_tab.dart';
 part 'character_em_cena.dart';
@@ -287,7 +289,14 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<AppState>();
+    // 2.8.0: observa só a própria ficha (e o sistema dela), as gravações
+    // ([AppState.dataRevision]: a ficha muda no lugar), o tema e o "reduzir
+    // movimento"; outros avisos do AppState não reconstroem a ficha.
+    context.select<AppState, (Character?, RpgSystem?, int, String, bool)>((s) {
+      final character = _findCharacter(s);
+      return (character, character == null ? null : _findSystem(s, character), s.dataRevision, s.themeId, s.reduceAnimations);
+    });
+    final state = context.read<AppState>();
     final c = _findCharacter(state);
     if (c == null) return const Scaffold(body: Center(child: Text('Ficha não encontrada.')));
     final system = _findSystem(state, c);

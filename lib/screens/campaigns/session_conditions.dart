@@ -11,20 +11,21 @@ extension _SessionConditions on SessionToolsScreen {
       builder: (_) => AlertDialog(
         actionsOverflowDirection: VerticalDirection.up,
         title: const Text('Adicionar condição'),
-        content: TextField(
+        contentPadding: kKeyboardFormDialogPadding,
+        content: KeyboardFormContent(child: TextField(
             textCapitalization: TextCapitalization.sentences,
             controller: controller,
             autofocus: true,
             decoration:
-                const InputDecoration(hintText: 'Ex.: Envenenado — Goblin')),
-        actions: [
+                const InputDecoration(hintText: 'Ex.: Envenenado — Goblin'))),
+        actions: abyssDialogActions([
           OutlinedButton(
               onPressed: () => Navigator.pop(context),
               child: const Text('Cancelar')),
           FilledButton(
               onPressed: () => Navigator.pop(context, controller.text.trim()),
               child: const Text('Adicionar')),
-        ],
+        ]),
       ),
     );
   }

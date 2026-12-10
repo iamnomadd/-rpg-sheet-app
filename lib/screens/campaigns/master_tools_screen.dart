@@ -169,22 +169,23 @@ class MasterToolsScreen extends StatelessWidget {
         builder: (_) => AlertDialog(
                 actionsOverflowDirection: VerticalDirection.up,
                 title: const Text('Cena atual'),
-                content: TextField(
+                contentPadding: kKeyboardFormDialogPadding,
+                content: KeyboardFormContent(child: TextField(
                     textCapitalization: TextCapitalization.sentences,
                     controller: controller,
                     autofocus: true,
                     minLines: 3,
                     maxLines: 3,
                     decoration: const InputDecoration(
-                        hintText: 'Ex.: Salão do castelo durante o banquete')),
-                actions: [
+                        hintText: 'Ex.: Salão do castelo durante o banquete'))),
+                actions: abyssDialogActions([
                   OutlinedButton(
                       onPressed: () => Navigator.pop(context, false),
                       child: const Text('Cancelar')),
                   FilledButton(
                       onPressed: () => Navigator.pop(context, true),
                       child: const Text('Salvar'))
-                ]));
+                ])));
     if (ok == true && context.mounted) {
       c.masterScene = controller.text.trim();
       await context.read<AppState>().updateCampaign(c);
@@ -198,13 +199,14 @@ class MasterToolsScreen extends StatelessWidget {
         builder: (_) => AlertDialog(
                 actionsOverflowDirection: VerticalDirection.up,
                 title: const Text('Novo objetivo'),
-                content: TextField(
+                contentPadding: kKeyboardFormDialogPadding,
+                content: KeyboardFormContent(child: TextField(
                     textCapitalization: TextCapitalization.sentences,
                     controller: controller,
                     autofocus: true,
                     decoration: const InputDecoration(
-                        hintText: 'Ex.: Revelar a pista do medalhão')),
-                actions: [
+                        hintText: 'Ex.: Revelar a pista do medalhão'))),
+                actions: abyssDialogActions([
                   OutlinedButton(
                       onPressed: () => Navigator.pop(context),
                       child: const Text('Cancelar')),
@@ -212,7 +214,7 @@ class MasterToolsScreen extends StatelessWidget {
                       onPressed: () =>
                           Navigator.pop(context, controller.text.trim()),
                       child: const Text('Adicionar'))
-                ]));
+                ])));
     if (value != null && value.isNotEmpty && context.mounted) {
       c.masterObjectives.add('[ ] $value');
       await context.read<AppState>().updateCampaign(c);
@@ -238,21 +240,22 @@ class MasterToolsScreen extends StatelessWidget {
         builder: (_) => AlertDialog(
                 actionsOverflowDirection: VerticalDirection.up,
                 title: const Text('Notas privadas'),
-                content: TextField(
+                contentPadding: kKeyboardFormDialogPadding,
+                content: KeyboardFormContent(child: TextField(
                     textCapitalization: TextCapitalization.sentences,
                     controller: controller,
                     minLines: 7,
                     maxLines: 14,
                     decoration: const InputDecoration(
-                        hintText: 'Segredos, planos, pistas e lembretes...')),
-                actions: [
+                        hintText: 'Segredos, planos, pistas e lembretes...'))),
+                actions: abyssDialogActions([
                   OutlinedButton(
                       onPressed: () => Navigator.pop(context, false),
                       child: const Text('Cancelar')),
                   FilledButton(
                       onPressed: () => Navigator.pop(context, true),
                       child: const Text('Salvar'))
-                ]));
+                ])));
     if (ok == true && context.mounted) {
       c.masterNotes = controller.text;
       await context.read<AppState>().updateCampaign(c);
@@ -266,15 +269,16 @@ class MasterToolsScreen extends StatelessWidget {
         builder: (_) => AlertDialog(
                 actionsOverflowDirection: VerticalDirection.up,
                 title: const Text('Registrar acontecimento'),
-                content: TextField(
+                contentPadding: kKeyboardFormDialogPadding,
+                content: KeyboardFormContent(child: TextField(
                     textCapitalization: TextCapitalization.sentences,
                     controller: controller,
                     autofocus: true,
                     minLines: 3,
                     maxLines: 3,
                     decoration: const InputDecoration(
-                        hintText: 'O que aconteceu na sessão?')),
-                actions: [
+                        hintText: 'O que aconteceu na sessão?'))),
+                actions: abyssDialogActions([
                   OutlinedButton(
                       onPressed: () => Navigator.pop(context),
                       child: const Text('Cancelar')),
@@ -282,7 +286,7 @@ class MasterToolsScreen extends StatelessWidget {
                       onPressed: () =>
                           Navigator.pop(context, controller.text.trim()),
                       child: const Text('Registrar'))
-                ]));
+                ])));
     if (value != null && value.isNotEmpty && context.mounted) {
       c.addSessionLog(value);
       await context.read<AppState>().updateCampaign(c);
@@ -297,14 +301,14 @@ class MasterToolsScreen extends StatelessWidget {
                 title: const Text('Limpar registro?'),
                 content: const Text(
                     'Os acontecimentos registrados serão removidos.'),
-                actions: [
+                actions: abyssDialogActions([
                   OutlinedButton(
                       onPressed: () => Navigator.pop(context, false),
                       child: const Text('Cancelar')),
                   DangerButton(
                       onPressed: () => Navigator.pop(context, true),
                       label: 'Limpar')
-                ]));
+                ])));
     if (ok == true && context.mounted) {
       c.sessionLog.clear();
       await context.read<AppState>().updateCampaign(c);

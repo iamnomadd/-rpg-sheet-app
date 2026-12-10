@@ -169,15 +169,16 @@ extension _MasterSession on _MasterScreenState {
                 actionsOverflowDirection: VerticalDirection.up,
                 title: Text(
                     private ? 'Notas privadas do Mestre' : 'Notas da campanha'),
-                content: TextField(controller: ctrl, minLines: 6, maxLines: 12),
-                actions: [
+                contentPadding: kKeyboardFormDialogPadding,
+                content: KeyboardFormContent(child: TextField(controller: ctrl, minLines: 6, maxLines: 12)),
+                actions: abyssDialogActions([
                   OutlinedButton(
                       onPressed: () => Navigator.pop(context, false),
                       child: const Text('Cancelar')),
                   FilledButton(
                       onPressed: () => Navigator.pop(context, true),
                       child: const Text('Salvar'))
-                ]));
+                ])));
     if (ok == true && context.mounted) {
       if (private) {
         c.masterNotes = ctrl.text;

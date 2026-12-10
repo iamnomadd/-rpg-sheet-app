@@ -553,10 +553,10 @@ class _LevelDialogState extends State<_LevelDialog> {
           child: const Icon(Icons.add, semanticLabel: 'Aumentar'),
         ),
       ]),
-      actions: [
+      actions: abyssDialogActions([
         OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
         FilledButton(onPressed: () => Navigator.pop(context, _level), child: const Text('Salvar')),
-      ],
+      ]),
     );
   }
 }

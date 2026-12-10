@@ -73,11 +73,9 @@ void main() {
     }
     expect(find.byKey(const ValueKey('share-resource-Vida')), findsNothing);
     expect(find.byKey(const ValueKey('share-resource-Energia')), findsNothing);
-    // 2.7.0: a partir de 3 recursos, 2 colunas (ordem de leitura).
-    final at = [for (final r in ['PV', 'Pacto', 'Êxtase']) tester.getTopLeft(find.byKey(ValueKey('share-resource-$r')))];
-    expect(at[0].dy, at[1].dy);
-    expect(at[0].dx, lessThan(at[1].dx));
-    expect(at[1].dy, lessThan(at[2].dy));
+    final tops = [for (final r in ['PV', 'Pacto', 'Êxtase']) tester.getTopLeft(find.byKey(ValueKey('share-resource-$r'))).dy];
+    expect(tops[0], lessThan(tops[1]));
+    expect(tops[1], lessThan(tops[2]));
     expect(find.text('12 / 20'), findsOneWidget);
     expect(find.text('3 / 5'), findsOneWidget);
     expect(find.text('1 / 3'), findsOneWidget);

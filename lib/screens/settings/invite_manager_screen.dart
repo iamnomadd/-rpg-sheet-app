@@ -7,6 +7,8 @@ import '../../utils/error_message.dart';
 import '../../app/wide_layout.dart';
 import '../../widgets/grimorio_notice.dart';
 import '../../widgets/danger_button.dart';
+import '../../widgets/short_buttons.dart';
+import '../../widgets/keyboard_form.dart';
 
 class InviteManagerScreen extends StatefulWidget {
   const InviteManagerScreen({super.key});
@@ -39,7 +41,8 @@ class _InviteManagerScreenState extends State<InviteManagerScreen> {
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setLocal)=>AlertDialog(
       actionsOverflowDirection: VerticalDirection.up,
       title:const Text('Novo convite'),
-      content:Column(mainAxisSize:MainAxisSize.min,children:[
+      contentPadding: kKeyboardFormDialogPadding,
+      content:KeyboardFormContent(child: Column(mainAxisSize:MainAxisSize.min,children:[
         TextField(controller:label,decoration:const InputDecoration(labelText:'Identificação',hintText:'Ex.: João')),
         const SizedBox(height:12),
         DropdownButtonFormField<int>(style: abyssFieldValueStyle(context), value:uses,decoration:const InputDecoration(labelText:'Quantidade de usos'),
@@ -48,9 +51,9 @@ class _InviteManagerScreenState extends State<InviteManagerScreen> {
         DropdownButtonFormField<int>(style: abyssFieldValueStyle(context), value:days,decoration:const InputDecoration(labelText:'Validade'),
           items:const [DropdownMenuItem(value:0,child:Text('Sem expiração')),DropdownMenuItem(value:7,child:Text('7 dias')),DropdownMenuItem(value:30,child:Text('30 dias'))],
           onChanged:(v)=>setLocal(()=>days=v??0)),
-      ]),
-      actions:[OutlinedButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),
-        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Criar convite'))],
+      ])),
+      actions:abyssDialogActions([OutlinedButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),
+        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Criar convite'))]),
     )));
     if(ok!=true||_session==null)return;
     try{
@@ -71,8 +74,8 @@ class _InviteManagerScreenState extends State<InviteManagerScreen> {
     if(_session==null)return;
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(actionsOverflowDirection: VerticalDirection.up, title:const Text('Revogar convite?'),
       content:Text('O código ${item['code']} deixará de aceitar novos acessos.'),
-      actions:[OutlinedButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),
-        DangerButton(onPressed:()=>Navigator.pop(ctx,true),label:'Revogar',icon:const Icon(Icons.link_off))]));
+      actions:abyssDialogActions([OutlinedButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),
+        DangerButton(onPressed:()=>Navigator.pop(ctx,true),label:'Revogar',icon:const Icon(Icons.link_off))])));
     if(ok==true){await CloudService.revokeInviteAdmin(_session!,item['id'].toString());await _load();}
   }
 

@@ -22,14 +22,14 @@ extension _SessionInitiative on SessionToolsScreen {
         title: const Text('Reiniciar rodada?'),
         content:
             const Text('A rodada voltará para 1. A iniciativa será mantida.'),
-        actions: [
+        actions: abyssDialogActions([
           OutlinedButton(
               onPressed: () => Navigator.pop(context, false),
               child: const Text('Cancelar')),
           FilledButton(
               onPressed: () => Navigator.pop(context, true),
               child: const Text('Reiniciar')),
-        ],
+        ]),
       ),
     );
     if (ok == true && context.mounted) {
@@ -89,7 +89,8 @@ extension _SessionInitiative on SessionToolsScreen {
           builder: (dialogContext, setDialogState) => AlertDialog(
                 actionsOverflowDirection: VerticalDirection.up,
                 title: const Text('Rolar iniciativa'),
-                content: SizedBox(
+                contentPadding: kKeyboardFormDialogPadding,
+                content: KeyboardFormContent(child: SizedBox(
                   width: double.maxFinite,
                   child: ListView(
                     shrinkWrap: true,
@@ -112,15 +113,15 @@ extension _SessionInitiative on SessionToolsScreen {
                             ]))
                         .toList(),
                   ),
-                ),
-                actions: [
+                )),
+                actions: abyssDialogActions([
                   OutlinedButton(
                       onPressed: () => Navigator.pop(dialogContext, false),
                       child: const Text('Cancelar')),
                   FilledButton(
                       onPressed: () => Navigator.pop(dialogContext, true),
                       child: const Text('Iniciar')),
-                ],
+                ]),
               )),
     );
     if (ok != true || !context.mounted) return;
@@ -194,7 +195,7 @@ extension _SessionInitiative on SessionToolsScreen {
         title: const Text('Encerrar combate?'),
         content: const Text(
             'A iniciativa e o estado de turno serão encerrados. Fichas, recursos e condições serão mantidos.'),
-        actions: [
+        actions: abyssDialogActions([
           OutlinedButton(
               onPressed: () => Navigator.pop(context, false),
               child: const Text('Cancelar')),
@@ -202,7 +203,7 @@ extension _SessionInitiative on SessionToolsScreen {
               onPressed: () => Navigator.pop(context, true),
               label: 'Encerrar',
               icon: const Icon(Icons.stop_circle_outlined)),
-        ],
+        ]),
       ),
     );
     if (ok != true || !context.mounted) return;
@@ -225,12 +226,13 @@ extension _SessionInitiative on SessionToolsScreen {
         builder: (dialogContext) => AlertDialog(
               actionsOverflowDirection: VerticalDirection.up,
               title: Text('Iniciativa • ${entry['name'] ?? 'Participante'}'),
-              content: TextField(
+              contentPadding: kKeyboardFormDialogPadding,
+              content: KeyboardFormContent(child: TextField(
                   controller: controller,
                   autofocus: true,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Iniciativa')),
-              actions: [
+                  decoration: const InputDecoration(labelText: 'Iniciativa'))),
+              actions: abyssDialogActions([
                 OutlinedButton(
                     onPressed: () => Navigator.pop(dialogContext),
                     child: const Text('Cancelar')),
@@ -238,7 +240,7 @@ extension _SessionInitiative on SessionToolsScreen {
                     onPressed: () => Navigator.pop(
                         dialogContext, int.tryParse(controller.text.trim())),
                     child: const Text('Salvar')),
-              ],
+              ]),
             ));
     controller.dispose();
     if (value == null || !context.mounted) return;
@@ -320,7 +322,8 @@ extension _SessionInitiative on SessionToolsScreen {
             builder: (context, setDialogState) => AlertDialog(
                   actionsOverflowDirection: VerticalDirection.up,
                   title: const Text('Adicionar participante'),
-                  content: Column(mainAxisSize: MainAxisSize.min, children: [
+                  contentPadding: kKeyboardFormDialogPadding,
+                  content: KeyboardFormContent(child: Column(mainAxisSize: MainAxisSize.min, children: [
                     DropdownButtonFormField<String>(style: abyssFieldValueStyle(context), 
                       value: chosen,
                       hint: const Text('Participante'),
@@ -339,15 +342,15 @@ extension _SessionInitiative on SessionToolsScreen {
                         keyboardType: TextInputType.number,
                         decoration:
                             const InputDecoration(labelText: 'Iniciativa')),
-                  ]),
-                  actions: [
+                  ])),
+                  actions: abyssDialogActions([
                     OutlinedButton(
                         onPressed: () => Navigator.pop(dialogContext, false),
                         child: const Text('Cancelar')),
                     FilledButton(
                         onPressed: () => Navigator.pop(dialogContext, true),
                         child: const Text('Adicionar')),
-                  ],
+                  ]),
                 )));
     if (ok != true || chosen == null || !context.mounted) return;
     final value = int.tryParse(initiative.text.trim());

@@ -20,6 +20,8 @@ import '../../widgets/dispose_on_removed.dart';
 import '../../app/wide_layout.dart';
 import '../../widgets/grimorio_notice.dart';
 import '../../widgets/danger_button.dart';
+import '../../widgets/short_buttons.dart';
+import '../../widgets/keyboard_form.dart';
 
 part 'npc_sheet_summary.dart';
 part 'npc_sheet_tabs.dart';
@@ -178,8 +180,9 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
                         actionsOverflowDirection: VerticalDirection.up,
                         title:
                             Text(oldName.isEmpty ? 'Nova ação' : 'Editar ação'),
+                        contentPadding: kKeyboardFormDialogPadding,
                         content:
-                            Column(mainAxisSize: MainAxisSize.min, children: [
+                            KeyboardFormContent(child: Column(mainAxisSize: MainAxisSize.min, children: [
                           TextField(
                               controller: name,
                               decoration: InputDecoration(
@@ -201,8 +204,8 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
                               maxLines: 4,
                               decoration:
                                   const InputDecoration(labelText: 'Descrição'))
-                        ]),
-                        actions: [
+                        ])),
+                        actions: abyssDialogActions([
                           OutlinedButton(
                               onPressed: () => Navigator.pop(d, false),
                               child: const Text('Cancelar')),
@@ -225,7 +228,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
                                 Navigator.pop(d, true);
                               },
                               child: const Text('Salvar'))
-                        ]))));
+                        ])))));
     // Lidos antes de o diálogo sair da árvore (os campos são liberados depois).
     final n = name.text.trim();
     final damageText = damage.text.trim();
@@ -272,8 +275,9 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
                 builder: (_, setD) => AlertDialog(
                         actionsOverflowDirection: VerticalDirection.up,
                         title: Text(oldName.isEmpty ? 'Adicionar' : 'Editar'),
+                        contentPadding: kKeyboardFormDialogPadding,
                         content:
-                            Column(mainAxisSize: MainAxisSize.min, children: [
+                            KeyboardFormContent(child: Column(mainAxisSize: MainAxisSize.min, children: [
                           TextField(
                               controller: name,
                               decoration: InputDecoration(
@@ -291,8 +295,8 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
                               maxLines: 4,
                               decoration:
                                   const InputDecoration(labelText: 'Descrição'))
-                        ]),
-                        actions: [
+                        ])),
+                        actions: abyssDialogActions([
                           OutlinedButton(
                               onPressed: () => Navigator.pop(d, false),
                               child: const Text('Cancelar')),
@@ -315,7 +319,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
                                 Navigator.pop(d, true);
                               },
                               child: const Text('Salvar'))
-                        ]))));
+                        ])))));
     // Lidos antes de o diálogo sair da árvore (os campos são liberados depois).
     final n = name.text.trim();
     final descText = desc.text.trim();

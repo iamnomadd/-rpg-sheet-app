@@ -29,10 +29,10 @@ extension _SkillTreeDialogs on _SkillTreeScreenState {
             actionsOverflowDirection: VerticalDirection.up,
             title: const Text('Remover a habilidade?'),
             content: Text('Remover também a habilidade $linked das Habilidades?'),
-            actions: [
+            actions: abyssDialogActions([
               OutlinedButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Manter')),
               DangerButton(onPressed: () => Navigator.pop(dialogContext, true), label: 'Remover'),
-            ],
+            ]),
           ),
         );
         if (answer == null || !mounted) return;
@@ -155,33 +155,32 @@ extension _SkillTreeDialogs on _SkillTreeScreenState {
             ],
           ],
         ),
-        // 2.0.4: em tela estreita, o botão principal fica numa linha só e
-        // os outros embaixo, à direita (em 320 px não cabiam numa linha).
-        actionsChild: LayoutBuilder(builder: (_, constraints) {
-          final primary = Tooltip(
-                message: locked ? skillTreeStartNodeHint : '',
-                child: FilledButton.icon(
+        // 2.8.0: lixeira | ação principal | lápis numa linha só (sem a regra
+        // da tela estreita); o "Fechar" do TarotDialog fica embaixo.
+        actionsChild: SkillNodeActionRow(
+          middle: [
+            Tooltip(
+              message: locked ? skillTreeStartNodeHint : '',
+              child: FilledButton.icon(
                 key: const ValueKey('node-primary-action'),
                 onPressed: locked
                     ? null
                     : canRaise
-                    ? (block == null
-                        ? () {
+                        ? (block == null
+                            ? () {
+                                Navigator.pop(sheetContext);
+                                _raise(character, node);
+                              }
+                            : null)
+                        : () {
                             Navigator.pop(sheetContext);
-                            _raise(character, node);
-                          }
-                        : null)
-                    : () {
-                        Navigator.pop(sheetContext);
-                        _lower(character, node);
-                      },
+                            _lower(character, node);
+                          },
                 icon: Icon(canRaise ? (rank == 0 ? Icons.lock_open_outlined : Icons.arrow_upward) : (maxRank == 1 ? Icons.lock_outline : Icons.arrow_downward)),
-                label: Text(primaryLabel),
+                label: Text(primaryLabel, maxLines: 1, overflow: TextOverflow.ellipsis),
               ),
-              );
-          final others = <Widget>[
-            if (canRaise && rank > 0) ...[
-              const SizedBox(width: 6),
+            ),
+            if (canRaise && rank > 0)
               OutlinedButton(
                 onPressed: () {
                   Navigator.pop(sheetContext);
@@ -189,32 +188,16 @@ extension _SkillTreeDialogs on _SkillTreeScreenState {
                 },
                 child: const Text('Reduzir'),
               ),
-            ],
-            const SizedBox(width: 4),
-            IconButton(
-              tooltip: 'Editar',
-              onPressed: () {
-                Navigator.pop(sheetContext);
-                _openEditor(character, node: node);
-              },
-              icon: const EditIcon(),
-            ),
-            IconButton(
-              tooltip: 'Excluir',
-              onPressed: () {
-                Navigator.pop(sheetContext);
-                _delete(character, node);
-              },
-              icon: const DeleteIcon(),
-            ),
-          ];
-          if (constraints.maxWidth >= 380) return Row(children: [Expanded(child: primary), ...others]);
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            primary,
-            const SizedBox(height: 6),
-            Row(mainAxisAlignment: MainAxisAlignment.end, children: others),
-          ]);
-        }),
+          ],
+          onDelete: () {
+            Navigator.pop(sheetContext);
+            _delete(character, node);
+          },
+          onEdit: () {
+            Navigator.pop(sheetContext);
+            _openEditor(character, node: node);
+          },
+        ),
       ),
     );
   }

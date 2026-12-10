@@ -18,7 +18,6 @@ import 'package:rpg_sheet_app/app/theme.dart';
 import 'package:rpg_sheet_app/models/character.dart';
 import 'package:rpg_sheet_app/models/rpg_system.dart';
 import 'package:rpg_sheet_app/screens/character/character_screen.dart';
-import 'package:rpg_sheet_app/screens/character/character_share_image.dart';
 import 'package:rpg_sheet_app/screens/character/character_sprites.dart';
 import 'package:rpg_sheet_app/screens/character/skill_tree_screen.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
@@ -155,22 +154,6 @@ void _expectClose(WidgetTester tester) {
 const _redBranches = [
   {'id': 'r1', 'name': 'Sangue', 'color': 0xFFE03131},
 ];
-
-Character _shareCharacter({int abilities = 3, List<String> conditions = const []}) => Character(
-      id: 'p1',
-      name: 'Aaron',
-      systemId: 'sys',
-      race: 'Elfo',
-      className: 'Guerreiro',
-      level: 2,
-      attributes: {'Força': 2, 'Destreza': 3},
-      resourceValues: {'Vida': 7},
-      resourceMaxValues: {'Vida': 10},
-      abilities: [for (var i = 0; i < abilities; i++) 'Hab $i'],
-      abilityDetails: {for (var i = 0; i < abilities; i++) 'Hab $i': {'category': 'Técnica', 'cost': 1, 'resource': 'Vida'}},
-      abilityDescriptions: {for (var i = 0; i < abilities; i++) 'Hab $i': 'Uma descrição longa da habilidade.'},
-      conditions: conditions,
-    );
 
 void main() {
   group('1) cartas: Fechar', () {
@@ -324,47 +307,6 @@ void main() {
       expect(abyssSolidStroke(p.frameLine, p.card), Color.alphaBlend(p.frameLine, p.card));
       expect(abyssSolidStroke(p.gold, p.card), p.gold);
       expect(abyssSolidStroke(p.frameLine, null), p.frameLine);
-    });
-  });
-
-  group('7) exportação como carta', () {
-    Future<void> pumpShare(WidgetTester tester, Character c) async {
-      await _pump(tester, Scaffold(body: SingleChildScrollView(child: Center(child: CharacterShareCard(character: c, system: _system())))), size: const Size(400, 900));
-    }
-
-    testWidgets('selo com o nível em romanos, faixa do nome, "Sistema · Raça", categoria, atributos e rodapé', (tester) async {
-      await pumpShare(tester, _shareCharacter());
-      expect(tester.widget<Text>(find.byKey(const ValueKey('share-seal-level'))).data, 'II');
-      expect(tester.widget<Text>(find.byKey(const ValueKey('share-name'))).style?.fontFamily, abyssTitleFontFamily);
-      expect(tester.widget<Text>(find.byKey(const ValueKey('share-subtitle'))).data, 'Sistema de Teste · Elfo');
-      expect(find.descendant(of: find.byKey(const ValueKey('share-category')), matching: find.text('Guerreiro · Nível 2')), findsOneWidget);
-      expect(find.byKey(const ValueKey('share-art-halo')), findsOneWidget);
-      expect(find.byKey(const ValueKey('share-attribute-Força')), findsOneWidget);
-      expect(find.text('ATRIBUTOS'), findsOneWidget);
-      expect(find.text('HABILIDADES'), findsOneWidget);
-      expect(find.byKey(const ValueKey('share-ability-stripe-Hab 0')), findsOneWidget);
-      expect(find.byKey(const ValueKey('share-ability-description-Hab 0')), findsNothing);
-      expect(find.text('Uma descrição longa da habilidade.'), findsNothing);
-      expect(tester.widget<Text>(find.byKey(const ValueKey('share-conditions'))).data, 'Nenhuma condição ativa');
-      expect(find.text('Grimório'), findsOneWidget);
-      final size = tester.getSize(find.byKey(const ValueKey('share-card')));
-      expect(size.width, shareCardWidth);
-      expect(size.height, inInclusiveRange(shareCardMinHeight, shareCardMaxHeight));
-      expect(tester.takeException(), isNull);
-      await _finish(tester);
-    });
-
-    testWidgets('muitas habilidades: uma carta só, com "+N", sem cortar', (tester) async {
-      await pumpShare(tester, _shareCharacter(abilities: 30, conditions: ['Envenenado']));
-      final context = tester.element(find.byKey(const ValueKey('share-card')));
-      expect(shareCardPageCount(context, _shareCharacter(abilities: 30, conditions: ['Envenenado']), _system()), 1);
-      final more = tester.widget<Text>(find.byKey(const ValueKey('share-abilities-more')));
-      final shown = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('share-ability-stripe-')).evaluate().length;
-      expect(more.data, '+${30 - shown}');
-      expect(tester.widget<Text>(find.byKey(const ValueKey('share-conditions'))).data, 'Envenenado');
-      expect(tester.getSize(find.byKey(const ValueKey('share-card'))).height, inInclusiveRange(shareCardMinHeight, shareCardMaxHeight));
-      expect(tester.takeException(), isNull);
-      await _finish(tester);
     });
   });
 

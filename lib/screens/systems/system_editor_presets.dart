@@ -30,10 +30,10 @@ mixin _SystemEditorPresets on _SystemEditorStateBase {
         actionsOverflowDirection: VerticalDirection.up,
         title: const Text('Aplicar estrutura inicial?'),
         content: const Text('Isso substitui atributos, perícias, recursos e seções que estão no editor. Nada é salvo até você tocar em Salvar sistema.'),
-        actions: [
+        actions: abyssDialogActions([
           OutlinedButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
           FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Aplicar')),
-        ],
+        ]),
       ),
     );
     if (replace != true) return;

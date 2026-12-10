@@ -44,7 +44,8 @@ mixin _SystemEditorLists on _SystemEditorStateBase {
             return AlertDialog(
               actionsOverflowDirection: VerticalDirection.up,
               title: Text(title),
-              content: TextField(
+              contentPadding: kKeyboardFormDialogPadding,
+              content: KeyboardFormContent(child: TextField(
                 controller: controller,
                 autofocus: true,
                 decoration: InputDecoration(labelText: label, errorText: error, errorMaxLines: 3),
@@ -53,8 +54,8 @@ mixin _SystemEditorLists on _SystemEditorStateBase {
                   if (error != null) setDialogState(() => error = null);
                 },
                 onSubmitted: (_) => submit(),
-              ),
-              actions: [
+              )),
+              actions: abyssDialogActions([
                 OutlinedButton(
                   onPressed: () => Navigator.pop(dialogContext),
                   child: const Text('Cancelar'),
@@ -63,7 +64,7 @@ mixin _SystemEditorLists on _SystemEditorStateBase {
                   onPressed: submit,
                   child: Text(action),
                 ),
-              ],
+              ]),
             );
           },
         ),
@@ -125,10 +126,10 @@ mixin _SystemEditorLists on _SystemEditorStateBase {
         actionsOverflowDirection: VerticalDirection.up,
         title: Text('Excluir $type?'),
         content: Text('"$item" será removido da estrutura do sistema. Dados já preenchidos em fichas antigas serão preservados internamente.'),
-        actions: [
+        actions: abyssDialogActions([
           OutlinedButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
           DangerButton(onPressed: () => Navigator.pop(context, true), label: 'Excluir'),
-        ],
+        ]),
       ),
     );
     if (confirmed != true) return;

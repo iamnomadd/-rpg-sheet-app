@@ -24,6 +24,8 @@ import 'package:flutter/material.dart';
 
 import '../app/abyss_theme.dart';
 import 'detail_panel.dart';
+import 'keyboard_form.dart';
+import 'short_buttons.dart';
 
 /// Margem do diálogo da carta: 16 px nas laterais (no celular).
 const kTarotInsetPadding = EdgeInsets.symmetric(horizontal: 16, vertical: 24);
@@ -157,6 +159,7 @@ class TarotCard extends StatelessWidget {
     final palette = AbyssPalette.of(context);
     final color = accent ?? palette.gold;
     final theme = Theme.of(context);
+    final form = TarotFormScope.maybeOf(context);
     final corner = TextStyle(color: color, fontSize: 12, height: 1);
     Widget star(String key) => ExcludeSemantics(child: Text('✦', key: ValueKey('tarot-corner-$key'), textScaler: TextScaler.noScaling, style: corner));
     final titleStyle = (theme.textTheme.titleLarge ?? const TextStyle()).copyWith(
@@ -170,7 +173,7 @@ class TarotCard extends StatelessWidget {
       children: [
         Positioned.fill(
           top: _top,
-          child: CustomPaint(key: const ValueKey('tarot-frame'), painter: TarotFramePainter(color: color, fill: palette.raised)),
+          child: CustomPaint(key: const ValueKey('tarot-frame'), painter: TarotFramePainter(color: color, fill: palette.overlay)),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, _top + kTarotSealSize / 2 + 14, 20, 20),
@@ -225,8 +228,21 @@ class TarotCard extends StatelessWidget {
                 if (titleTrailing != null) SizedBox(width: 24, child: Center(child: titleTrailing)),
               ]),
             ),
-            if (children.isNotEmpty) const SizedBox(height: 14),
-            ...children,
+            if (form != null && children.isNotEmpty) ...[
+              // 2.8.0: formulário — 4 + 10 (folga do topo da rolagem) = os
+              // mesmos 14 px; com o teclado aberto só os campos rolam.
+              const SizedBox(height: 14 - kKeyboardFormTopPadding),
+              // A mesma árvore com e sem teclado (o campo não perde o foco):
+              // flex 0 sem teclado (altura do conteúdo) e 1 com ele.
+              Flexible(
+                key: const ValueKey('tarot-form-fields'),
+                flex: form.keyboardOpen ? 1 : 0,
+                child: KeyboardFormContent(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children)),
+              ),
+            ] else ...[
+              if (children.isNotEmpty) const SizedBox(height: 14),
+              ...children,
+            ],
           ]),
         ),
         // Selo no entalhe.
@@ -240,7 +256,7 @@ class TarotCard extends StatelessWidget {
               width: kTarotSealSize,
               height: kTarotSealSize,
               alignment: Alignment.center,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: palette.raised, border: Border.all(color: color, width: 1.5)),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: palette.overlay, border: Border.all(color: color, width: 1.5)),
               child: seal.build(context, color),
             ),
           ),
@@ -314,6 +330,12 @@ class TarotDialog extends StatelessWidget {
   final bool showClose;
   final String closeLabel;
 
+  /// 2.8.0 — a carta é um formulário (campos de texto): rolar não tira o foco
+  /// e, com o teclado aberto, a carta usa só o espaço acima dele, com a faixa
+  /// do título e os botões fixos e só os campos rolando. Sem teclado, nada
+  /// muda.
+  final bool form;
+
   const TarotDialog({
     super.key,
     required this.card,
@@ -323,6 +345,7 @@ class TarotDialog extends StatelessWidget {
     this.reduceMotion = false,
     this.showClose = true,
     this.closeLabel = 'Fechar',
+    this.form = false,
   });
 
   @override
@@ -331,14 +354,66 @@ class TarotDialog extends StatelessWidget {
     final bottom = actionsChild ??
         (actions.isEmpty
             ? null
-            : Wrap(
-                key: const ValueKey('tarot-actions'),
-                alignment: WrapAlignment.center,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                runSpacing: 8,
-                children: actions,
+            // 2.8.0: botões curtos com a largura mínima do "Fechar",
+            // centralizados, 12 px entre eles.
+            : ShortButtonMinWidth(
+                child: Wrap(
+                  key: const ValueKey('tarot-actions'),
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: kShortButtonGap,
+                  runSpacing: 8,
+                  children: actions,
+                ),
               ));
+    final keyboard = form && keyboardOpen(context);
+    final close = showClose
+        ? Center(
+            child: SizedBox(
+              key: const ValueKey('tarot-close-area'),
+              width: kTarotCloseWidth,
+              child: OutlinedButton(
+                key: const ValueKey('tarot-close'),
+                onPressed: () => Navigator.maybePop(context),
+                child: Text(closeLabel),
+              ),
+            ),
+          )
+        : null;
+    final cardChild = still ? card : _TarotFlip(child: card);
+    List<Widget> below() => [
+          if (bottom != null) ...[
+            const SizedBox(height: 12),
+            KeyedSubtree(key: const ValueKey('tarot-actions-area'), child: bottom),
+          ],
+          if (close != null) ...[const SizedBox(height: 12), close],
+        ];
+    Widget content = form
+        // 2.8.0: formulário — a mesma árvore com e sem teclado (o campo não
+        // perde o foco). Sem teclado, tudo rola junto como antes; com ele, a
+        // carta ocupa só o que sobra acima do teclado, os botões ficam fixos
+        // embaixo dela e só os campos rolam (ver [TarotCard]).
+        ? LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              key: scrollKey ?? const ValueKey('tarot-scroll'),
+              physics: keyboard ? const NeverScrollableScrollPhysics() : null,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: keyboard ? constraints.maxHeight : double.infinity),
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Flexible(flex: keyboard ? 1 : 0, child: cardChild),
+                  ...below(),
+                ]),
+              ),
+            ),
+          )
+        : SingleChildScrollView(
+            key: scrollKey ?? const ValueKey('tarot-scroll'),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              cardChild,
+              ...below(),
+            ]),
+          );
+    if (form) content = TextFieldTapRegion(child: TarotFormScope(keyboardOpen: keyboard, child: content));
     final dialog = Dialog(
       insetPadding: kTarotInsetPadding,
       backgroundColor: Colors.transparent,
@@ -347,33 +422,7 @@ class TarotDialog extends StatelessWidget {
       elevation: 0,
       shape: const RoundedRectangleBorder(),
       constraints: const BoxConstraints(maxWidth: kTarotMaxWidth),
-      child: SizedBox(
-        width: double.infinity,
-        child: SingleChildScrollView(
-          key: scrollKey ?? const ValueKey('tarot-scroll'),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            still ? card : _TarotFlip(child: card),
-            if (bottom != null) ...[
-              const SizedBox(height: 12),
-              KeyedSubtree(key: const ValueKey('tarot-actions-area'), child: bottom),
-            ],
-            if (showClose) ...[
-              const SizedBox(height: 12),
-              Center(
-                child: SizedBox(
-                  key: const ValueKey('tarot-close-area'),
-                  width: kTarotCloseWidth,
-                  child: OutlinedButton(
-                    key: const ValueKey('tarot-close'),
-                    onPressed: () => Navigator.maybePop(context),
-                    child: Text(closeLabel),
-                  ),
-                ),
-              ),
-            ],
-          ]),
-        ),
-      ),
+      child: SizedBox(width: double.infinity, child: content),
     );
     if (still) return dialog;
     return Stack(fit: StackFit.expand, children: [
@@ -381,6 +430,19 @@ class TarotDialog extends StatelessWidget {
       dialog,
     ]);
   }
+}
+
+/// 2.8.0 — marca a carta de um [TarotDialog] de formulário (e se o teclado
+/// está aberto): a [TarotCard] põe os campos numa rolagem própria.
+class TarotFormScope extends InheritedWidget {
+  final bool keyboardOpen;
+
+  const TarotFormScope({super.key, required this.keyboardOpen, required super.child});
+
+  static TarotFormScope? maybeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<TarotFormScope>();
+
+  @override
+  bool updateShouldNotify(TarotFormScope oldWidget) => oldWidget.keyboardOpen != keyboardOpen;
 }
 
 /// 2.7.0 — desfoque leve (sigma [kTarotBackdropBlur]) de tudo o que está atrás
