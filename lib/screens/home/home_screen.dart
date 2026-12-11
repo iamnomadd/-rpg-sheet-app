@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/abyss_dropdown.dart';
 import 'package:provider/provider.dart';
 
 import '../../app/abyss_theme.dart';
@@ -218,7 +219,7 @@ class _NewCharacterDialogState extends State<_NewCharacterDialog> {
             },
           ),
           const SizedBox(height: 16),
-          DropdownButtonFormField<String>(style: abyssFieldValueStyle(context), 
+          AbyssDropdownField<String>(style: abyssFieldValueStyle(context), 
             value: _selectedSystemId,
             isExpanded: true,
             decoration: const InputDecoration(

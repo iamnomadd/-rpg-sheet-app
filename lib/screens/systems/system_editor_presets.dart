@@ -118,3 +118,33 @@ class _CountChip extends StatelessWidget {
     );
   }
 }
+
+/// 2.10.0 — chips da "Estrutura do sistema" centralizados no card, em duas
+/// colunas iguais; com número ímpar, o último fica sozinho no centro da linha
+/// de baixo (como os atributos na ficha: 5 chips = 2 + 2 + 1).
+class _CountChipGrid extends StatelessWidget {
+  final List<Widget> chips;
+
+  const _CountChipGrid({super.key, required this.chips});
+
+  static const double _gap = 8;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, constraints) {
+      final column = (constraints.maxWidth - _gap) / 2;
+      Widget cell(Widget chip) => SizedBox(width: column, child: Center(child: chip));
+      final rows = <Widget>[];
+      for (var i = 0; i < chips.length; i += 2) {
+        if (rows.isNotEmpty) rows.add(const SizedBox(height: _gap));
+        rows.add(Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: i + 1 < chips.length
+              ? [cell(chips[i]), const SizedBox(width: _gap), cell(chips[i + 1])]
+              : [cell(chips[i])],
+        ));
+      }
+      return Column(mainAxisSize: MainAxisSize.min, children: rows);
+    });
+  }
+}

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/abyss_dropdown.dart';
 import 'package:flutter/services.dart';
 
 import '../../app/abyss_theme.dart';
@@ -45,10 +46,10 @@ class _InviteManagerScreenState extends State<InviteManagerScreen> {
       content:KeyboardFormContent(child: Column(mainAxisSize:MainAxisSize.min,children:[
         TextField(controller:label,decoration:const InputDecoration(labelText:'Identificação',hintText:'Ex.: João')),
         const SizedBox(height:12),
-        DropdownButtonFormField<int>(style: abyssFieldValueStyle(context), value:uses,decoration:const InputDecoration(labelText:'Quantidade de usos'),
+        AbyssDropdownField<int>(style: abyssFieldValueStyle(context), value:uses,decoration:const InputDecoration(labelText:'Quantidade de usos'),
           items:[1,2,5,10].map((v)=>DropdownMenuItem(value:v,child:Text('$v'))).toList(),onChanged:(v)=>setLocal(()=>uses=v??1)),
         const SizedBox(height:12),
-        DropdownButtonFormField<int>(style: abyssFieldValueStyle(context), value:days,decoration:const InputDecoration(labelText:'Validade'),
+        AbyssDropdownField<int>(style: abyssFieldValueStyle(context), value:days,decoration:const InputDecoration(labelText:'Validade'),
           items:const [DropdownMenuItem(value:0,child:Text('Sem expiração')),DropdownMenuItem(value:7,child:Text('7 dias')),DropdownMenuItem(value:30,child:Text('30 dias'))],
           onChanged:(v)=>setLocal(()=>days=v??0)),
       ])),

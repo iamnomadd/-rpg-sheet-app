@@ -106,13 +106,17 @@ void main() {
       await _pump(tester);
       await _tab(tester, tab);
       final plusIcon = tester.getRect(find.byIcon(Icons.add).first);
+      // 2.10.0: o "+" foi para a linha da busca (à direita dela) e o Codex
+      // ficou à direita do título, depois do contador.
       final search = tester.getRect(find.byType(TextField).first);
-      expect(plusIcon.right, closeTo(search.right, .5), reason: 'na borda direita do conteúdo');
+      final searchRow = tester.getRect(find.byKey(const ValueKey('items-search-row')));
+      expect(plusIcon.right, closeTo(searchRow.right, .5), reason: 'na borda direita do conteúdo');
       final counter = tester.getRect(find.byKey(const ValueKey('items-counter')));
-      expect(counter.right, lessThan(plusIcon.left));
+      final codex = tester.getRect(find.byKey(const ValueKey('items-codex')));
+      expect(counter.right, lessThan(codex.left));
       final title = tester.getRect(find.widgetWithText(AbyssTabTitle, tab));
       expect(title.left, closeTo(search.left, .5));
-      expect(plusIcon.center.dy, closeTo(title.center.dy, 1.5));
+      expect(plusIcon.center.dy, closeTo(search.center.dy, 1.5));
       await _finish(tester);
     });
   }
@@ -126,7 +130,8 @@ void main() {
     expect(tune.right, closeTo(card.right, .5));
     // Árvore: o "Nova habilidade" na margem de 16.
     await _tab(tester, 'Árvore');
-    final add = tester.getRect(find.byIcon(Icons.add_circle_outline).first);
+    // 2.10.0: Icons.add (antes Icons.add_circle_outline).
+    final add = tester.getRect(find.ancestor(of: find.byIcon(Icons.add), matching: find.byTooltip('Nova habilidade')).first);
     expect(add.right, closeTo(800 - 16, .5));
     await _finish(tester);
   });

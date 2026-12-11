@@ -322,7 +322,7 @@ extension _SessionInitiative on SessionToolsScreen {
                   title: const Text('Adicionar participante'),
                   contentPadding: kKeyboardFormDialogPadding,
                   content: KeyboardFormContent(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    DropdownButtonFormField<String>(style: abyssFieldValueStyle(context), 
+                    AbyssDropdownField<String>(style: abyssFieldValueStyle(context), 
                       value: chosen,
                       hint: const Text('Participante'),
                       items: options

@@ -243,8 +243,14 @@ class _SystemsScreenState extends State<SystemsScreen> {
                       ],
                     ),
                     const SizedBox(height: 14),
-                    Wrap(
-                      spacing: 8,
+                    // 2.10.0: "Modelos" e "Importar .rpg" centralizados no
+                    // card, com 12 px entre eles.
+                    SizedBox(
+                      key: const ValueKey('systems-builder-actions'),
+                      width: double.infinity,
+                      child: Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 12,
                       runSpacing: 8,
                       children: [
                         FilledButton.tonalIcon(
@@ -258,6 +264,7 @@ class _SystemsScreenState extends State<SystemsScreen> {
                           label: const Text('Importar .rpg'),
                         ),
                       ],
+                    ),
                     ),
                   ],
                 ),

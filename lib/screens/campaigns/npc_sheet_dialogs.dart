@@ -24,7 +24,7 @@ extension _NpcSheetDialogs on _NpcSheetScreenState {
                       controller: name,
                       decoration: const InputDecoration(labelText: 'Nome')),
                   const SizedBox(height: 10),
-                  DropdownButtonFormField<String>(style: abyssFieldValueStyle(context), 
+                  AbyssDropdownField<String>(style: abyssFieldValueStyle(context), 
                       initialValue: kind,
                       items: const ['NPC', 'Monstro', 'Aliado', 'Chefe']
                           .map(

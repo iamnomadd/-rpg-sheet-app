@@ -11,6 +11,9 @@ class _CharacterItemsTab extends StatefulWidget {
   final String iconRole;
   final bool isAbility;
 
+  /// 2.10.0 — sistema da ficha (recursos e árvore no Codex da aba).
+  final RpgSystem system;
+
   const _CharacterItemsTab({
     required this.character,
     required this.items,
@@ -21,6 +24,7 @@ class _CharacterItemsTab extends StatefulWidget {
     required this.hint,
     required this.iconRole,
     required this.isAbility,
+    required this.system,
   });
 
   @override
@@ -123,13 +127,11 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
                   onChanged: (_) => setDialogState(() => nameError = null),
                 ),
                 const SizedBox(height: 12),
-                DropdownMenu<String>(
-                  initialSelection: category,
-                  expandedInsets: EdgeInsets.zero,
-                  label: const Text('Categoria'),
-                  menuStyle: const MenuStyle(alignment: AlignmentDirectional.bottomStart),
-                  dropdownMenuEntries: _categories.map((e) => DropdownMenuEntry(value: e, label: e)).toList(),
-                  onSelected: (v) { if (v != null) setDialogState(() => category = v); },
+                AbyssDropdownField<String>(style: abyssFieldValueStyle(context),
+                  initialValue: category,
+                  decoration: const InputDecoration(labelText: 'Categoria'),
+                  items: _categories.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+                  onChanged: (v) { if (v != null) setDialogState(() => category = v); },
                 ),
                 if (isWeapon || isActiveAbility) ...[
                   const SizedBox(height: 12),
@@ -152,7 +154,7 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
                   ]),
                 
                   const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(style: abyssFieldValueStyle(context), 
+                  AbyssDropdownField<String>(style: abyssFieldValueStyle(context), 
                     value: widget.character.inventory.contains(ammoItem) ? ammoItem : '',
                     decoration: const InputDecoration(labelText: 'Estoque de munição vinculado'),
                     items: [
@@ -169,7 +171,7 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
                 if (isConsumable) ...[
                   const SizedBox(height: 12),
                   Row(children: [
-                    Expanded(child: DropdownButtonFormField<String>(style: abyssFieldValueStyle(context), 
+                    Expanded(child: AbyssDropdownField<String>(style: abyssFieldValueStyle(context), 
                       value: widget.character.resourceValues.containsKey(effectResource) ? effectResource : (widget.character.resourceValues.keys.isNotEmpty ? widget.character.resourceValues.keys.first : null),
                       decoration: const InputDecoration(labelText: 'Efeito opcional'),
                       items: widget.character.resourceValues.keys.map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(),
@@ -184,12 +186,12 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
                   Row(children: [
                     Expanded(child: TextField(controller: cost, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Custo'))),
                     const SizedBox(width: 8),
-                    Expanded(child: DropdownButtonFormField<String>(style: abyssFieldValueStyle(context), value: widget.character.resourceValues.containsKey(resource) ? resource : (widget.character.resourceValues.keys.isNotEmpty ? widget.character.resourceValues.keys.first : 'Energia'), decoration: const InputDecoration(labelText: 'Recurso'), items: widget.character.resourceValues.keys.map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(), onChanged: (v) => setDialogState(() => resource = v ?? resource))),
+                    Expanded(child: AbyssDropdownField<String>(style: abyssFieldValueStyle(context), value: widget.character.resourceValues.containsKey(resource) ? resource : (widget.character.resourceValues.keys.isNotEmpty ? widget.character.resourceValues.keys.first : 'Energia'), decoration: const InputDecoration(labelText: 'Recurso'), items: widget.character.resourceValues.keys.map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(), onChanged: (v) => setDialogState(() => resource = v ?? resource))),
                   ]),
                 ],
                 if (isActiveAbility) ...[
                   const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(style: abyssFieldValueStyle(context), 
+                  AbyssDropdownField<String>(style: abyssFieldValueStyle(context), 
                     value: durationType,
                     decoration: const InputDecoration(labelText: 'Duração'),
                     items: const [
@@ -348,36 +350,46 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
     // (título, busca e filtros) vem antes, nas primeiras posições.
     final head = <Widget>[
         // Título da aba (1.3.80): Cinzel com ornamento, sem ícone. 1.3.93: o
-        // contador e o "+" no canto direito, o "+" encostado na borda.
+        // contador no canto direito. 2.10.0: o Codex à direita do título (como
+        // em Atributos e Seções) e o "+" na linha da busca.
         AbyssTitleRow(title: AbyssTabTitle(widget.title), actions: [
           if (widget.items.isNotEmpty) ...[
             Text('${visibleEntries.length}/${widget.items.length}', key: const ValueKey('items-counter'), style: Theme.of(context).textTheme.labelMedium?.copyWith(color: scheme.onSurfaceVariant)),
             const SizedBox(width: 4),
           ],
-          AbyssTitleIconButton(onPressed: () => _openEditor(), tooltip: 'Adicionar', icon: Icons.add),
+          OutlinedButton.icon(
+            key: const ValueKey('items-codex'),
+            onPressed: () => _showItemsCodex(context, ability: widget.isAbility, character: widget.character, system: widget.system),
+            icon: const Icon(Icons.menu_book_outlined, size: 18),
+            label: const Text('Codex'),
+          ),
         ]),
         const SizedBox(height: 8),
-        TextField(
-          controller: widget.isAbility ? _abilitySearch : _inventorySearch,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            hintText: widget.isAbility
-                ? 'Buscar habilidades, magias ou técnicas'
-                : 'Buscar itens, armas, consumíveis ou equipamentos',
-            prefixIcon: const Icon(Icons.search),
-            isDense: true,
-            suffixIcon: (widget.isAbility ? _abilitySearch : _inventorySearch).text.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: 'Limpar busca',
-                    icon: const Icon(Icons.close, size: 19),
-                    onPressed: () {
-                      (widget.isAbility ? _abilitySearch : _inventorySearch).clear();
-                      setState(() {});
-                    },
-                  ),
+        Row(key: const ValueKey('items-search-row'), children: [
+          Expanded(
+            child: TextField(
+              controller: widget.isAbility ? _abilitySearch : _inventorySearch,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                hintText: widget.isAbility ? 'Buscar habilidades' : 'Buscar itens',
+                prefixIcon: const Icon(Icons.search),
+                isDense: true,
+                suffixIcon: (widget.isAbility ? _abilitySearch : _inventorySearch).text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Limpar busca',
+                        icon: const Icon(Icons.close, size: 19),
+                        onPressed: () {
+                          (widget.isAbility ? _abilitySearch : _inventorySearch).clear();
+                          setState(() {});
+                        },
+                      ),
+              ),
+            ),
           ),
-        ),
+          // Ícone simples (o mesmo de antes no topo), à direita da busca.
+          AbyssTitleIconButton(key: const ValueKey('items-add'), onPressed: () => _openEditor(), tooltip: 'Adicionar', icon: Icons.add),
+        ]),
         const SizedBox(height: 10),
         SizedBox(
           height: abyssChipBarHeight(context, 38),
