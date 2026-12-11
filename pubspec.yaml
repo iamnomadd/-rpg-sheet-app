@@ -1,7 +1,7 @@
 name: rpg_sheet_app
 description: "Grimório — fichas de RPG simples, com sistemas próprios, árvore de habilidades, campanhas e Modo Mestre."
 publish_to: "none"
-version: 2.11.0+231
+version: 2.12.0+232
 environment:
   sdk: ">=3.5.0 <4.0.0"
 

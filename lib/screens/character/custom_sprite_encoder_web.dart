@@ -4,6 +4,8 @@ import 'dart:js_interop_unsafe';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import '../../services/image_readback.dart';
+
 /// No navegador: JPEG (qualidade 0,85) pela canvas quando a imagem não tem
 /// transparência; PNG (dart:ui) quando tem, ou se a canvas falhar.
 Future<String> encodeCustomSpriteDataUri(ui.Image image, Uint8List rgba, {required bool opaque}) async {
@@ -23,7 +25,7 @@ Future<String> encodeCustomSpriteDataUri(ui.Image image, Uint8List rgba, {requir
       // Cai para PNG.
     }
   }
-  final png = await image.toByteData(format: ui.ImageByteFormat.png);
+  final png = await readImageBytes(image, format: ui.ImageByteFormat.png);
   if (png == null) throw StateError('png');
   return 'data:image/png;base64,${base64Encode(png.buffer.asUint8List())}';
 }

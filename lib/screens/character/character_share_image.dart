@@ -14,6 +14,7 @@ import '../../models/character.dart';
 import '../../models/rpg_system.dart';
 import '../../services/app_share.dart';
 import '../../services/app_state.dart';
+import '../../services/image_readback.dart';
 import '../../services/skill_tree_rules.dart';
 import '../../services/web_platform.dart';
 import '../../widgets/attribute_dice.dart';
@@ -169,7 +170,7 @@ Future<Uint8List> renderShareImage(GlobalKey key) async {
   final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
   final image = await boundary.toImage(pixelRatio: shareImageWidth / boundary.size.width);
   try {
-    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    final data = await readImageBytes(image, format: ui.ImageByteFormat.png);
     if (data == null) throw StateError('PNG vazio');
     return data.buffer.asUint8List();
   } finally {

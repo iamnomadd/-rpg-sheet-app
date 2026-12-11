@@ -108,7 +108,7 @@ Future<CustomSpriteBounds?> _computeBounds(String dataUri) async {
   try {
     final codec = await ui.instantiateImageCodec(bytes);
     image = (await codec.getNextFrame()).image;
-    final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    final data = await readImageBytes(image);
     if (data == null) return null;
     final rgba = data.buffer.asUint8List();
     final box = customSpriteAlphaBox(rgba, image.width, image.height) ?? (left: 0, top: 0, width: image.width, height: image.height);
@@ -136,7 +136,7 @@ Future<({Uint8List rgba, int width, int height, double scale})> _renderReduced(u
   );
   final image = await recorder.endRecording().toImage(width, height);
   try {
-    final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    final data = await readImageBytes(image);
     if (data == null) throw StateError('rgba');
     return (rgba: data.buffer.asUint8List(), width: width, height: height, scale: width / rect.width);
   } finally {
@@ -210,7 +210,7 @@ Future<String> _encodeOnCanvas(ui.Image source, PanelRect box, _CanvasPlan plan,
   );
   final image = await recorder.endRecording().toImage(width, height);
   try {
-    final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    final data = await readImageBytes(image);
     if (data == null) throw StateError('rgba');
     final rgba = data.buffer.asUint8List();
     var opaque = true;
