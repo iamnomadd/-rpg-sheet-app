@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import '../../widgets/abyss_dropdown.dart';
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:provider/provider.dart';
 
@@ -215,10 +216,11 @@ class _SystemEditorScreenState extends _SystemEditorStateBase with _SystemEditor
                     ],
                   ),
                   const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
+                  // 2.10.0: duas colunas iguais, centralizadas; o último
+                  // chip (ímpar) no centro da linha de baixo.
+                  _CountChipGrid(
+                    key: const ValueKey('count-chip-grid'),
+                    chips: [
                       _CountChip(label: 'Atributos', value: attributes.length),
                       _CountChip(label: 'Perícias', value: skills.length),
                       _CountChip(label: 'Recursos', value: resources.length),
@@ -227,7 +229,7 @@ class _SystemEditorScreenState extends _SystemEditorStateBase with _SystemEditor
                     ],
                   ),
                   const SizedBox(height: 10),
-                  Text('$totalItems elementos estruturais configurados.', style: Theme.of(context).textTheme.bodySmall),
+                  Center(child: Text('$totalItems elementos estruturais configurados.', key: const ValueKey('structure-total'), textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall)),
                 ],
               ),
             ),
@@ -337,7 +339,7 @@ class _SystemEditorScreenState extends _SystemEditorStateBase with _SystemEditor
                 ),
                 if (attributeMode == 'dice') ...[
                   const SizedBox(height: 12),
-                  DropdownButtonFormField<int>(style: abyssFieldValueStyle(context), 
+                  AbyssDropdownField<int>(style: abyssFieldValueStyle(context), 
                     key: const ValueKey('attribute-die'),
                     initialValue: attributeDie,
                     decoration: const InputDecoration(labelText: 'Dado'),

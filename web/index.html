@@ -89,7 +89,17 @@
       }
     };
   </script>
-  <script src="flutter_bootstrap.js" async></script>
+  <script>
+    // 2.10.0: inicialização do Flutter sem o service worker dele
+    // (serviceWorkerSettings). O flutter_service_worker.js, que o
+    // flutter_bootstrap.js padrão registra, ocupa o mesmo escopo do
+    // rpg_service_worker.js, se desregistra e recarrega a página: com ele, o
+    // main.dart.js e o CanvasKit nunca entravam no cache e o app instalado
+    // não abria sem internet. O único service worker é o rpg_service_worker.js.
+    {{flutter_js}}
+    {{flutter_build_config}}
+    _flutter.loader.load();
+  </script>
   <script>
     // Keep startup independent from update checks. Never reload the page from
     // service-worker lifecycle events: this avoids update/reload loops on Safari/PWA.

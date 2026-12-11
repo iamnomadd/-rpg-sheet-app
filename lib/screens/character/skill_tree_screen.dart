@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/abyss_dropdown.dart';
 import 'package:provider/provider.dart';
 
 import '../../app/abyss_theme.dart';
@@ -445,7 +446,7 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
                   AbyssTitleIconButton(
                     tooltip: 'Nova habilidade',
                     onPressed: () => _openEditor(character),
-                    icon: Icons.add_circle_outline,
+                    icon: Icons.add,
                   ),
                 ],
               ),

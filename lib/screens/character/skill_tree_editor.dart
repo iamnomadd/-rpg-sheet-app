@@ -100,7 +100,7 @@ extension _SkillTreeEditor on _SkillTreeScreenState {
                   ),
                 ],
                 const SizedBox(height: 12),
-                DropdownButtonFormField<String>(style: abyssFieldValueStyle(context), 
+                AbyssDropdownField<String>(style: abyssFieldValueStyle(context), 
                   value: parentId,
                   decoration: const InputDecoration(labelText: 'Pré-requisito / ramo anterior'),
                   items: [
@@ -118,7 +118,7 @@ extension _SkillTreeEditor on _SkillTreeScreenState {
                 ),
                 if (features.branches && character.skillTreeBranches.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(style: abyssFieldValueStyle(context), 
+                  AbyssDropdownField<String>(style: abyssFieldValueStyle(context), 
                     key: const ValueKey('node-branch'),
                     initialValue: branchId,
                     // Itens com bolinha + nome: precisa da largura do campo.
@@ -183,7 +183,7 @@ extension _SkillTreeEditor on _SkillTreeScreenState {
                         Row(children: [
                           Expanded(
                             flex: 3,
-                            child: DropdownButtonFormField<String>(style: abyssFieldValueStyle(context), 
+                            child: AbyssDropdownField<String>(style: abyssFieldValueStyle(context), 
                               key: const ValueKey('node-req-attribute'),
                               initialValue: reqAttribute,
                               isExpanded: true,
@@ -222,7 +222,7 @@ extension _SkillTreeEditor on _SkillTreeScreenState {
                   onChanged: (value) => setDialogState(() => addToAbilities = value),
                 ),
                 if (addToAbilities) ...[
-                  DropdownButtonFormField<String>(style: abyssFieldValueStyle(context), 
+                  AbyssDropdownField<String>(style: abyssFieldValueStyle(context), 
                     key: const ValueKey('node-ability-category'),
                     initialValue: category,
                     decoration: const InputDecoration(labelText: 'Categoria'),
@@ -238,7 +238,7 @@ extension _SkillTreeEditor on _SkillTreeScreenState {
                       const SizedBox(width: 8),
                       if (resources.isNotEmpty)
                         Expanded(
-                          child: DropdownButtonFormField<String>(style: abyssFieldValueStyle(context), 
+                          child: AbyssDropdownField<String>(style: abyssFieldValueStyle(context), 
                             initialValue: resource,
                             isExpanded: true,
                             decoration: const InputDecoration(labelText: 'Recurso'),
@@ -248,7 +248,7 @@ extension _SkillTreeEditor on _SkillTreeScreenState {
                         ),
                     ]),
                     const SizedBox(height: 12),
-                    DropdownButtonFormField<String>(style: abyssFieldValueStyle(context), 
+                    AbyssDropdownField<String>(style: abyssFieldValueStyle(context), 
                       initialValue: durationType,
                       decoration: const InputDecoration(labelText: 'Duração'),
                       items: const [

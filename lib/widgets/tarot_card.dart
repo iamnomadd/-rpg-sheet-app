@@ -65,7 +65,7 @@ String tarotRoman(int value) {
 }
 
 /// Tipo do selo do entalhe.
-enum TarotSealKind { tier, star, sword, backpack, codex, pencil }
+enum TarotSealKind { tier, star, sword, backpack, codex, pencil, bolt }
 
 /// Selo do entalhe: algarismo romano do tier (nó da árvore), estrela
 /// (habilidade fora da árvore), espada (arma), mochila (item comum) ou o
@@ -82,6 +82,9 @@ class TarotSeal {
 
   /// 2.7.0 — lápis (edição dos dados do personagem).
   static const pencil = TarotSeal._(TarotSealKind.pencil);
+
+  /// 2.10.0 — raio (Codex da aba Habilidades).
+  static const bolt = TarotSeal._(TarotSealKind.bolt);
 
   /// Ícone do Codex (o do botão "Codex").
   static const codexIcon = Icons.menu_book_outlined;
@@ -101,6 +104,7 @@ class TarotSeal {
       TarotSealKind.backpack => Icon(Icons.backpack_outlined, key: const ValueKey('tarot-seal-backpack'), color: color, size: 20),
       TarotSealKind.codex => Icon(codexIcon, key: const ValueKey('tarot-seal-codex'), color: color, size: 20),
       TarotSealKind.pencil => Icon(Icons.edit_outlined, key: const ValueKey('tarot-seal-pencil'), color: color, size: 20),
+      TarotSealKind.bolt => Icon(Icons.bolt, key: const ValueKey('tarot-seal-bolt'), color: color, size: 20),
     };
   }
 }

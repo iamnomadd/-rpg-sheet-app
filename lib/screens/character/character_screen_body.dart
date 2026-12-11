@@ -23,10 +23,10 @@ extension _CharacterScreenBody on _CharacterScreenState {
   Widget _tabPage(String id, Character c, RpgSystem system) => switch (id) {
     'general' => _GeneralTab(character: c, system: system, onSaveLayout: _saveGeneralLayout, onChangeResource: _changeResource, onEditResource: _editResource, onEditAttribute: _editAttribute),
     'attributesResources' => _AttributesResourcesTab(character: c, system: system, onEditAttribute: _editAttribute, onChangeResource: _changeResource, onEditResource: _editResource),
-    'abilities' => _CharacterItemsTab(character: c, items: c.abilities, descriptions: c.abilityDescriptions, details: c.abilityDetails, title: 'Habilidades', singular: 'habilidade', hint: 'Nome da habilidade', iconRole: 'abilities', isAbility: true),
+    'abilities' => _CharacterItemsTab(character: c, items: c.abilities, descriptions: c.abilityDescriptions, details: c.abilityDetails, title: 'Habilidades', singular: 'habilidade', hint: 'Nome da habilidade', iconRole: 'abilities', isAbility: true, system: system),
     'skillTree' => SkillTreeScreen(characterId: c.id, embedded: true),
     'skills' => _SkillsTab(character: c, system: system, onToggle: _toggleSkill),
-    'inventory' => _CharacterItemsTab(character: c, items: c.inventory, descriptions: c.inventoryDescriptions, details: c.inventoryDetails, title: 'Inventário', singular: 'item', hint: 'Nome do item', iconRole: 'inventory', isAbility: false),
+    'inventory' => _CharacterItemsTab(character: c, items: c.inventory, descriptions: c.inventoryDescriptions, details: c.inventoryDetails, title: 'Inventário', singular: 'item', hint: 'Nome do item', iconRole: 'inventory', isAbility: false, system: system),
     'sections' => _SectionsTab(character: c, system: system, onEdit: _editSection),
     _ => const SizedBox.shrink(),
   };
