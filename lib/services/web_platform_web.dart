@@ -32,6 +32,16 @@ bool canShareText() {
   }
 }
 
+/// window.crossOriginIsolated (COOP/COEP ativos: skwasm em várias threads).
+bool isCrossOriginIsolated() {
+  try {
+    final value = globalContext.getProperty<JSAny?>('crossOriginIsolated'.toJS);
+    return value.isA<JSBoolean>() && (value as JSBoolean).toDart;
+  } catch (_) {
+    return false;
+  }
+}
+
 /// Se o navegador tem navigator.canShare (o share_plus depende dele).
 bool hasCanShare() {
   try {

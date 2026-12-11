@@ -26,6 +26,10 @@ class WebPlatform {
   /// Se o navegador tem o compartilhamento de texto (navigator.share).
   bool canShareText() => impl.canShareText();
 
+  /// Se a página está com crossOriginIsolated (2.12.0: COOP/COEP do
+  /// web/_headers; skwasm em várias threads).
+  bool isCrossOriginIsolated() => impl.isCrossOriginIsolated();
+
   /// Se o navegador tem navigator.canShare (2.11.0: sem ele, o AppShare faz
   /// o contorno do share_plus).
   bool hasCanShare() => impl.hasCanShare();

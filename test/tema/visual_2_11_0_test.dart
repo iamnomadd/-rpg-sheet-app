@@ -156,7 +156,7 @@ void main() {
     });
 
     test('atualização como antes: cache por versão, antigos apagados no activate', () {
-      expect(sw, contains("const VERSION='2.11.0+231';"));
+      expect(sw, contains("const VERSION='2.12.0+232';")); // 2.12.0: versão nova
       expect(sw, contains("const CACHE='rpg-sheet-'+VERSION;"));
       expect(sw, contains("keys.filter(k=>k.startsWith('rpg-sheet-')&&k!==CACHE).map(k=>caches.delete(k))"));
     });
@@ -228,7 +228,8 @@ void main() {
     test('workflow: --no-web-resources-cdn --wasm, dart-defines como estavam', () {
       final yml = File('.github/workflows/main.yml').readAsStringSync();
       expect(yml, contains('flutter build web --release --no-web-resources-cdn --wasm \\\n            --dart-define=SUPABASE_URL=\${{ secrets.SUPABASE_URL }} \\\n            --dart-define=SUPABASE_ANON_KEY=\${{ secrets.SUPABASE_ANON_KEY }}'));
-      expect(File('web/_headers').existsSync(), isFalse);
+      // 2.12.0: o web/_headers (COOP/COEP) passou a existir; o workflow não muda.
+      expect(File('web/_headers').existsSync(), isTrue);
     });
 
     test('CLAUDE.md: linha do build, fallback JS e por que não há _headers', () {

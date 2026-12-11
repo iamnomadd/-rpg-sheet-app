@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/character.dart';
+import '../../services/image_readback.dart';
 import 'custom_sprite_encoder.dart';
 
 part 'custom_sprite_fit.dart';
