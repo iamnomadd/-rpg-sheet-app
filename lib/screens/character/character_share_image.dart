@@ -12,6 +12,7 @@ import '../../app/abyss_theme.dart';
 import '../../app/condition_presets.dart';
 import '../../models/character.dart';
 import '../../models/rpg_system.dart';
+import '../../services/app_share.dart';
 import '../../services/app_state.dart';
 import '../../services/skill_tree_rules.dart';
 import '../../services/web_platform.dart';
@@ -237,7 +238,7 @@ class _CharacterShareImageScreenState extends State<CharacterShareImageScreen> {
             // 2.0.8: o navegador não aceita várias imagens de uma vez: uma
             // por vez, em sequência.
             for (var i = 0; i < pages.length; i++) {
-              await Share.shareXFiles([XFile.fromData(pages[i], mimeType: 'image/png', name: names[i])], fileNameOverrides: [names[i]]);
+              await AppShare.instance.share(ShareParams(files: [XFile.fromData(pages[i], mimeType: 'image/png', name: names[i])], fileNameOverrides: [names[i]]));
             }
             return;
           }
@@ -250,7 +251,7 @@ class _CharacterShareImageScreenState extends State<CharacterShareImageScreen> {
           return;
         }
         // Todas as páginas no mesmo compartilhamento.
-        await Share.shareXFiles(_files(pages, names), fileNameOverrides: names);
+        await AppShare.instance.share(ShareParams(files: _files(pages, names), fileNameOverrides: names));
       });
 
   Future<void> _save() => _run((pages, names) async {
@@ -263,7 +264,7 @@ class _CharacterShareImageScreenState extends State<CharacterShareImageScreen> {
         }
         // Fora do Web não há download sem dependência nova: usa o compartilhar
         // do sistema, que oferece salvar os arquivos.
-        await Share.shareXFiles(_files(pages, names), fileNameOverrides: names);
+        await AppShare.instance.share(ShareParams(files: _files(pages, names), fileNameOverrides: names));
       });
 
   @override

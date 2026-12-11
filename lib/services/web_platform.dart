@@ -26,6 +26,13 @@ class WebPlatform {
   /// Se o navegador tem o compartilhamento de texto (navigator.share).
   bool canShareText() => impl.canShareText();
 
+  /// Se o navegador tem navigator.canShare (2.11.0: sem ele, o AppShare faz
+  /// o contorno do share_plus).
+  bool hasCanShare() => impl.hasCanShare();
+
+  /// Abre [url] numa nova janela (como o url_launcher_web). false se falhar.
+  bool openUrl(String url) => impl.openUrl(url);
+
   /// Baixa [bytes] como o arquivo [fileName]. false fora do Web ou se falhar.
   bool download(Uint8List bytes, String fileName, String mimeType) => impl.download(bytes, fileName, mimeType);
 

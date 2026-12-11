@@ -114,6 +114,22 @@
           // Offline/temporary Safari failures must not block Flutter startup.
         }
       }, {once:true});
+      // 2.11.0: na primeira visita, o service worker assume a página depois
+      // que ela já baixou arquivos (artes das abas, personagem do tema,
+      // fontes). Manda a lista (só mesma origem) para ele guardar; o que vier
+      // depois já passa por ele. Só quando a página abriu sem service worker
+      // (primeira visita): numa atualização, os arquivos da versão antiga não
+      // podem ir para o cache da nova. Nunca recarrega a página.
+      const firstVisit = !navigator.serviceWorker.controller;
+      const sendLoaded = () => {
+        try {
+          const worker = navigator.serviceWorker.controller;
+          if (!firstVisit || !worker) return;
+          const urls = performance.getEntriesByType('resource').map(e => e.name).filter(u => u.startsWith(location.origin + '/'));
+          worker.postMessage({type: 'rpg-cache-loaded', urls});
+        } catch (_) {}
+      };
+      navigator.serviceWorker.addEventListener('controllerchange', () => { sendLoaded(); setTimeout(sendLoaded, 5000); });
     }
   </script>
   <script>

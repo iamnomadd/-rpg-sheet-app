@@ -306,7 +306,7 @@ void main() {
   group('2) app abrindo sem internet', () {
     test('workflow: build web com --no-web-resources-cdn, dart-defines como estavam', () {
       final yml = File('.github/workflows/main.yml').readAsStringSync();
-      expect(yml, contains('flutter build web --release --no-web-resources-cdn \\\n            --dart-define=SUPABASE_URL=\${{ secrets.SUPABASE_URL }} \\\n            --dart-define=SUPABASE_ANON_KEY=\${{ secrets.SUPABASE_ANON_KEY }}'));
+      expect(yml, contains('flutter build web --release --no-web-resources-cdn --wasm \\\n            --dart-define=SUPABASE_URL=\${{ secrets.SUPABASE_URL }} \\\n            --dart-define=SUPABASE_ANON_KEY=\${{ secrets.SUPABASE_ANON_KEY }}'));
     });
 
     test('index.html: inicia o Flutter sem o service worker dele (só o rpg_service_worker.js)', () {

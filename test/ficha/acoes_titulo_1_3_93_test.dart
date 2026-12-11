@@ -112,8 +112,9 @@ void main() {
       final searchRow = tester.getRect(find.byKey(const ValueKey('items-search-row')));
       expect(plusIcon.right, closeTo(searchRow.right, .5), reason: 'na borda direita do conteúdo');
       final counter = tester.getRect(find.byKey(const ValueKey('items-counter')));
-      final codex = tester.getRect(find.byKey(const ValueKey('items-codex')));
-      expect(counter.right, lessThan(codex.left));
+      // 2.11.0: o contador foi para a linha da busca, entre a busca e o "+".
+      expect(counter.left, greaterThan(search.right));
+      expect(counter.right, lessThan(plusIcon.left));
       final title = tester.getRect(find.widgetWithText(AbyssTabTitle, tab));
       expect(title.left, closeTo(search.left, .5));
       expect(plusIcon.center.dy, closeTo(search.center.dy, 1.5));

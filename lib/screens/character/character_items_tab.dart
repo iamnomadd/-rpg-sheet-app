@@ -353,10 +353,6 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
         // contador no canto direito. 2.10.0: o Codex à direita do título (como
         // em Atributos e Seções) e o "+" na linha da busca.
         AbyssTitleRow(title: AbyssTabTitle(widget.title), actions: [
-          if (widget.items.isNotEmpty) ...[
-            Text('${visibleEntries.length}/${widget.items.length}', key: const ValueKey('items-counter'), style: Theme.of(context).textTheme.labelMedium?.copyWith(color: scheme.onSurfaceVariant)),
-            const SizedBox(width: 4),
-          ],
           OutlinedButton.icon(
             key: const ValueKey('items-codex'),
             onPressed: () => _showItemsCodex(context, ability: widget.isAbility, character: widget.character, system: widget.system),
@@ -365,7 +361,9 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
           ),
         ]),
         const SizedBox(height: 8),
-        Row(key: const ValueKey('items-search-row'), children: [
+        // 2.11.0: [busca] [contador N/M] [+], centralizados pela borda
+        // visível da busca.
+        Row(key: const ValueKey('items-search-row'), crossAxisAlignment: CrossAxisAlignment.center, children: [
           Expanded(
             child: TextField(
               controller: widget.isAbility ? _abilitySearch : _inventorySearch,
@@ -374,6 +372,11 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
                 hintText: widget.isAbility ? 'Buscar habilidades' : 'Buscar itens',
                 prefixIcon: const Icon(Icons.search),
                 isDense: true,
+                // A altura mínima de 52 do tema esticava a caixa do campo
+                // abaixo da borda desenhada (38 px no modo denso), e o Row
+                // centralizava pela caixa. Sem ela, caixa = borda; a
+                // aparência da busca não muda.
+                constraints: const BoxConstraints(),
                 suffixIcon: (widget.isAbility ? _abilitySearch : _inventorySearch).text.isEmpty
                     ? null
                     : IconButton(
@@ -387,7 +390,12 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
               ),
             ),
           ),
-          // Ícone simples (o mesmo de antes no topo), à direita da busca.
+          if (widget.items.isNotEmpty) ...[
+            const SizedBox(width: 8),
+            Text('${visibleEntries.length}/${widget.items.length}', key: const ValueKey('items-counter'), style: Theme.of(context).textTheme.labelMedium?.copyWith(color: scheme.onSurfaceVariant)),
+          ],
+          const SizedBox(width: 8),
+          // Ícone simples, à direita da busca.
           AbyssTitleIconButton(key: const ValueKey('items-add'), onPressed: () => _openEditor(), tooltip: 'Adicionar', icon: Icons.add),
         ]),
         const SizedBox(height: 10),

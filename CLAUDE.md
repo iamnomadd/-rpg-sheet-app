@@ -125,7 +125,9 @@ Os arquivos estáticos usam cache primeiro, então sem subir a versão os usuár
 
 ### Deploy
 - O deploy é automático a partir da main (workflow "Build and Deploy RPG Sheet to Cloudflare Test"): pub get, analyze, testes, build e deploy. O CI usa `--no-fatal-infos --no-fatal-warnings`; os avisos antigos do analyze existem na main e não são regressão.
-- O build web usa `flutter build web --release --no-web-resources-cdn`: o CanvasKit vai junto no build (mesma origem), o service worker consegue guardá-lo e o app instalado abre sem internet. Não remova a flag.
+- O build web usa `flutter build web --release --no-web-resources-cdn --wasm`: o CanvasKit vai junto no build (mesma origem), o service worker consegue guardá-lo e o app instalado abre sem internet. Não remova a flag `--no-web-resources-cdn`.
+- `--wasm` (desde a 2.11.0): navegadores com WasmGC carregam o app compilado em WebAssembly (dart2wasm + skwasm); os sem WasmGC recebem automaticamente o build JS (main.dart.js + CanvasKit), que vai no mesmo pacote. Remover `--wasm` da linha do workflow desfaz a mudança (volta a ser só JS).
+- Não usamos `web/_headers` com COOP/COEP (cross-origin isolation): esses cabeçalhos quebram a exportação de imagem e a prévia das imagens próprias. Sem eles, o skwasm roda em uma thread só (o aviso "Skwasm will run in single-threaded mode" no console é esperado).
 - Nunca altere workflows, assinatura do Android ou configurações de nuvem (Supabase, Cloudflare) sem pedido explícito. Não inclua segredos, chaves ou senhas em nenhum arquivo.
 
 ## Contexto do projeto
