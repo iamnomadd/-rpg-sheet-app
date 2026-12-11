@@ -86,13 +86,6 @@ void main() {
     expect(File('pubspec.yaml').readAsStringSync(), contains('    - assets/icons/master/\n'));
   });
 
-  testWidgets('detalhe da campanha: Personagens → master_players; NPCs → master_npcs', (tester) async {
-    await _pump(tester, () => const CampaignDetailScreen(campaignId: 'c1'));
-    _expectTitleArt(tester, 'Personagens', 'master_players');
-    _expectTitleArt(tester, 'NPCs', 'master_npcs');
-    await _finish(tester);
-  });
-
   testWidgets('ficha do NPC: Sessão → master_session; Condições e Condições ativas → master_conditions', (tester) async {
     await _pump(tester, () => const NpcSheetScreen(campaignId: 'c1', npcId: 'n1'));
     _expectTitleArt(tester, 'Sessão', 'master_session');
@@ -157,7 +150,6 @@ void main() {
       };
       addTearDown(() => FlutterError.onError = previous);
       for (final screen in <Widget Function()>[
-        () => const CampaignDetailScreen(campaignId: 'c1'),
         () => const NpcSheetScreen(campaignId: 'c1', npcId: 'n1'),
         () => const SessionToolsScreen(campaignId: 'c1'),
       ]) {

@@ -178,7 +178,7 @@ void main() {
         }
       }
     }
-    expect(total, greaterThanOrEqualTo(60));
+    expect(total, greaterThanOrEqualTo(59)); // 2.13.0: 7 saíram com as telas antigas de campanha
     expect(missing, isEmpty);
   });
 }

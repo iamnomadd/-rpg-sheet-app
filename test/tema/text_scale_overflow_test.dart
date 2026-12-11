@@ -180,8 +180,6 @@ void main() {
             // Mestre: todas as abas.
             await mount(const MasterScreen());
             await visitTabs(['Jogadores', 'NPCs', 'Sessão', 'Notas', 'Resumo']);
-            // Lista de campanhas.
-            await mount(const CampaignsScreen());
             // Árvore.
             await mount(const SkillTreeScreen(characterId: 'p1'));
             await tester.pumpWidget(const SizedBox());

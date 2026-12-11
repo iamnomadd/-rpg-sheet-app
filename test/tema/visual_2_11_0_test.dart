@@ -10,7 +10,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:rpg_sheet_app/app/abyss_theme.dart';
 import 'package:rpg_sheet_app/app/app.dart';
-import 'package:rpg_sheet_app/models/campaign.dart';
 import 'package:rpg_sheet_app/models/character.dart';
 import 'package:rpg_sheet_app/models/rpg_system.dart';
 import 'package:rpg_sheet_app/screens/character/character_screen.dart';
@@ -156,7 +155,7 @@ void main() {
     });
 
     test('atualização como antes: cache por versão, antigos apagados no activate', () {
-      expect(sw, contains("const VERSION='2.12.1+233';")); // 2.12.1: versão nova
+      expect(sw, contains("const VERSION='2.13.0+234';")); // 2.13.0: versão nova
       expect(sw, contains("const CACHE='rpg-sheet-'+VERSION;"));
       expect(sw, contains("keys.filter(k=>k.startsWith('rpg-sheet-')&&k!==CACHE).map(k=>caches.delete(k))"));
     });
@@ -180,23 +179,11 @@ void main() {
       expect(p.subject, isNull);
     });
 
-    test('resumo da ficha e resumo de campanha: texto e assunto', () async {
+    test('resumo da ficha: texto e assunto (2.13.0: o resumo de campanha saiu junto com a CampaignDetailScreen)', () async {
       await RpgFileService.shareCharacterSummary(_character(), _system());
       expect(fake.calls.single.subject, 'Ficha • Aaron');
       expect(fake.calls.single.text, RpgFileService.characterSummaryText(_character(), _system()));
       expect(fake.calls.single.files, isNull);
-      fake.calls.clear();
-
-      SharedPreferences.setMockInitialValues({'auto_sync': false});
-      final state = AppState();
-      await state.load();
-      state.characters.add(_character());
-      await RpgFileService.shareCampaignSummary(Campaign(id: 'c1', name: 'Mesa', description: 'Desc', characterIds: ['p1'], locations: ['Porto']), state);
-      final c = fake.calls.single;
-      expect(c.subject, 'Campanha • Mesa');
-      expect(c.text, startsWith('Grimório • Mesa\nDesc\n'));
-      expect(c.text, contains('Personagens: Aaron'));
-      expect(c.text, contains('Locais: Porto'));
     });
 
     test('mailto do contorno igual ao do share_plus', () {

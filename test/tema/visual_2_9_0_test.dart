@@ -377,7 +377,6 @@ void main() {
       ('Configurações', const SettingsScreen()),
       ('Sincronização', const SyncScreen()),
       ('Mestre', const MasterScreen()),
-      ('Campanha', const CampaignDetailScreen(campaignId: 'c1')),
       ('Sessão', const SessionToolsScreen(campaignId: 'c1')),
     ]) {
       testWidgets('$name: outro aviso não reconstrói a tela; gravação reconstrói', (tester) async {

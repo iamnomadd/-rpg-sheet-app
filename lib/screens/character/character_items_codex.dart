@@ -122,7 +122,7 @@ Future<void> _showItemsCodex(BuildContext context, {required bool ability, requi
       reduceMotion: context.read<AppState>().reduceAnimations,
       card: TarotCard(
         seal: ability ? TarotSeal.bolt : TarotSeal.backpack,
-        title: ability ? 'Codex · Habilidades' : 'Codex · Inventário',
+        title: 'Codex',
         children: [
           Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
         ],

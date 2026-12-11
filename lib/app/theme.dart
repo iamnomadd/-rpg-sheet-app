@@ -37,7 +37,8 @@ const appThemes = <AppThemePreset>[
   AppThemePreset(id: 'ocean', name: 'Lobo Prata', description: 'Prata lunar e cinza frio, com o instinto da matilha.', icon: Icons.pets, seed: Color(0xFF9FB8D0), background: Color(0xFF0C0E11), card: Color(0xFF171A1D)),
   AppThemePreset(id: 'cyberpunk', name: 'Cyberpunk', description: 'Azul elétrico pontual sobre superfícies tecnológicas escuras.', icon: Icons.memory, seed: Color(0xFF1755FF), background: Color(0xFF08090E), card: Color(0xFF12141B)),
   AppThemePreset(id: 'infernal', name: 'Infernal', description: 'Laranja-brasa como acento em uma base carbonizada.', icon: Icons.local_fire_department, seed: Color(0xFFFF6A1A), background: Color(0xFF0B0807), card: Color(0xFF1A120E)),
-  AppThemePreset(id: 'ice', name: 'Gelo', description: 'Azul glacial em superfícies frias e minimalistas.', icon: Icons.ac_unit, seed: Color(0xFF62D8F2), background: Color(0xFF071014), card: Color(0xFF0E1B20)),
+  // 2.13.0: o Feérico substitui o Gelo (id 'ice' mantido para a preferência salva).
+  AppThemePreset(id: 'ice', name: 'Feérico', description: 'Magenta-orquídea sobre ameixa escura, com o encanto das fadas.', icon: Icons.local_florist, seed: Color(0xFFD65DB1), background: Color(0xFF0C080B), card: Color(0xFF1C121A)),
   // Paleta do design do Abissal (lib/app/abyss_theme.dart), que desde a 1.3.62 é o design de todos os temas.
   AppThemePreset(id: 'abyss', name: 'Abissal', description: 'Ardósia escura, molduras em azul-petróleo e fumaça abissal.', icon: Icons.diamond_outlined, seed: Color(0xFF2A8FA8), background: Color(0xFF05080D), card: Color(0xFF10171C)),
 ];
@@ -59,7 +60,8 @@ IconData themedIcon(String themeId, String role) {
     // 2.5.0 (Lobo Prata): pata, lua e o ataque no lugar do vento e da nuvem.
     'ocean': {'general': Icons.pets, 'attributes': Icons.speed, 'attributesResources': Icons.nightlight_round, 'actions': Icons.flash_on, 'skills': Icons.explore_outlined, 'resources': Icons.dark_mode_outlined, 'sections': Icons.menu_book, 'extras': Icons.inventory_2, 'inventory': Icons.inventory_2, 'abilities': Icons.bolt, 'skillTree': Icons.forest},
     'infernal': {'general': Icons.local_fire_department, 'attributes': Icons.whatshot, 'attributesResources': Icons.whatshot, 'actions': Icons.local_fire_department, 'skills': Icons.psychology_alt, 'resources': Icons.favorite, 'sections': Icons.menu_book, 'extras': Icons.inventory_2, 'inventory': Icons.inventory_2, 'abilities': Icons.bolt, 'skillTree': Icons.call_split},
-    'ice': {'general': Icons.ac_unit, 'attributes': Icons.stacked_line_chart, 'attributesResources': Icons.ac_unit, 'actions': Icons.ac_unit, 'skills': Icons.diamond_outlined, 'resources': Icons.severe_cold, 'sections': Icons.menu_book, 'extras': Icons.inventory_2, 'inventory': Icons.inventory_2, 'abilities': Icons.auto_awesome, 'skillTree': Icons.hub_outlined},
+    // 2.13.0 (Feérico): flores, pétalas e encantos no lugar do gelo.
+    'ice': {'general': Icons.local_florist, 'attributes': Icons.stacked_line_chart, 'attributesResources': Icons.spa, 'actions': Icons.auto_fix_high, 'skills': Icons.filter_vintage, 'resources': Icons.spa, 'sections': Icons.menu_book, 'extras': Icons.inventory_2, 'inventory': Icons.inventory_2, 'abilities': Icons.auto_awesome, 'skillTree': Icons.hub_outlined},
     'abyss': {'general': Icons.explore, 'attributes': Icons.anchor, 'attributesResources': Icons.anchor, 'actions': Icons.gps_fixed, 'combat': Icons.shield_outlined, 'skills': Icons.menu_book_outlined, 'resources': Icons.water_drop_outlined, 'sections': Icons.auto_stories_outlined, 'extras': Icons.inventory_2_outlined, 'inventory': Icons.inventory_2_outlined, 'abilities': Icons.flash_on, 'skillTree': Icons.alt_route},
   };
   return sets[themeId]?[role] ?? sets['classic']![role] ?? Icons.circle;
@@ -105,9 +107,10 @@ IconData themedMainIcon(String themeId, String role) {
       'characters': Icons.local_fire_department, 'systems': Icons.whatshot, 'tree': Icons.call_split,
       'dice': Icons.casino, 'campaigns': Icons.groups, 'settings': Icons.settings,
     },
+    // 2.13.0 (Feérico): a flor, as pétalas, o encanto e o povo da floresta.
     'ice': {
-      'characters': Icons.ac_unit, 'systems': Icons.severe_cold, 'tree': Icons.hub_outlined,
-      'dice': Icons.casino_outlined, 'campaigns': Icons.groups_outlined, 'settings': Icons.settings_outlined,
+      'characters': Icons.local_florist, 'systems': Icons.spa, 'tree': Icons.filter_vintage,
+      'dice': Icons.casino_outlined, 'campaigns': Icons.nature_people, 'settings': Icons.auto_fix_high,
     },
     'abyss': {
       'characters': Icons.people_outline, 'systems': Icons.menu_book_outlined, 'tree': Icons.alt_route,
