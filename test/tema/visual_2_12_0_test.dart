@@ -72,22 +72,22 @@ void main() {
   });
 
   group('2) web/_headers', () {
-    test('COOP same-origin e COEP credentialless para todas as rotas (formato do Cloudflare Pages)', () {
-      expect(File('web/_headers').readAsStringSync(), '/*\n  Cross-Origin-Opener-Policy: same-origin\n  Cross-Origin-Embedder-Policy: credentialless\n');
+    test('2.12.1: o web/_headers saiu (texto embaralhado com o skwasm em várias threads)', () {
+      expect(File('web/_headers').existsSync(), isFalse);
     });
 
     test('CLAUDE.md: o web/_headers e como desfazer', () {
       final md = File('CLAUDE.md').readAsStringSync();
       final deploy = md.substring(md.indexOf('### Deploy'), md.indexOf('## Contexto do projeto'));
-      expect(deploy, contains('web/_headers define COOP same-origin e COEP credentialless para o skwasm rodar em várias threads; para desfazer, basta apagar o arquivo.'));
-      expect(deploy, isNot(contains('Não usamos `web/_headers`')));
+      expect(deploy, contains('Não usamos `web/_headers` (COOP/COEP) desde a 2.12.1'));
+      expect(deploy, contains('readImageBytes'));
     });
 
-    test('versão 2.12.0+232 nos 4 arquivos', () {
-      expect(File('pubspec.yaml').readAsStringSync(), contains('version: 2.12.0+232'));
-      expect(File('lib/core/app_version.dart').readAsStringSync(), allOf(contains("appVersion = '2.12.0'"), contains('appBuildNumber = 232')));
-      expect(File('web/version.json').readAsStringSync(), contains('"fullVersion": "2.12.0+232"'));
-      expect(File('web/rpg_service_worker.js').readAsStringSync(), contains("const VERSION='2.12.0+232';"));
+    test('versão 2.12.1+233 nos 4 arquivos', () {
+      expect(File('pubspec.yaml').readAsStringSync(), contains('version: 2.12.1+233'));
+      expect(File('lib/core/app_version.dart').readAsStringSync(), allOf(contains("appVersion = '2.12.1'"), contains('appBuildNumber = 233')));
+      expect(File('web/version.json').readAsStringSync(), contains('"fullVersion": "2.12.1+233"'));
+      expect(File('web/rpg_service_worker.js').readAsStringSync(), contains("const VERSION='2.12.1+233';"));
     });
   });
 }
