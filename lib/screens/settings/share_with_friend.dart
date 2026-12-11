@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../services/app_share.dart';
 import '../../services/web_platform.dart';
 import '../../app/abyss_art_icon.dart';
 import '../../widgets/install_app_prompt.dart';
@@ -24,7 +25,7 @@ Future<void> shareWithFriend(BuildContext context, {String? origin}) async {
   final notice = grimorioNoticeTarget(context);
   if (!kIsWeb || WebPlatform.instance.canShareText()) {
     try {
-      await Share.share(message, subject: 'Grimório');
+      await AppShare.instance.share(ShareParams(text: message, subject: 'Grimório'));
       return;
     } catch (_) {
       // Sem compartilhamento: copia abaixo.

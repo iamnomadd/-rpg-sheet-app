@@ -32,6 +32,32 @@ bool canShareText() {
   }
 }
 
+/// Se o navegador tem navigator.canShare (o share_plus depende dele).
+bool hasCanShare() {
+  try {
+    final navigator = _navigator;
+    return navigator != null && navigator.has('canShare');
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Abre [url] como o url_launcher_web: window.open(url, alvo, 'noopener,noreferrer'),
+/// com alvo '_top' para mailto no Safari.
+bool openUrl(String url) {
+  try {
+    final scheme = Uri.tryParse(url)?.scheme;
+    if (scheme == 'javascript') return false;
+    final agent = _navigator?.getProperty<JSString?>('userAgent'.toJS)?.toDart ?? '';
+    final safari = agent.contains('Safari') && !agent.contains('Chrome');
+    final target = safari && const {'mailto', 'tel', 'sms'}.contains(scheme) ? '_top' : '';
+    globalContext.callMethod<JSAny?>('open'.toJS, url.toJS, target.toJS, 'noopener,noreferrer'.toJS);
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
 bool download(Uint8List bytes, String fileName, String mimeType) {
   try {
     final document = globalContext.getProperty<JSObject>('document'.toJS);

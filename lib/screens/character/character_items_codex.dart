@@ -62,7 +62,7 @@ const inventoryCodexShortcutsTail = [
 const abilitiesCodexOpening = 'Magias, técnicas e habilidades do personagem, criadas aqui ou desbloqueadas na árvore.';
 const abilitiesCodexAddFirst = 'Toque no + ao lado da busca. Dê um nome, escolha a categoria e escreva a descrição.';
 const abilitiesCodexDuration = 'Duração: instantânea, ou por turnos, informando quantos.';
-const abilitiesCodexTree = 'Da árvore: ao desbloquear um nó, a habilidade aparece aqui sozinha. Ela acompanha o nó: se o nó sobe de nível ou é editado, a habilidade muda junto; se ele volta a ser bloqueado, ela sai.';
+const abilitiesCodexTree = 'Da árvore: ao desbloquear um nó marcado para entrar nas Habilidades, ela aparece aqui sozinha. Ela acompanha o nó: se o nó sobe de nível ou é editado, a habilidade muda junto; se ele volta a ser bloqueado, ela sai.';
 const abilitiesCodexUse = [
   'Usar desconta o custo do recurso. Se faltar recurso, o app avisa e não gasta nada.',
   '★ Fixar: a habilidade aparece no Em Cena.',

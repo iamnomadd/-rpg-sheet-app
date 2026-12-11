@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 import '../models/campaign.dart';
 import '../models/character.dart';
 import '../models/rpg_system.dart';
+import 'app_share.dart';
 import 'app_state.dart';
 import 'safe_items.dart';
 import '../widgets/attribute_dice.dart';
@@ -40,10 +41,10 @@ class RpgFileService {
   ) async {
     const encoder=JsonEncoder.withIndent('  ');
     final bytes=Uint8List.fromList(utf8.encode(encoder.convert(json)));
-    await Share.shareXFiles(
-      [XFile.fromData(bytes,mimeType:'application/json',name:fileName)],
+    await AppShare.instance.share(ShareParams(
+      files: [XFile.fromData(bytes,mimeType:'application/json',name:fileName)],
       text:'Arquivo do Grimório: $fileName',
-    );
+    ));
   }
 
   static Future<void> exportSystem(RpgSystem system) => _shareJson(
@@ -69,7 +70,7 @@ class RpgFileService {
     Character character,
     RpgSystem system,
   ) async {
-    await Share.share(characterSummaryText(character, system), subject: 'Ficha • ${character.name}');
+    await AppShare.instance.share(ShareParams(text: characterSummaryText(character, system), subject: 'Ficha • ${character.name}'));
   }
 
   /// Texto do resumo da ficha (1.3.91: separado para testar).
@@ -182,7 +183,7 @@ class RpgFileService {
     if (campaign.locations.isNotEmpty) buffer.writeln('Locais: ${campaign.locations.join(', ')}');
     if (campaign.notes.isNotEmpty) buffer.writeln('\nNotas:\n${campaign.notes}');
 
-    await Share.share(buffer.toString(), subject: 'Campanha • ${campaign.name}');
+    await AppShare.instance.share(ShareParams(text: buffer.toString(), subject: 'Campanha • ${campaign.name}'));
   }
 
   static Future<void> exportBackup(AppState state) => _shareJson(
