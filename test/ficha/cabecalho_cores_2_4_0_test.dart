@@ -251,7 +251,7 @@ void main() {
         'forest': (seed: 0xFFB97945, gold: 0xFFB97945),
         'ocean': (seed: 0xFF9FB8D0, gold: 0xFF9FB8D0),
         'cyberpunk': (seed: 0xFF1755FF, gold: 0xFF4174FF),
-        'ice': (seed: 0xFF62D8F2, gold: 0xFF62D8F2),
+        'ice': (seed: 0xFFD65DB1, gold: 0xFFD65DB1), // 2.13.0: Feérico
       };
       for (final entry in others.entries) {
         expect(themePreset(entry.key).seed, Color(entry.value.seed), reason: entry.key);

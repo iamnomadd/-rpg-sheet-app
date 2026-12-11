@@ -440,7 +440,7 @@ void main() {
       await _settle(tester);
       expect(find.byKey(const ValueKey('inventory-codex-dialog')), findsOneWidget);
       expect(find.byKey(const ValueKey('tarot-seal-backpack')), findsOneWidget);
-      expect(find.text('Codex · Inventário'), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const ValueKey('inventory-codex-dialog')), matching: find.text('Codex')), findsOneWidget); // 2.13.0: título só "Codex"
       expect(find.text(inventoryCodexOpening), findsOneWidget);
       for (final title in ['COMO ADICIONAR', 'ARMAS E MUNIÇÃO', 'CONSUMÍVEIS E ATALHOS']) {
         expect(find.text(title), findsOneWidget, reason: title);
@@ -474,7 +474,7 @@ void main() {
         await _settle(tester);
         expect(find.byKey(const ValueKey('abilities-codex-dialog')), findsOneWidget);
         expect(find.byKey(const ValueKey('tarot-seal-bolt')), findsOneWidget);
-        expect(find.text('Codex · Habilidades'), findsOneWidget);
+        expect(find.descendant(of: find.byKey(const ValueKey('abilities-codex-dialog')), matching: find.text('Codex')), findsOneWidget); // 2.13.0: título só "Codex"
         expect(find.text(abilitiesCodexOpening), findsOneWidget);
         expect(find.text('COMO ADICIONAR'), findsOneWidget);
         expect(find.text('NA HORA DE USAR'), findsOneWidget);

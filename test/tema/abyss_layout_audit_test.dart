@@ -152,8 +152,6 @@ final _scenarios = <_Scenario>[
   _Scenario('Ficha › diálogo Editar dados', () => const CharacterScreen(characterId: 'p1'), open: () => find.byTooltip('Editar dados')),
   _Scenario('Config. › diálogo Apagar dados', () => const SettingsScreen(), open: () => find.text('Apagar todos os dados locais'), scrollToOpen: true),
   _Scenario('Mestre', () => const MasterScreen(), tabs: ['Resumo', 'Jogadores', 'NPCs', 'Sessão', 'Notas']),
-  _Scenario('Campanhas', () => const CampaignsScreen()),
-  _Scenario('Detalhe da campanha', () => const CampaignDetailScreen(campaignId: 'c1')),
   _Scenario('Painel do Mestre', () => const MasterToolsScreen(campaignId: 'c1')),
   _Scenario('Controle da sessão', () => const SessionToolsScreen(campaignId: 'c1')),
   _Scenario('Ficha do NPC', () => const NpcSheetScreen(campaignId: 'c1', npcId: 'n1'), tabs: ['Resumo', 'Status', 'Ações', 'Habilidades', 'Inventário', 'Notas']),

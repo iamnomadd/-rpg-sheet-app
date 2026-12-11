@@ -309,7 +309,8 @@ final Map<String, AbyssPalette> abyssPalettes = {
   'ocean': _palette(gold: 0xFF9FB8D0, goldLight: 0xFFF5F9FC, goldDim: 0xFF4A5560, cream: 0xFFF2F5F8, creamMuted: 0xFFA9B2BC, bgTop: 0xFF0C0E11, bgMiddle: 0xFF111418, bgBottom: 0xFF161A1F, bar: 0xFF090B0D, card: 0xFF171A1D, raised: 0xFF1E2226, track: 0xFF0B0D0F, smoke: 0xFF5A6B80),
   'cyberpunk': _palette(gold: 0xFF4174FF, goldLight: 0xFF6E93FF, goldDim: 0xFF0E2A70, cream: 0xFFE6ECFF, creamMuted: 0xFF9EA8C2, bgTop: 0xFF08090E, bgMiddle: 0xFF0C0E15, bgBottom: 0xFF10131C, bar: 0xFF06070B, card: 0xFF12141B, raised: 0xFF191C25, track: 0xFF090A0F, smoke: 0xFF1A3A8F),
   'infernal': _palette(gold: 0xFFFF6A1A, goldLight: 0xFFFFA266, goldDim: 0xFF5A260E, cream: 0xFFF5E6DE, creamMuted: 0xFFB8A39A, bgTop: 0xFF0B0807, bgMiddle: 0xFF0F0A08, bgBottom: 0xFF130D0A, bar: 0xFF090605, card: 0xFF1A120E, raised: 0xFF221811, track: 0xFF0C0807, smoke: 0xFF6A2E12, danger: kAlertViolet),
-  'ice': _palette(gold: 0xFF62D8F2, goldLight: 0xFFB3EEFA, goldDim: 0xFF1E5260, cream: 0xFFE8F7FB, creamMuted: 0xFF9FB6BD, bgTop: 0xFF071014, bgMiddle: 0xFF0B171C, bgBottom: 0xFF0F1D23, bar: 0xFF050C0F, card: 0xFF0E1B20, raised: 0xFF142429, track: 0xFF081115, smoke: 0xFF2A6A80),
+  // 2.13.0: Feérico (magenta-orquídea sobre ameixa escura) no lugar do Gelo; id 'ice' mantido.
+  'ice': _palette(gold: 0xFFD65DB1, goldLight: 0xFFF0A6D8, goldDim: 0xFF5A2350, cream: 0xFFF5E8F0, creamMuted: 0xFFB8A3B2, bgTop: 0xFF0C080B, bgMiddle: 0xFF110B10, bgBottom: 0xFF160E15, bar: 0xFF0A0609, card: 0xFF1C121A, raised: 0xFF241722, track: 0xFF0D080C, smoke: 0xFF5E2552),
 };
 
 /// Paleta do tema (ids desconhecidos → a do 'classic').

@@ -131,12 +131,6 @@ void main() {
       await _finish(tester);
     });
 
-    testWidgets('lista de campanhas vazia', (tester) async {
-      await _pump(tester, () => const CampaignsScreen(), empty: true);
-      expect(tester.getSize(find.byKey(const ValueKey('abyss-art-$_campaigns'))), const Size(56, 56));
-      await _finish(tester);
-    });
-
     testWidgets('NPCs vazio no painel do Mestre', (tester) async {
       await _pump(tester, () => const MasterScreen(), noNpcs: true);
       await _tab(tester, 'NPCs');
@@ -163,8 +157,6 @@ void main() {
     await _pump(tester, () => const MasterToolsScreen(campaignId: 'c1'), width: 320, textScale: 2.0);
     await tester.tap(find.textContaining('NPCs ('));
     await _settle(tester);
-    await _finish(tester);
-    await _pump(tester, () => const CampaignsScreen(), empty: true, width: 320, textScale: 2.0);
     await _finish(tester);
     await _pump(tester, () => const MasterScreen(), empty: true, width: 320, textScale: 2.0);
     await _finish(tester);

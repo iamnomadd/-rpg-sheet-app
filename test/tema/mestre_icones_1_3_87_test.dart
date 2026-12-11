@@ -88,30 +88,6 @@ void _expectArtIn(WidgetTester tester, String text, String path, {Type item = Li
 }
 
 void main() {
-  testWidgets('detalhe da campanha: Modo Jogador/Mestre, Notas e o menu de compartilhar', (tester) async {
-    await _pump(tester, () => const CampaignDetailScreen(campaignId: 'c1'));
-    _expectArtIn(tester, 'Modo Jogador', _players, item: SwitchListTile);
-    _expectArtIn(tester, 'Notas da campanha', _notes);
-    await tester.tap(find.byType(Switch));
-    await _settle(tester);
-    _expectArtIn(tester, 'Modo Mestre', _campaigns, item: SwitchListTile);
-    // Controles continuam Material.
-    expect(find.byIcon(Icons.lock_outline), findsWidgets);
-    expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.chevron_right), findsWidgets);
-    // 2.5.0: lápis = Icons.edit_outlined.
-    expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
-    await tester.tap(find.byTooltip('Compartilhar campanha'));
-    await _settle(tester);
-    _expectArtIn(tester, 'Pacote para jogadores', _players);
-    _expectArtIn(tester, 'Cópia completa do mestre', _campaigns);
-    _expectArtIn(tester, 'Compartilhar resumo', _notes);
-    for (final old in [Icons.group_outlined, Icons.workspace_premium_outlined, Icons.text_snippet_outlined, Icons.notes]) {
-      expect(find.byIcon(old), findsNothing, reason: '$old');
-    }
-    await _finish(tester);
-  });
-
   testWidgets('ferramentas do Mestre: Objetivos e Locais com item_map, NPCs com master_npcs, Registro com item_scroll', (tester) async {
     await _pump(tester, () => const MasterToolsScreen(campaignId: 'c1'));
     final objectives = find.ancestor(of: find.text('Objetivos do mestre'), matching: find.byType(Row)).first;
@@ -183,24 +159,10 @@ void main() {
     await _finish(tester);
   });
 
-  testWidgets('estados vazios: Mestre sem campanha e lista de campanhas', (tester) async {
+  testWidgets('estados vazios: Mestre sem campanha', (tester) async {
     await _pump(tester, () => const MasterScreen(), empty: true);
     expect(_art(_campaigns), findsOneWidget);
     expect(find.byIcon(Icons.workspace_premium_outlined), findsNothing);
-    await _finish(tester);
-    await _pump(tester, () => const CampaignsScreen(), empty: true);
-    expect(_art(_campaigns), findsOneWidget);
-    expect(find.byIcon(Icons.groups_2_outlined), findsNothing);
-    await _finish(tester);
-  });
-
-  testWidgets('lista de campanhas: o cartão usa master_campaigns; ordenar, buscar e + continuam Material', (tester) async {
-    await _pump(tester, () => const CampaignsScreen());
-    final card = find.ancestor(of: find.text('Mesa'), matching: find.byType(Card)).first;
-    expect(find.descendant(of: card, matching: _art(_campaigns)), findsOneWidget);
-    expect(find.byIcon(Icons.sort), findsOneWidget);
-    expect(find.byIcon(Icons.search), findsOneWidget);
-    expect(find.byIcon(Icons.add), findsWidgets);
     await _finish(tester);
   });
 
@@ -217,10 +179,8 @@ void main() {
     };
     addTearDown(() => FlutterError.onError = previous);
     for (final screen in <Widget Function()>[
-      () => const CampaignDetailScreen(campaignId: 'c1'),
       () => const MasterToolsScreen(campaignId: 'c1'),
       () => const SessionToolsScreen(campaignId: 'c1'),
-      () => const CampaignsScreen(),
       () => const MasterScreen(),
     ]) {
       await _pump(tester, screen, width: 320, textScale: 2.0);

@@ -162,30 +162,6 @@ class RpgFileService {
     );
   }
 
-  static Future<void> shareCampaignSummary(
-    Campaign campaign,
-    AppState state,
-  ) async {
-    final visibleCharacters = campaign.characterIds
-        .where((id) => !campaign.hiddenCharacterIds.contains(id))
-        .map((id) {
-          final found = state.characters.where((c) => c.id == id);
-          return found.isEmpty ? 'Ficha indisponível' : found.first.name;
-        })
-        .toList();
-
-    final buffer = StringBuffer()
-      ..writeln('Grimório • ${campaign.name}');
-    if (campaign.description.isNotEmpty) buffer.writeln(campaign.description);
-    if (visibleCharacters.isNotEmpty) buffer.writeln('\nPersonagens: ${visibleCharacters.join(', ')}');
-    final npcNames = <String>[...campaign.npcs, ...campaign.npcSheets.map((e) { final raw=e['sheet']; return raw is Map ? '${raw['name'] ?? e['name'] ?? 'NPC'}' : '${e['name'] ?? 'NPC'}'; })];
-    if (npcNames.isNotEmpty) buffer.writeln('NPCs: ${npcNames.join(', ')}');
-    if (campaign.locations.isNotEmpty) buffer.writeln('Locais: ${campaign.locations.join(', ')}');
-    if (campaign.notes.isNotEmpty) buffer.writeln('\nNotas:\n${campaign.notes}');
-
-    await AppShare.instance.share(ShareParams(text: buffer.toString(), subject: 'Campanha • ${campaign.name}'));
-  }
-
   static Future<void> exportBackup(AppState state) => _shareJson(
         _envelope(
           type: 'backup',

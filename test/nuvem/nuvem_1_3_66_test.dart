@@ -269,7 +269,7 @@ void main() {
           'Não foi possível desvincular. Verifique a conexão.',
           'Não foi possível sincronizar. Verifique a conexão.',
           'Não foi possível atualizar os vínculos. Verifique a conexão.',
-          'Não foi possível compartilhar. Tente de novo.',
+          // 2.13.0: 'Não foi possível compartilhar. Tente de novo.' saiu junto com a CampaignDetailScreen.
         ],
       };
       final technical = RegExp(r"""Text\(\s*'[^']*(\$e\b|\$\{e\}|e\.toString\(\))""");
