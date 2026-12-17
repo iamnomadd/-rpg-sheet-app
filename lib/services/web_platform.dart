@@ -34,6 +34,10 @@ class WebPlatform {
   /// o contorno do share_plus).
   bool hasCanShare() => impl.hasCanShare();
 
+  /// 2.14.0: tira o splash do index.html (a única tela de carregamento),
+  /// chamado quando o app termina de carregar os dados. Fora do Web: nada.
+  void hideSplash() => impl.hideSplash();
+
   /// Abre [url] numa nova janela (como o url_launcher_web). false se falhar.
   bool openUrl(String url) => impl.openUrl(url);
 

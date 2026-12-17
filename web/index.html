@@ -21,39 +21,84 @@
   <link rel="apple-touch-icon" sizes="167x167" href="icons/apple-touch-icon-167.png?v=2">
   <title>Grimório</title>
   <style>
-    html,body{margin:0;width:100%;height:100%;background:#070C14}
-    #rpg-splash{position:fixed;inset:0;z-index:99998;display:flex;align-items:center;justify-content:center;background:#070C14;color:#f4f1f7;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;transition:opacity .22s ease}
+    /* 2.14.0: uma única tela de carregamento. O splash fica até o app terminar
+       de carregar (window.rpgHideSplash, chamado pelo Flutter), com a carta de
+       tarô girando e a frase. Cores do tema salvo: --rpg-bg (fundo), --rpg-cream
+       (frase) e --rpg-gold (tingido da carta), aplicadas pelo script abaixo. */
+    :root{--rpg-bg:#070C14;--rpg-cream:#f4f1f7;--rpg-gold:#9B4FE0}
+    html,body{margin:0;width:100%;height:100%;background:var(--rpg-bg)}
+    #rpg-splash{position:fixed;inset:0;z-index:99998;display:flex;align-items:center;justify-content:center;background:var(--rpg-bg);color:var(--rpg-cream);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;transition:opacity .22s ease}
     #rpg-splash.hide{opacity:0;pointer-events:none}
-    .rpg-splash-box{text-align:center;padding:24px}
-    .rpg-splash-icon{width:68px;height:68px;margin:0 auto 18px;border-radius:20px;overflow:hidden;box-shadow:0 12px 34px #0006}
-    .rpg-splash-title{font-size:24px;font-weight:800;letter-spacing:.2px}
-    .rpg-splash-status{margin-top:8px;color:#aaa4b2;font-size:14px}
-    .rpg-loader{display:block;width:56px;height:56px;margin:22px auto 0;border:0;border-radius:0;animation:rpg-spin 2.5s linear infinite,rpg-glow 1.6s ease-in-out infinite alternate}
-    @keyframes rpg-spin{to{transform:rotate(360deg)}}
-    @keyframes rpg-glow{from{filter:drop-shadow(0 0 2px #9B4FE066)}to{filter:drop-shadow(0 0 10px #9B4FE0)}}
-    @media (prefers-reduced-motion: reduce){.rpg-loader{animation:rpg-glow 1.6s ease-in-out infinite alternate}}
+    .rpg-splash-box{display:flex;flex-direction:column;align-items:center;padding:24px}
+    .rpg-tarot{width:72px;height:115px;perspective:600px}
+    .rpg-tarot-card{position:relative;width:100%;height:100%;transform-style:preserve-3d;will-change:transform;animation:rpg-flip 1.8s cubic-bezier(.45,0,.25,1) infinite}
+    .rpg-tarot-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;isolation:isolate;background:center/contain no-repeat}
+    .rpg-tarot-back{background-image:url(icons/tarot_back.png)}
+    .rpg-tarot-front{background-image:url(icons/tarot_front.png);transform:rotateY(180deg)}
+    /* Tingido: camada na cor gold com mix-blend-mode color (a arte em cinza
+       mantém as sombras), recortada pelo alfa da própria arte. */
+    .rpg-tarot-face::after{content:"";position:absolute;inset:0;background:var(--rpg-gold);mix-blend-mode:color;-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat}
+    .rpg-tarot-back::after{-webkit-mask-image:url(icons/tarot_back.png);mask-image:url(icons/tarot_back.png)}
+    .rpg-tarot-front::after{-webkit-mask-image:url(icons/tarot_front.png);mask-image:url(icons/tarot_front.png)}
+    .rpg-splash-status{margin-top:22px;color:var(--rpg-cream);font-size:19px;font-weight:500;letter-spacing:.2px;text-align:center}
+    /* Verso → frente → verso, com uma pausa breve em cada meia volta. */
+    @keyframes rpg-flip{0%{transform:rotateY(0)}40%{transform:rotateY(180deg)}50%{transform:rotateY(180deg)}90%{transform:rotateY(360deg)}100%{transform:rotateY(360deg)}}
+    @keyframes rpg-pulse{from{transform:scale(1);opacity:1}to{transform:scale(1.06);opacity:.75}}
+    @media (prefers-reduced-motion: reduce){.rpg-tarot-card{animation:rpg-pulse 1.2s ease-in-out infinite alternate}}
   </style>
 </head>
 <body>
   <div id="rpg-splash" role="status" aria-live="polite">
     <div class="rpg-splash-box">
-      <div class="rpg-splash-icon"><img src="icons/Icon-192.png" alt="" width="68" height="68"></div>
-      <div class="rpg-splash-title">Grimório</div>
+      <div class="rpg-tarot" aria-hidden="true"><div class="rpg-tarot-card"><div class="rpg-tarot-face rpg-tarot-back"></div><div class="rpg-tarot-face rpg-tarot-front"></div></div></div>
       <div class="rpg-splash-status" id="rpg-splash-status">Carregando suas aventuras…</div>
-      <img class="rpg-loader" src="icons/loader.png" alt="" width="56" height="56">
     </div>
   </div>
   <script>
+    // 2.14.0: cores do tema salvo antes de o Flutter carregar (as mesmas de
+    // lib/app/abyss_theme.dart: fundo = bgTop, frase = cream, carta = gold).
+    // Sem dado salvo (ou ilegível), ficam as cores padrão do :root.
+    (function(){
+      var themes={
+        classic:['#0C0C10','#E8F0EC','#3DBE7A'],
+        parchment:['#050A12','#F1E6C8','#B08A4B'],
+        medieval:['#0F0E0B','#F2E8D2','#D9A441'],
+        arcane:['#0E0B14','#EEE6FF','#9C6CFF'],
+        vampire:['#000000','#F2E6E6','#E84941'],
+        forest:['#0F0B08','#F0E4D6','#B97945'],
+        ocean:['#0C0E11','#F2F5F8','#9FB8D0'],
+        cyberpunk:['#08090E','#E6ECFF','#4174FF'],
+        infernal:['#0B0807','#F5E6DE','#FF6A1A'],
+        ice:['#0C080B','#F5E8F0','#D65DB1'],
+        abyss:['#05080D','#E6EEF0','#2A8FA8']
+      };
+      try{
+        var raw=localStorage.getItem('flutter.theme_id');
+        if(!raw)return;
+        var colors=themes[JSON.parse(raw)];
+        if(!colors)return;
+        var oled=localStorage.getItem('flutter.oled_background')==='true';
+        var root=document.documentElement.style;
+        root.setProperty('--rpg-bg',oled?'#000':colors[0]);
+        root.setProperty('--rpg-cream',colors[1]);
+        root.setProperty('--rpg-gold',colors[2]);
+      }catch(_){}
+    })();
+    // O Flutter chama window.rpgHideSplash quando termina de carregar os dados
+    // (2.14.0). Segurança: depois do primeiro quadro do Flutter, o splash some
+    // em no máximo 10 s, para nunca ficar preso.
     window.rpgHideSplash=()=>{
       const el=document.getElementById('rpg-splash');
       if(!el)return;
       el.classList.add('hide');
       setTimeout(()=>el.remove(),260);
     };
-    window.addEventListener('flutter-first-frame',()=>window.rpgHideSplash(),{once:true});
-    // Safety fallback: Flutter may not emit the event in every renderer/browser.
+    let rpgSplashTimer=null;
+    const rpgSplashSafety=()=>{if(rpgSplashTimer===null)rpgSplashTimer=setTimeout(()=>window.rpgHideSplash(),10000);};
+    window.addEventListener('flutter-first-frame',rpgSplashSafety,{once:true});
+    // Flutter may not emit the event in every renderer/browser.
     const observer=new MutationObserver(()=>{
-      if(document.querySelector('flutter-view,flt-glass-pane')){requestAnimationFrame(()=>requestAnimationFrame(()=>window.rpgHideSplash()));observer.disconnect();}
+      if(document.querySelector('flutter-view,flt-glass-pane')){rpgSplashSafety();observer.disconnect();}
     });
     observer.observe(document.documentElement,{childList:true,subtree:true});
   </script>

@@ -14,6 +14,7 @@ import '../services/app_state.dart';
 import '../services/cloud_service.dart';
 import '../services/error_reporter.dart';
 import '../services/password_recovery.dart';
+import '../services/web_platform.dart';
 
 import '../screens/home/home_screen.dart';
 import '../screens/auth/access_gate.dart';
@@ -52,6 +53,16 @@ class _RpgSheetAppState extends State<RpgSheetApp> {
   final _appLinks = AppLinks();
   StreamSubscription<Uri>? _linkSubscription;
   late final PageController _pageController;
+
+  /// 2.14.0: o splash do index.html fica até os dados carregarem.
+  bool _splashHidden = false;
+
+  void _hideSplashWhenLoaded(bool loaded) {
+    if (!loaded || _splashHidden) return;
+    _splashHidden = true;
+    // Depois do quadro com a tela pronta, para não piscar o fundo vazio.
+    WidgetsBinding.instance.addPostFrameCallback((_) => WebPlatform.instance.hideSplash());
+  }
 
   @override
   void initState() {
@@ -116,6 +127,7 @@ class _RpgSheetAppState extends State<RpgSheetApp> {
     final compact = context.select<AppState, bool>((s) => s.compactMode);
     final largeText = context.select<AppState, bool>((s) => s.largeText);
     final oled = context.select<AppState, bool>((s) => s.oledBackground);
+    _hideSplashWhenLoaded(context.select<AppState, bool>((s) => s.loaded));
     // 2.9.0: celular (< 600 px) = margem lateral de 24 px nos diálogos. Só o
     // tamanho da tela (não o teclado) reconstrói aqui.
     final width = MediaQuery.maybeSizeOf(context)?.width;

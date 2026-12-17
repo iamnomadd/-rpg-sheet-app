@@ -1,7 +1,7 @@
 name: rpg_sheet_app
 description: "Grimório — fichas de RPG simples, com sistemas próprios, árvore de habilidades, campanhas e Modo Mestre."
 publish_to: "none"
-version: 2.13.0+234
+version: 2.14.0+235
 environment:
   sdk: ">=3.5.0 <4.0.0"
 
@@ -69,6 +69,58 @@ flutter:
     - assets/icons/conditions/
     - assets/icons/attributes/
     - assets/icons/skills/
+    # 2.14.0: silhuetas da árvore de habilidades (mesmo nome da arte do ActionArt).
+    - assets/skill_silhouettes/ability_passive.png
+    - assets/skill_silhouettes/ability_technique.png
+    - assets/skill_silhouettes/res_fury.png
+    - assets/skill_silhouettes/skill_aim.png
+    - assets/skill_silhouettes/skill_animal_handling.png
+    - assets/skill_silhouettes/skill_athletics.png
+    - assets/skill_silhouettes/skill_deception.png
+    - assets/skill_silhouettes/skill_diplomacy.png
+    - assets/skill_silhouettes/skill_intimidation.png
+    - assets/skill_silhouettes/skill_investigation.png
+    - assets/skill_silhouettes/skill_medicine.png
+    - assets/skill_silhouettes/skill_mysticism.png
+    - assets/skill_silhouettes/skill_reflexes.png
+    - assets/skill_silhouettes/skill_religion.png
+    - assets/skill_silhouettes/skill_stealth.png
+    - assets/skill_silhouettes/skill_war.png
+    - assets/skill_silhouettes/skill_will.png
+    - assets/skill_silhouettes/spell_arcane.png
+    - assets/skill_silhouettes/spell_bind.png
+    - assets/skill_silhouettes/spell_blessing.png
+    - assets/skill_silhouettes/spell_blood.png
+    - assets/skill_silhouettes/spell_cloud.png
+    - assets/skill_silhouettes/spell_curse.png
+    - assets/skill_silhouettes/spell_death.png
+    - assets/skill_silhouettes/spell_dispel.png
+    - assets/skill_silhouettes/spell_earth.png
+    - assets/skill_silhouettes/spell_enchanted_weapon.png
+    - assets/skill_silhouettes/spell_fear.png
+    - assets/skill_silhouettes/spell_fire.png
+    - assets/skill_silhouettes/spell_flight.png
+    - assets/skill_silhouettes/spell_gravity.png
+    - assets/skill_silhouettes/spell_heal.png
+    - assets/skill_silhouettes/spell_ice.png
+    - assets/skill_silhouettes/spell_invisibility.png
+    - assets/skill_silhouettes/spell_light.png
+    - assets/skill_silhouettes/spell_lightning.png
+    - assets/skill_silhouettes/spell_magic_generic.png
+    - assets/skill_silhouettes/spell_mind.png
+    - assets/skill_silhouettes/spell_nature.png
+    - assets/skill_silhouettes/spell_poison.png
+    - assets/skill_silhouettes/spell_portal.png
+    - assets/skill_silhouettes/spell_shadow.png
+    - assets/skill_silhouettes/spell_shield.png
+    - assets/skill_silhouettes/spell_sleep.png
+    - assets/skill_silhouettes/spell_sound.png
+    - assets/skill_silhouettes/spell_summon.png
+    - assets/skill_silhouettes/spell_time.png
+    - assets/skill_silhouettes/spell_transform.png
+    - assets/skill_silhouettes/spell_vision.png
+    - assets/skill_silhouettes/spell_water.png
+    - assets/skill_silhouettes/spell_wind.png
     # Licença da fonte Cinzel (OFL), junto no build.
     - assets/fonts/OFL-Cinzel.txt
   uses-material-design: true

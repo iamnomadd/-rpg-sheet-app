@@ -66,7 +66,7 @@ class _MasterScreenState extends State<MasterScreen>
   Future<void> _createCampaign(BuildContext context) async {
     final name = TextEditingController();
     final description = TextEditingController();
-    final ok = await showDialog<bool>(
+    final ok = await showSurgeDialog<bool>(
         context: context,
         builder: (_) => AlertDialog(
               actionsOverflowDirection: VerticalDirection.up,

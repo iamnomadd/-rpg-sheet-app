@@ -52,6 +52,8 @@ import '../../widgets/codex.dart';
 import '../../widgets/short_buttons.dart';
 import '../../widgets/keyboard_form.dart';
 import '../../app/app_precache.dart';
+import '../../widgets/surge_dialog.dart';
+import '../../widgets/filter_swap.dart';
 
 part 'character_status_tab.dart';
 part 'character_em_cena.dart';

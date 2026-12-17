@@ -85,6 +85,13 @@ bool download(Uint8List bytes, String fileName, String mimeType) {
   }
 }
 
+/// 2.14.0: tira o splash do index.html (window.rpgHideSplash).
+void hideSplash() {
+  try {
+    globalContext.getProperty<JSFunction?>('rpgHideSplash'.toJS)?.callAsFunction();
+  } catch (_) {}
+}
+
 /// 'prompt', 'ios' ou 'none' (window.rpgInstallState, definida no index.html).
 String installState() {
   try {

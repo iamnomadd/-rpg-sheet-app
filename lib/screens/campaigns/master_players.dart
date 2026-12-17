@@ -5,7 +5,7 @@ part of 'campaigns_screen.dart';
 extension _MasterPlayers on _MasterScreenState {
   Future<void> _linkByCode(BuildContext context, Campaign c) async {
     final ctrl = TextEditingController();
-    final code = await showDialog<String>(
+    final code = await showSurgeDialog<String>(
         context: context,
         builder: (_) => AlertDialog(
               actionsOverflowDirection: VerticalDirection.up,
@@ -118,7 +118,7 @@ extension _MasterPlayers on _MasterScreenState {
           e.key: TextEditingController(text: '${e.value}')
     };
     final cond = TextEditingController(text: conditions.join(', '));
-    final ok = await showDialog<bool>(
+    final ok = await showSurgeDialog<bool>(
         context: context,
         builder: (_) => AlertDialog(
               actionsOverflowDirection: VerticalDirection.up,
@@ -247,7 +247,7 @@ extension _MasterPlayers on _MasterScreenState {
   Future<void> _pickLocalPlayers(
       BuildContext context, AppState state, Campaign c) async {
     final selected = Set<String>.from(c.characterIds);
-    final ok = await showDialog<bool>(
+    final ok = await showSurgeDialog<bool>(
         context: context,
         builder: (_) => StatefulBuilder(
             builder: (context, setLocal) => AlertDialog(

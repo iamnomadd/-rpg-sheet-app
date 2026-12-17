@@ -19,6 +19,7 @@ import '../../widgets/danger_button.dart';
 import '../../widgets/wide_button.dart';
 import '../../widgets/short_buttons.dart';
 import '../../widgets/keyboard_form.dart';
+import '../../widgets/surge_dialog.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -52,7 +53,7 @@ class HomeScreen extends StatelessWidget {
     final systems = context.read<AppState>().systems;
     // 1.3.95: o diálogo é um StatefulWidget dono do controlador do nome (criado
     // no initState e liberado no dispose, quando o diálogo sai de vez).
-    final result = await showDialog<_NewCharacterData>(
+    final result = await showSurgeDialog<_NewCharacterData>(
       context: context,
       builder: (_) => _NewCharacterDialog(systems: systems),
     );
@@ -128,8 +129,9 @@ class HomeScreen extends StatelessWidget {
         // 1.3.95: aviso de dados salvos que não puderam ser lidos.
         body: CenteredContent(child: Column(children: [
           if (state.loaded && state.loadWarning != null && !state.loadWarningDismissed) LoadWarningBanner(warning: state.loadWarning!),
+          // 2.14.0: sem a bolinha; até carregar, o splash do index.html cobre a tela.
           Expanded(child: !state.loaded
-            ? const Center(child: CircularProgressIndicator())
+            ? const SizedBox.shrink()
             : state.characters.isEmpty
                 // 2.6.0: os botões largos têm 52 px; em tela baixa o bloco rola
                 // (centralizado quando cabe).
@@ -443,7 +445,7 @@ class _CharacterCard extends StatelessWidget {
     BuildContext context,
     Character character,
   ) async {
-    final delete = await showDialog<bool>(
+    final delete = await showSurgeDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
         actionsOverflowDirection: VerticalDirection.up,

@@ -136,7 +136,8 @@ void main() {
       expect(html, contains('<meta name="apple-mobile-web-app-title" content="Grimório">'));
       // 2.5.0: descrição nova (pedido).
       expect(html, contains('<meta name="description" content="Fichas de RPG com árvore de habilidades, inventário e Modo Mestre.">'));
-      expect(html, contains('<div class="rpg-splash-title">Grimório</div>'));
+      // 2.14.0: o splash não tem mais o título (só a carta e a frase).
+      expect(html, isNot(contains('rpg-splash-title')));
       expect(html, isNot(contains('RPG Sheet')));
     });
 

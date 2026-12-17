@@ -110,7 +110,7 @@ void main() {
       collect();
       final c = await _pump(tester, Character(id: 'p1', name: 'Ana', systemId: 'generic', level: 1));
       await openLevel(tester);
-      expect(tester.widget<OutlinedButton>(find.byKey(const ValueKey('level-minus'))).onPressed, isNull, reason: 'não passa de 1');
+      expect(tester.widget<IconButton>(find.byKey(const ValueKey('level-minus'))).onPressed, isNull, reason: 'não passa de 1');
       await tester.tap(find.byKey(const ValueKey('level-plus')));
       await tester.pump();
       await tester.tap(find.byKey(const ValueKey('level-plus')));
@@ -141,7 +141,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('level-plus')));
       await tester.pump();
       expect(value(tester), '999');
-      expect(tester.widget<OutlinedButton>(find.byKey(const ValueKey('level-plus'))).onPressed, isNull, reason: 'não passa de 999');
+      expect(tester.widget<IconButton>(find.byKey(const ValueKey('level-plus'))).onPressed, isNull, reason: 'não passa de 999');
       await tester.tap(find.widgetWithText(OutlinedButton, 'Cancelar'));
       for (var i = 0; i < 20; i++) {
         await tester.pump(const Duration(milliseconds: 16));

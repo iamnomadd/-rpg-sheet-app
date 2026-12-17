@@ -10,6 +10,7 @@ import 'package:rpg_sheet_app/models/rpg_system.dart';
 import 'package:rpg_sheet_app/screens/character/skill_tree_screen.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:rpg_sheet_app/services/skill_tree_rules.dart';
+import 'package:rpg_sheet_app/utils/skill_silhouette.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Map<String, dynamic> _node(String id, {String parent = '', int? level, int? rank, String group = '', String branch = '', String description = '', String? name}) => {
@@ -72,60 +73,49 @@ List<Map<String, dynamic>> _tiers() => [
     ];
 
 void main() {
-  group('skillNodeSilhouette', () {
-    test('palavras-chave no nome (sem acento, maiúsculas) → ícone', () {
-      for (final (name, icon) in [
-        ('Cura Rápida', Icons.favorite_border),
-        ('Restauração', Icons.favorite_border),
-        ('Escudo Arcano', Icons.shield_outlined),
-        ('Postura de Defesa', Icons.shield_outlined),
-        ('Proteção Divina', Icons.shield_outlined),
-        ('Bola de Fogo', Icons.local_fire_department_outlined),
-        ('Chama Negra', Icons.local_fire_department_outlined),
-        ('Tiro Certeiro', Icons.gps_fixed),
-        ('Pistola Dupla', Icons.gps_fixed),
-        ('Disparo Rápido', Icons.gps_fixed),
-        ('Lâmina com Veneno', Icons.water_drop_outlined),
-        ('Golpe Duplo', Icons.sports_mma_outlined),
-        ('CABEÇADA', Icons.sports_mma_outlined),
-        ('Grito de Guerra', Icons.campaign_outlined),
-        ('Intimidar', Icons.campaign_outlined),
-        ('Agarrão', Icons.back_hand_outlined),
-        ('Passo Furtivo', Icons.visibility_outlined),
-        ('Manto de Sombra', Icons.visibility_outlined),
+  // 2.14.0: skillNodeSilhouette saiu; a silhueta vem do detector único do
+  // ActionArt (skillSilhouettePath). Os mesmos nomes de antes, com a arte nova.
+  group('silhueta do nó (detector único)', () {
+    String file(Map<String, dynamic> node) => skillSilhouettePath(node).replaceFirst(skillSilhouetteFolder, '').replaceFirst('.png', '');
+
+    test('palavras-chave no nome (sem acento, maiúsculas) → silhueta', () {
+      for (final (name, expected) in [
+        ('Cura Rápida', 'spell_heal'),
+        ('Restauração', 'spell_heal'),
+        ('Escudo Arcano', 'spell_shield'),
+        ('Postura de Defesa', 'spell_shield'),
+        ('Proteção Divina', 'spell_shield'),
+        ('Bola de Fogo', 'spell_fire'),
+        ('Chama Negra', 'spell_fire'),
+        ('Tiro Certeiro', 'skill_aim'),
+        ('Disparo Rápido', 'skill_aim'),
+        ('Lâmina com Veneno', 'spell_poison'),
+        ('Golpe Duplo', 'ability_technique'),
+        ('CABEÇADA', 'ability_technique'),
+        ('Grito de Guerra', 'spell_sound'),
+        ('Intimidar', 'skill_intimidation'),
+        ('Passo Furtivo', 'spell_invisibility'),
+        ('Manto de Sombra', 'spell_shadow'),
       ]) {
-        expect(skillNodeSilhouette({'id': 'x', 'name': name}), icon, reason: name);
+        expect(file({'id': 'x', 'name': name}), expected, reason: name);
       }
     });
 
     test('palavra-chave na descrição quando o nome não tem', () {
-      expect(skillNodeSilhouette({'id': 'x', 'name': 'Bênção', 'description': 'Cura 2d6 de vida.'}), Icons.favorite_border);
+      expect(file({'id': 'x', 'name': 'Talento', 'description': 'Uma onda de gelo.'}), 'spell_ice');
     });
 
-    test('"procura" não conta como cura (início de palavra)', () {
-      expect(skillNodeSilhouette({'id': 'x', 'name': 'Procura'}), Icons.star_border);
+    test('"procura" não conta como cura (início de palavra); sem correspondência: reserva', () {
+      expect(file({'id': 'x', 'name': 'Procura'}), 'ability_technique');
+      expect(file({'id': 'x', 'name': 'Talento'}), 'ability_technique');
+      expect(file({'id': 'x', 'name': 'Talento', 'ability': {'category': 'Magia'}}), 'spell_magic_generic');
+      expect(file({'id': 'x', 'name': 'Talento', 'ability': {'category': 'Passiva'}}), 'ability_passive');
     });
 
-    test('sem correspondência: ícone do ramo; sem ramo: estrela', () {
-      final branch = {'id': 'r1', 'name': 'Arcano'};
-      final byBranch = skillNodeSilhouette({'id': 'x', 'name': 'Talento'}, branch: branch);
-      expect(byBranch, isNot(Icons.star_border));
-      expect(skillNodeSilhouette({'id': 'y', 'name': 'Outro'}, branch: branch), byBranch, reason: 'o mesmo ícone no ramo inteiro');
-      expect(skillNodeSilhouette({'id': 'x', 'name': 'Talento'}, branch: {'id': 'r2', 'name': 'Ramo do Fogo'}), Icons.local_fire_department_outlined);
-      expect(skillNodeSilhouette({'id': 'x', 'name': 'Talento'}), Icons.star_border);
-    });
-
-    test('pontos do Pirata (statBonus): os ícones de skillNodeIcon', () {
-      for (final (id, icon) in [
-        ('template_pirata_vida', Icons.favorite),
-        ('template_pirata_recurso', Icons.water_drop),
-        ('template_pirata_vigor', Icons.bolt),
-        ('template_pirata_resistencia', Icons.shield),
-      ]) {
-        final node = {'id': id, 'name': 'Cura', 'statBonus': {'resource': 'PV', 'perRank': 5}};
-        expect(nodeHasStatBonus(node), isTrue);
-        expect(skillNodeSilhouette(node), icon);
-      }
+    test('pontos do Pirata (statBonus): o mesmo detector pelo nome', () {
+      final node = {'id': 'template_pirata_vida', 'name': 'Cura', 'statBonus': {'resource': 'PV', 'perRank': 5}};
+      expect(nodeHasStatBonus(node), isTrue);
+      expect(file(node), 'spell_heal');
     });
   });
 
@@ -168,7 +158,8 @@ void main() {
     expect(desc.overflow, TextOverflow.ellipsis);
     expect(_key('skill-node-desc-b'), findsNothing);
     // Ícone de traço, ~28 px, sem medalhão.
-    expect(tester.widget<Icon>(find.descendant(of: _key('skill-node-icon-a'), matching: find.byType(Icon)).first).size, 28);
+    // 2.14.0: silhueta (imagem) no lugar do ícone Material, no mesmo tamanho.
+    expect(tester.widget<SkillSilhouette>(find.descendant(of: _key('skill-node-icon-a'), matching: find.byType(SkillSilhouette))).size, 28);
     expect(find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('skill-node-medallion-')), findsNothing);
     await _finish(tester);
   });

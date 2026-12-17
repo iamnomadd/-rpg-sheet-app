@@ -23,7 +23,7 @@ extension _SkillTreeDialogs on _SkillTreeScreenState {
     } else if (next == 0 && features.abilityLink) {
       final linked = linkedAbilityName(character, node);
       if (linked != null) {
-        final answer = await showDialog<bool>(
+        final answer = await showSurgeDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
             actionsOverflowDirection: VerticalDirection.up,
@@ -104,7 +104,8 @@ extension _SkillTreeDialogs on _SkillTreeScreenState {
         card: TarotCard(
           seal: TarotSeal.tier(level ?? 1),
           accent: accent,
-          art: Icon(skillNodeSilhouette(node, branch: branch), size: 64, color: accent),
+          // 2.14.0: silhueta do nó na cor do ramo; bloqueada/fechada: cinza.
+          art: SkillSilhouette(path: skillSilhouettePath(node), size: 64, color: unlocked || available ? accent : palette.creamMuted.withValues(alpha: .6)),
           artKey: const ValueKey('node-art'),
           category: category.isEmpty ? null : category,
           categoryKey: const ValueKey('node-level-chip'),

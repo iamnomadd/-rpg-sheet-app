@@ -7,8 +7,8 @@ part of 'skill_tree_screen.dart';
 class _SkillNodeCard extends StatelessWidget {
   final Map<String, dynamic> node;
   final _NodeState state;
-  /// 2.0.6: ícone em silhueta ([skillNodeSilhouette]).
-  final IconData icon;
+  /// 2.14.0: silhueta do nó ([skillSilhouettePath]).
+  final String silhouette;
   final VoidCallback onTap;
   final VoidCallback onToggle;
   final bool compact;
@@ -35,7 +35,7 @@ class _SkillNodeCard extends StatelessWidget {
   const _SkillNodeCard({
     required this.node,
     required this.state,
-    required this.icon,
+    required this.silhouette,
     required this.onTap,
     required this.onToggle,
     this.compact = false,
@@ -144,7 +144,7 @@ class _SkillNodeCard extends StatelessWidget {
       key: ValueKey('skill-node-icon-${nodeId(node)}'),
       width: iconSize,
       height: iconSize,
-      child: Icon(icon, size: iconSize, color: shut ? grey : branchColor),
+      child: SkillSilhouette(path: silhouette, size: iconSize, color: shut ? grey : branchColor),
     );
 
     // Marcadores do aprimoramento (●●○): só nos nós com níveis, abaixo do nome.

@@ -18,6 +18,7 @@ import '../../widgets/danger_button.dart';
 import '../../widgets/count_badge.dart';
 import '../../widgets/short_buttons.dart';
 import '../../widgets/keyboard_form.dart';
+import '../../widgets/surge_dialog.dart';
 
 part 'system_editor_lists.dart';
 part 'system_editor_presets.dart';
@@ -102,7 +103,7 @@ class _SystemEditorScreenState extends _SystemEditorStateBase with _SystemEditor
       Navigator.pop(context);
       return;
     }
-    final discard = await showDialog<bool>(
+    final discard = await showSurgeDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         actionsOverflowDirection: VerticalDirection.up,

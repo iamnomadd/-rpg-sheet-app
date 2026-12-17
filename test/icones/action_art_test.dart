@@ -81,7 +81,8 @@ void main() {
       expect(art(ActionArtKind.ability, 'Rajada de Fogo', category: 'Técnica'), 'spell_fire', reason: 'Técnica ainda detecta por palavra');
     });
     test('Passiva sempre ability_passive', () {
-      expect(art(ActionArtKind.ability, 'Pele de Fogo', description: 'gelo', category: 'Passiva'), 'ability_passive');
+      // 2.14.0: nome → categoria → descrição (o nome vence a Passiva).
+      expect(art(ActionArtKind.ability, 'Pele de Fogo', description: 'gelo', category: 'Passiva'), 'spell_fire');
     });
     test('item Outro sem palavra-chave → null (mantém o ícone Material)', () {
       expect(art(ActionArtKind.item, 'Estatueta velha', category: 'Outro'), isNull);
@@ -219,7 +220,7 @@ void main() {
         for (var i = 0; i < 6; i++) {
           await tester.pump(const Duration(milliseconds: 100));
         }
-        expect(artShown(tester), containsAll(['spell_fire', 'ability_passive']));
+        expect(artShown(tester), containsAll(['spell_fire', 'spell_earth'])); // 2.14.0: 'Pele de Pedra' (Passiva) pelo nome
         expect(tester.takeException(), isNull);
         await finish(tester);
       });

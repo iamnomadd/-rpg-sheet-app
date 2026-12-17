@@ -9,6 +9,7 @@ import 'package:rpg_sheet_app/models/rpg_system.dart';
 import 'package:rpg_sheet_app/screens/character/skill_tree_screen.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:rpg_sheet_app/services/skill_tree_templates.dart';
+import 'package:rpg_sheet_app/utils/skill_silhouette.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _expected = {'PV': Icons.favorite, 'PM': Icons.water_drop, 'Vigor': Icons.bolt, 'Resistência': Icons.shield};
@@ -38,11 +39,16 @@ Future<void> _finish(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 1));
 }
 
-/// O ícone do cartão do nó [name] (o primeiro Icon do cartão).
-Icon _cardIcon(WidgetTester tester, String name) {
+/// A silhueta do cartão do nó [name] (2.14.0: imagem pintada no lugar do
+/// ícone Material).
+SkillSilhouette _cardIcon(WidgetTester tester, String name) {
   final card = find.ancestor(of: find.text(name).last, matching: find.byType(Positioned)).first;
-  return tester.widgetList<Icon>(find.descendant(of: card, matching: find.byType(Icon))).first;
+  return tester.widgetList<SkillSilhouette>(find.descendant(of: card, matching: find.byType(SkillSilhouette))).first;
 }
+
+/// O nó gerado do Pirata com o nome [name].
+Map<String, dynamic> _node(String name) =>
+    SkillTreeTemplates.generate('Pirata', resources: const ['PV', 'PM']).nodes.firstWhere((n) => n['name'] == name);
 
 void main() {
   test('skillNodeIcon pelo id gerado; outros nós e ids fora do padrão ficam com o de hoje', () {
@@ -60,22 +66,24 @@ void main() {
 
   // 2.0.7: o cartão compacto é o do modo compacto do app (antes, o cartão
   // estreito de 320 px); autorizado.
-  testWidgets('cartão compacto (modo compacto, 320 px, sem ramos): coração, gota, raio e escudo', (tester) async {
+  // 2.14.0: o cartão mostra a silhueta do detector único (skillNodeIcon
+  // continua existindo, mas não é mais usado no cartão).
+  testWidgets('cartão compacto (modo compacto, 320 px, sem ramos): silhuetas do detector', (tester) async {
     await _pump(tester, width: 320, branches: false, compact: true);
     for (final entry in _expected.entries) {
       final icon = _cardIcon(tester, entry.key);
-      expect(icon.icon, entry.value, reason: entry.key);
+      expect(icon.path, skillSilhouettePath(_node(entry.key)), reason: entry.key);
       // 2.0.6: silhueta de 22 px no compacto (antes 18).
       expect(icon.size, 22);
     }
     await _finish(tester);
   });
 
-  testWidgets('cartão normal (com ramos): os mesmos ícones, tamanho 28 (2.0.6; antes 24)', (tester) async {
+  testWidgets('cartão normal (com ramos): as mesmas silhuetas, tamanho 28 (2.0.6; antes 24)', (tester) async {
     await _pump(tester, width: 800, branches: true);
     for (final entry in _expected.entries) {
       final icon = _cardIcon(tester, entry.key);
-      expect(icon.icon, entry.value, reason: entry.key);
+      expect(icon.path, skillSilhouettePath(_node(entry.key)), reason: entry.key);
       expect(icon.size, 28);
     }
     await _finish(tester);
@@ -84,8 +92,8 @@ void main() {
   testWidgets('nó de outra classe na mesma árvore usa a silhueta (2.0.6)', (tester) async {
     final other = Map<String, dynamic>.from(SkillTreeTemplates.forClass('Guerreiro').first);
     await _pump(tester, width: 800, branches: true, extra: [other]);
-    // 2.0.6: ícone em silhueta pelo nome/descrição/ramo, não mais o da aba.
-    expect(_cardIcon(tester, other['name'] as String).icon, skillNodeSilhouette(other, branch: null));
+    // 2.14.0: silhueta pelo detector único do ActionArt.
+    expect(_cardIcon(tester, other['name'] as String).path, skillSilhouettePath(other));
     // E a cor é a mesma dos outros cartões (a da borda).
     expect(_cardIcon(tester, 'PV').color, isNotNull);
     await _finish(tester);

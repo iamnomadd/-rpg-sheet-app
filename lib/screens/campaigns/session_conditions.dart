@@ -6,7 +6,7 @@ extension _SessionConditions on SessionToolsScreen {
   /// Seletor de condição (entrada livre), o mesmo das condições gerais.
   Future<String?> _askConditionName(BuildContext context) {
     final controller = TextEditingController();
-    return showDialog<String>(
+    return showSurgeDialog<String>(
       context: context,
       builder: (_) => AlertDialog(
         actionsOverflowDirection: VerticalDirection.up,
@@ -56,7 +56,7 @@ extension _SessionConditions on SessionToolsScreen {
   Future<String?> _pickParticipantCondition(
       BuildContext context, List<String> current) async {
     const other = '\u0000outra';
-    final picked = await showDialog<String>(
+    final picked = await showSurgeDialog<String>(
       context: context,
       builder: (dialogContext) => SimpleDialog(
         title: const Text('Adicionar condição'),

@@ -443,7 +443,7 @@ class SessionToolsScreen extends StatelessWidget {
 
   Future<void> _sessionNotes(BuildContext context, Campaign campaign) async {
     final controller = TextEditingController(text: campaign.sessionNotes);
-    final ok = await showDialog<bool>(
+    final ok = await showSurgeDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
         actionsOverflowDirection: VerticalDirection.up,

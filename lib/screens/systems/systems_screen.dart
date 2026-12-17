@@ -14,6 +14,7 @@ import '../../widgets/grimorio_notice.dart';
 import '../../widgets/danger_button.dart';
 import '../../widgets/short_buttons.dart';
 import '../../widgets/lazy_list.dart';
+import '../../widgets/surge_dialog.dart';
 
 class SystemsScreen extends StatefulWidget {
   const SystemsScreen({super.key});
@@ -351,7 +352,7 @@ class _SystemsScreenState extends State<SystemsScreen> {
   }
 
   Future<void> _confirmDelete(BuildContext context, RpgSystem system) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showSurgeDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
         actionsOverflowDirection: VerticalDirection.up,

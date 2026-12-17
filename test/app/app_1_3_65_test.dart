@@ -94,24 +94,18 @@ void main() {
   });
 
   group('B/C: abertura e cor de fundo', () {
-    test('index.html: <img> no splash, sem "✦", sem #101114 e com #070C14', () {
+    // 2.14.0: splash sem o ícone e sem o título (só a carta de tarô e a
+    // frase); o fundo padrão #070C14 fica na variável --rpg-bg.
+    test('index.html: splash sem ícone e sem título, sem "✦", sem #101114 e com #070C14', () {
       final html = File('web/index.html').readAsStringSync();
-      expect(html, contains('<div class="rpg-splash-icon"><img src="icons/Icon-192.png" alt="" width="68" height="68"></div>'));
+      expect(html, isNot(contains('rpg-splash-icon')));
+      expect(html, isNot(contains('rpg-splash-title')));
       expect(html, isNot(contains('✦')));
       expect(html.toLowerCase(), isNot(contains('#101114')));
       expect(html, contains('<meta name="theme-color" content="#070C14">'));
-      expect(html, contains('html,body{margin:0;width:100%;height:100%;background:#070C14}'));
-      expect(RegExp(r'#rpg-splash\{[^}]*background:#070C14').hasMatch(html), isTrue);
-      final icon = RegExp(r'\.rpg-splash-icon\{([^}]*)\}').firstMatch(html)!.group(1)!;
-      expect(icon, contains('width:68px;height:68px'));
-      expect(icon, contains('border-radius:20px'));
-      expect(icon, contains('overflow:hidden'));
-      expect(icon, contains('box-shadow'));
-      expect(icon, isNot(contains('background')));
-      expect(icon, isNot(contains('font-size')));
-      expect(icon, isNot(contains('place-items')));
-      // Título e texto de carregamento continuam.
-      expect(html, contains('<div class="rpg-splash-title">Grimório</div>'));
+      expect(html, contains(':root{--rpg-bg:#070C14;'));
+      expect(html, contains('html,body{margin:0;width:100%;height:100%;background:var(--rpg-bg)}'));
+      expect(RegExp(r'#rpg-splash\{[^}]*background:var\(--rpg-bg\)').hasMatch(html), isTrue);
       expect(html, contains('Carregando suas aventuras…'));
     });
 

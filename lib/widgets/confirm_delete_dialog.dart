@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'danger_button.dart';
 import 'short_buttons.dart';
+import 'surge_dialog.dart';
 
 /// Pergunta antes de excluir. Retorna true só se o usuário confirmar; Cancelar
 /// ou fechar tocando fora retorna false.
@@ -11,7 +12,7 @@ Future<bool> confirmDelete(
   required String message,
   String confirmLabel = 'Excluir',
 }) async {
-  final result = await showDialog<bool>(
+  final result = await showSurgeDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
       actionsOverflowDirection: VerticalDirection.up,

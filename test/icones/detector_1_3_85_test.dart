@@ -89,7 +89,7 @@ void main() {
       // Só para habilidade que não é Magia.
       expect(ability('Leitura de Pistas', category: 'Magia'), 'action/spell_magic_generic');
       expect(spell('Oração'), 'action/spell_magic_generic');
-      expect(ability('Tiro Certeiro', category: 'Passiva'), 'action/ability_passive');
+      expect(ability('Tiro Certeiro', category: 'Passiva'), 'skills/skill_aim'); // 2.14.0: o nome vence a Passiva
     });
 
     test('magias (spell e ability)', () {
