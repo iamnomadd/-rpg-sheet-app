@@ -13,7 +13,7 @@ const skillTreeCustomValue = .95;
 Color skillTreeCustomColor(double hue) => HSVColor.fromAHSV(1, hue % 360, skillTreeCustomSaturation, skillTreeCustomValue).toColor();
 
 /// Abre a escolha de cor; devolve o ARGB escolhido (null = fechou).
-Future<int?> showSkillTreeBranchColorPicker(BuildContext context, Color current) => showDialog<int>(
+Future<int?> showSkillTreeBranchColorPicker(BuildContext context, Color current) => showSurgeDialog<int>(
       context: context,
       builder: (_) => _BranchColorDialog(current: current),
     );

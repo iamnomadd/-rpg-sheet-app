@@ -10,6 +10,7 @@ import '../app/attribute_descriptions.dart';
 import '../models/rpg_system.dart';
 import 'tarot_card.dart';
 import 'short_buttons.dart';
+import 'surge_dialog.dart';
 
 /// Cartões por linha na aba Status (1.3.91), 2 no máximo: 1 → [1];
 /// 3 → [2, 1]; 4 → [2, 2]; 5 → [2, 1, 2]; os outros, 2 por linha (a sobra
@@ -122,7 +123,7 @@ Future<void> showAttributeCodex(BuildContext context, RpgSystem system, {bool re
 Future<int?> showAttributePointsPicker(BuildContext context, RpgSystem system, {required String name, required int current, required int otherPoints}) {
   var points = attributeDicePoints(system, current);
   final total = system.attributePointsTotal;
-  return showDialog<int>(
+  return showSurgeDialog<int>(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (context, setDialogState) {

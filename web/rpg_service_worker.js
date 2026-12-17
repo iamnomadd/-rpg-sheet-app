@@ -1,6 +1,6 @@
-const VERSION='2.13.0+234';
+const VERSION='2.14.0+235';
 const CACHE='rpg-sheet-'+VERSION;
-const CORE=['/','/index.html','/manifest.json','/icons/Icon-192.png','/icons/Icon-512.png','/icons/apple-touch-icon.png','/icons/apple-touch-icon-167.png','/icons/loader.png','/favicon.ico','/icons/favicon-32.png','/icons/favicon-16.png','/apple-touch-icon.png'];
+const CORE=['/','/index.html','/manifest.json','/icons/Icon-192.png','/icons/Icon-512.png','/icons/apple-touch-icon.png','/icons/apple-touch-icon-167.png','/icons/loader.png','/icons/tarot_back.png','/icons/tarot_front.png','/favicon.ico','/icons/favicon-32.png','/icons/favicon-16.png','/apple-touch-icon.png'];
 
 // 2.11.0: arquivos de inicialização do build, guardados já na instalação
 // (antes só entravam no cache depois de uma visita + recarregamento). A lista

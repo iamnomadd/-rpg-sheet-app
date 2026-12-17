@@ -8,7 +8,7 @@ mixin _CharacterScreenActions on _CharacterScreenStateBase {
     final state = context.read<AppState>();
     final c = _findCharacter(state);
     if (c == null) return;
-    final level = await showDialog<int>(context: context, builder: (_) => _LevelDialog(initial: c.level));
+    final level = await showSurgeDialog<int>(context: context, builder: (_) => _LevelDialog(initial: c.level));
     if (level == null || !mounted || level == c.level) return;
     c.level = level.clamp(1, 999);
     await state.updateCharacter(c);
@@ -31,7 +31,7 @@ mixin _CharacterScreenActions on _CharacterScreenStateBase {
 
     // 1.3.96: os campos são liberados só quando o diálogo sai de vez (a
     // animação de saída ainda redesenha os campos).
-    final result = await showDialog<bool>(
+    final result = await showSurgeDialog<bool>(
       context: context,
       builder: (_) => DisposeOnRemoved(
         onRemoved: () {
@@ -94,7 +94,7 @@ mixin _CharacterScreenActions on _CharacterScreenStateBase {
   /// usada. Fechar o diálogo = manter a atual.
   Future<bool> _confirmTreeChange(String className, bool hasTemplate) async {
     final label = SkillTreeTemplates.templateLabelForClass(className) ?? className;
-    final answer = await showDialog<bool>(
+    final answer = await showSurgeDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         actionsOverflowDirection: VerticalDirection.up,
@@ -152,7 +152,7 @@ mixin _CharacterScreenActions on _CharacterScreenStateBase {
       return;
     }
     final controller = TextEditingController(text: (c.attributes[name] ?? 0).toString());
-    final result = await showDialog<int>(
+    final result = await showSurgeDialog<int>(
       context: context,
       builder: (_) => AlertDialog(
         actionsOverflowDirection: VerticalDirection.up,
@@ -174,7 +174,7 @@ mixin _CharacterScreenActions on _CharacterScreenStateBase {
 
   Future<void> _editSection(Character c, String name) async {
     final controller = TextEditingController(text: c.sectionNotes[name] ?? '');
-    final result = await showDialog<String>(
+    final result = await showSurgeDialog<String>(
       context: context,
       builder: (_) => AlertDialog(
         actionsOverflowDirection: VerticalDirection.up,
@@ -213,7 +213,7 @@ mixin _CharacterScreenActions on _CharacterScreenStateBase {
       final session = await CloudService.ensureSession();
       final requests = await CloudService.incomingLinkRequests(session);
       if (!context.mounted) return;
-      await showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      await showSurgeDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
         actionsOverflowDirection: VerticalDirection.up,
         title: const Text('Solicitações de Mestre'),
         content: SizedBox(width: double.maxFinite, child: requests.isEmpty

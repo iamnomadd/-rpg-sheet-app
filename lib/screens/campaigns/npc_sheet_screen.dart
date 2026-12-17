@@ -25,6 +25,7 @@ import '../../widgets/danger_button.dart';
 import '../../widgets/short_buttons.dart';
 import '../../widgets/keyboard_form.dart';
 import '../../widgets/lazy_list.dart';
+import '../../widgets/surge_dialog.dart';
 
 part 'npc_sheet_summary.dart';
 part 'npc_sheet_tabs.dart';
@@ -171,7 +172,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
     final desc = TextEditingController(text: descriptions[oldName] ?? '');
     // Valida antes de fechar: nome vazio ou repetido na mesma lista.
     String? nameError;
-    final ok = await showDialog<bool>(
+    final ok = await showSurgeDialog<bool>(
         context: context,
         builder: (d) => DisposeOnRemoved(
             onRemoved: () {
@@ -268,7 +269,7 @@ class _NpcSheetScreenState extends State<NpcSheetScreen>
     String? nameError;
     final name = TextEditingController(text: oldName);
     final desc = TextEditingController(text: descriptions[oldName] ?? '');
-    final ok = await showDialog<bool>(
+    final ok = await showSurgeDialog<bool>(
         context: context,
         builder: (d) => DisposeOnRemoved(
             onRemoved: () {

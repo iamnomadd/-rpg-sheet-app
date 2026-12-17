@@ -19,6 +19,7 @@ import '../../widgets/danger_button.dart';
 import '../../widgets/wide_button.dart';
 import '../../widgets/short_buttons.dart';
 import '../../widgets/keyboard_form.dart';
+import '../../widgets/surge_dialog.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -164,7 +165,7 @@ class SettingsScreen extends StatelessWidget {
   }
 
   Future<void> _clear(BuildContext context) async {
-    final result = await showDialog<bool>(
+    final result = await showSurgeDialog<bool>(
       context: context,
       builder: (_) => const _ClearAllDialog(),
     );

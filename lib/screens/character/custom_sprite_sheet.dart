@@ -13,6 +13,7 @@ import '../../widgets/grimorio_notice.dart';
 import '../../widgets/danger_button.dart';
 import '../../widgets/wide_button.dart';
 import '../../widgets/short_buttons.dart';
+import '../../widgets/surge_dialog.dart';
 
 /// Escolhe um arquivo de imagem e devolve os bytes (null se cancelado).
 typedef CustomSpritePicker = Future<Uint8List?> Function();
@@ -131,7 +132,7 @@ class _CustomSpriteSheetState extends State<_CustomSpriteSheet> {
   Future<void> _singleImage() async {
     final bytes = await _pickBytes();
     if (bytes == null || !mounted) return;
-    final result = await showDialog<_PreviewResult>(
+    final result = await showSurgeDialog<_PreviewResult>(
       context: context,
       barrierDismissible: false,
       builder: (_) => _SheetPreviewDialog(bytes: bytes, limits: widget.limits),
@@ -145,7 +146,7 @@ class _CustomSpriteSheetState extends State<_CustomSpriteSheet> {
   }
 
   Future<void> _separateImages() async {
-    final images = await showDialog<Map<String, String>>(
+    final images = await showSurgeDialog<Map<String, String>>(
       context: context,
       barrierDismissible: false,
       builder: (_) => _SeparateImagesDialog(pick: _pickBytes, limits: widget.limits),

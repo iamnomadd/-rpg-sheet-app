@@ -22,8 +22,8 @@ enum GrimorioNoticeKind { warning, error, success }
 /// Largura máxima em tela larga (a mesma dos diálogos).
 const double grimorioNoticeMaxWidth = 560;
 
-/// Verde do "sucesso" (os temas não têm um verde próprio).
-const Color grimorioSuccessColor = Color(0xFF6FBF73);
+/// Verde padrão do "sucesso" (2.14.0: cada tema usa [AbyssPalette.success]).
+const Color grimorioSuccessColor = kSuccessColor;
 
 /// Tempo na tela de cada tipo. Com ação (ex.: "Tentar de novo",
 /// "Atualizar"): até ser tocada ou dispensada.
@@ -299,10 +299,10 @@ class GrimorioNoticeCard extends StatelessWidget {
   const GrimorioNoticeCard({super.key, required this.title, this.detail, this.kind = GrimorioNoticeKind.warning, this.actionLabel, this.onAction, this.onClose});
 
   static Color colorFor(BuildContext context, GrimorioNoticeKind kind) => switch (kind) {
-        // 2.6.0: aviso em âmbar fixo; erro na cor de alerta do tema.
-        GrimorioNoticeKind.warning => kWarningColor,
+        // 2.14.0: aviso, erro e sucesso nas cores do tema.
+        GrimorioNoticeKind.warning => AbyssPalette.of(context).warning,
         GrimorioNoticeKind.error => abyssDangerColor(context),
-        GrimorioNoticeKind.success => grimorioSuccessColor,
+        GrimorioNoticeKind.success => AbyssPalette.of(context).success,
       };
 
   @override

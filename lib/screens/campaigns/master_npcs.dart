@@ -36,7 +36,7 @@ extension _MasterNpcs on _MasterScreenState {
     String kind = 'NPC';
     String systemId =
         state.systems.isEmpty ? 'generic' : state.systems.first.id;
-    final ok = await showDialog<bool>(
+    final ok = await showSurgeDialog<bool>(
         context: context,
         builder: (d) => StatefulBuilder(
             builder: (context, setD) => AlertDialog(
@@ -127,7 +127,7 @@ extension _MasterNpcs on _MasterScreenState {
       showGrimorioNotice(context, 'Nenhuma ficha criada para copiar.', kind: GrimorioNoticeKind.warning);
       return;
     }
-    final chosen = await showDialog<String>(
+    final chosen = await showSurgeDialog<String>(
         context: context,
         builder: (d) => SimpleDialog(
             title: const Text('Escolher ficha'),
@@ -144,7 +144,7 @@ extension _MasterNpcs on _MasterScreenState {
     if (chosen == null || !context.mounted) return;
     final original = state.characters.firstWhere((ch) => ch.id == chosen);
     String kind = 'NPC';
-    final k = await showDialog<String>(
+    final k = await showSurgeDialog<String>(
         context: context,
         builder: (d) => SimpleDialog(
             title: const Text('Tipo da cópia'),

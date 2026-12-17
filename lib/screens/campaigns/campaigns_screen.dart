@@ -28,6 +28,7 @@ import '../../widgets/wide_button.dart';
 import '../../widgets/short_buttons.dart';
 import '../../widgets/keyboard_form.dart';
 import '../../widgets/lazy_list.dart';
+import '../../widgets/surge_dialog.dart';
 
 part 'master_screen.dart';
 part 'master_summary.dart';

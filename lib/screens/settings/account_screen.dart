@@ -9,6 +9,7 @@ import '../../app/wide_layout.dart';
 import '../../widgets/grimorio_notice.dart';
 import '../../widgets/wide_button.dart';
 import '../../widgets/short_buttons.dart';
+import '../../widgets/surge_dialog.dart';
 
 class AccountScreen extends StatefulWidget {
   const AccountScreen({super.key});
@@ -40,7 +41,7 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 
   Future<void> _signOut() async {
-    final ok=await showDialog<bool>(context:context,builder:(_)=>AlertDialog(
+    final ok=await showSurgeDialog<bool>(context:context,builder:(_)=>AlertDialog(
       actionsOverflowDirection: VerticalDirection.up,
       title:const Text('Sair da conta?'),
       content:const Text('Suas fichas locais continuarão neste dispositivo. A sincronização da conta será desconectada até você entrar novamente.'),

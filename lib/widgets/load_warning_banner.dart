@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../services/app_state.dart';
 import '../services/safe_items.dart';
 import 'short_buttons.dart';
+import 'surge_dialog.dart';
 
 const loadWarningMessage = 'Alguns dados salvos não puderam ser lidos e foram guardados à parte.';
 
@@ -41,7 +42,7 @@ class LoadWarningBanner extends StatelessWidget {
 }
 
 /// Quantos itens de cada tipo foram pulados e onde a cópia ficou.
-Future<void> showLoadWarningDetails(BuildContext context, LoadWarning warning) => showDialog<void>(
+Future<void> showLoadWarningDetails(BuildContext context, LoadWarning warning) => showSurgeDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         actionsOverflowDirection: VerticalDirection.up,

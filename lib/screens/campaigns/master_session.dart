@@ -163,7 +163,7 @@ extension _MasterSession on _MasterScreenState {
   Future<void> _editNotes(
       BuildContext context, Campaign c, bool private) async {
     final ctrl = TextEditingController(text: private ? c.masterNotes : c.notes);
-    final ok = await showDialog<bool>(
+    final ok = await showSurgeDialog<bool>(
         context: context,
         builder: (_) => AlertDialog(
                 actionsOverflowDirection: VerticalDirection.up,

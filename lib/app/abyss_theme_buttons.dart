@@ -23,8 +23,16 @@ const kAlertRed = Color(0xFFE24B4A);
 /// Alerta do Vampírico e do Infernal (o vermelho se confundiria com o destaque).
 const kAlertViolet = Color(0xFFB57BFF);
 
-/// 2.6.0 — aviso (âmbar fixo em todos os temas).
+/// 2.6.0 — aviso (âmbar). 2.14.0: o padrão de [AbyssPalette.warning].
 const kWarningColor = Color(0xFFF2B33D);
+
+/// 2.14.0 — aviso em azul-aço (Medieval e Pirata).
+const kWarningSteel = Color(0xFF7FA8D9);
+
+/// 2.14.0 — sucesso: o verde de sempre (padrão de [AbyssPalette.success]) e o
+/// azul-claro do Clássico.
+const kSuccessColor = Color(0xFF6FBF73);
+const kSuccessSky = Color(0xFF6FB3E0);
 
 /// 2.6.0 — cor de alerta do tema atual.
 Color abyssDangerColor(BuildContext context) => AbyssPalette.of(context).danger;

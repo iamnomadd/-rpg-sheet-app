@@ -15,7 +15,7 @@ extension _SessionInitiative on SessionToolsScreen {
   }
 
   Future<void> _resetRound(BuildContext context, Campaign campaign) async {
-    final ok = await showDialog<bool>(
+    final ok = await showSurgeDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
         actionsOverflowDirection: VerticalDirection.up,
@@ -83,7 +83,7 @@ extension _SessionInitiative on SessionToolsScreen {
     final controllers = <String, TextEditingController>{
       for (final o in options) o['id']!: TextEditingController()
     };
-    final ok = await showDialog<bool>(
+    final ok = await showSurgeDialog<bool>(
       context: context,
       builder: (_) => StatefulBuilder(
           builder: (dialogContext, setDialogState) => AlertDialog(
@@ -186,7 +186,7 @@ extension _SessionInitiative on SessionToolsScreen {
   }
 
   Future<void> _endCombat(BuildContext context, Campaign campaign) async {
-    final ok = await showDialog<bool>(
+    final ok = await showSurgeDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
         actionsOverflowDirection: VerticalDirection.up,
@@ -219,7 +219,7 @@ extension _SessionInitiative on SessionToolsScreen {
   Future<void> _editInitiativeValue(BuildContext context, Campaign campaign,
       Map<String, dynamic> entry) async {
     final controller = TextEditingController(text: '${entry['value'] ?? 0}');
-    final value = await showDialog<int>(
+    final value = await showSurgeDialog<int>(
         context: context,
         builder: (dialogContext) => AlertDialog(
               actionsOverflowDirection: VerticalDirection.up,
@@ -314,7 +314,7 @@ extension _SessionInitiative on SessionToolsScreen {
     String? chosen;
     final initiative = TextEditingController();
     final manualName = TextEditingController();
-    final ok = await showDialog<bool>(
+    final ok = await showSurgeDialog<bool>(
         context: context,
         builder: (dialogContext) => StatefulBuilder(
             builder: (context, setDialogState) => AlertDialog(

@@ -24,7 +24,7 @@ mixin _SystemEditorPresets on _SystemEditorStateBase {
           'sections': ['História', 'Traços', 'Anotações'],
         },
     };
-    final replace = await showDialog<bool>(
+    final replace = await showSurgeDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
         actionsOverflowDirection: VerticalDirection.up,

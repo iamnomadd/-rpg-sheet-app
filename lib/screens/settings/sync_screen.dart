@@ -16,6 +16,7 @@ import '../../widgets/danger_button.dart';
 import '../../widgets/wide_button.dart';
 import '../../widgets/short_buttons.dart';
 import '../../widgets/keyboard_form.dart';
+import '../../widgets/surge_dialog.dart';
 
 class SyncScreen extends StatefulWidget {
   const SyncScreen({super.key});
@@ -119,7 +120,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
   Future<void> _signInExisting() async {
     final email = TextEditingController();
     final password = TextEditingController();
-    final credentials = await showDialog<List<String>>(
+    final credentials = await showSurgeDialog<List<String>>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         actionsOverflowDirection: VerticalDirection.up,
@@ -189,7 +190,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
           if (!mounted) return;
           if (state.wouldOverwriteCloudWithEmpty(cloud?.payload)) {
             final counts = AppState.backupCounts(cloud!.payload);
-            final confirm = await showDialog<bool>(
+            final confirm = await showSurgeDialog<bool>(
               context: context,
               builder: (dialogContext) => AlertDialog(
                 actionsOverflowDirection: VerticalDirection.up,
@@ -209,7 +210,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
           if (!mounted) return;
           if (AppState.backupHasData(cloud?.payload)) {
             final counts = AppState.backupCounts(cloud!.payload);
-            final confirm = await showDialog<bool>(
+            final confirm = await showSurgeDialog<bool>(
               context: context,
               builder: (dialogContext) => AlertDialog(
                 actionsOverflowDirection: VerticalDirection.up,
@@ -240,7 +241,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
           return;
         }
         if (!mounted) return;
-        final confirm = await showDialog<bool>(
+        final confirm = await showSurgeDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
             actionsOverflowDirection: VerticalDirection.up,
@@ -263,7 +264,7 @@ class _SyncScreenState extends State<SyncScreen> with WidgetsBindingObserver {
   /// "Enviar mesmo assim" (1.3.96): confirma e envia sem os itens da nuvem
   /// que não puderam ser lidos (só com a cópia guardada).
   Future<void> _sendWithoutUnreadable() async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showSurgeDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         actionsOverflowDirection: VerticalDirection.up,

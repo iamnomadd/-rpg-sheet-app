@@ -26,6 +26,8 @@ import '../../widgets/codex.dart';
 import '../../widgets/tarot_card.dart';
 import '../../widgets/short_buttons.dart';
 import '../../widgets/keyboard_form.dart';
+import '../../utils/skill_silhouette.dart';
+import '../../widgets/surge_dialog.dart';
 
 part 'skill_tree_layout.dart';
 part 'skill_tree_node_card.dart';
@@ -333,8 +335,8 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
               child: RepaintBoundary(child: _SkillNodeCard(
                 node: node,
                 state: stateById[node['id']?.toString() ?? ''] ?? _NodeState.locked,
-                // 2.0.6: ícone em silhueta (traço), o mesmo estilo em todos.
-                icon: skillNodeSilhouette(node, branch: branches[nodeBranchId(node)]),
+                // 2.14.0: silhueta pelo detector único do ActionArt.
+                silhouette: skillSilhouettePath(node),
                 compact: layout.compact,
                 // 2.0.7: filete e rótulo na cor do ramo (sem ramo: a do tema).
                 accent: features.branches && branches[nodeBranchId(node)] != null ? branchColor(branches[nodeBranchId(node)]!) : null,

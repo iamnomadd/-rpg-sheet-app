@@ -10,6 +10,7 @@ import '../../widgets/grimorio_notice.dart';
 import '../../widgets/danger_button.dart';
 import '../../widgets/short_buttons.dart';
 import '../../widgets/keyboard_form.dart';
+import '../../widgets/surge_dialog.dart';
 
 class InviteManagerScreen extends StatefulWidget {
   const InviteManagerScreen({super.key});
@@ -39,7 +40,7 @@ class _InviteManagerScreenState extends State<InviteManagerScreen> {
   Future<void> _create() async {
     final label=TextEditingController();
     int uses=1,days=0;
-    final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setLocal)=>AlertDialog(
+    final ok=await showSurgeDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setLocal)=>AlertDialog(
       actionsOverflowDirection: VerticalDirection.up,
       title:const Text('Novo convite'),
       contentPadding: kKeyboardFormDialogPadding,
@@ -73,7 +74,7 @@ class _InviteManagerScreenState extends State<InviteManagerScreen> {
 
   Future<void> _revoke(Map<String,dynamic> item) async {
     if(_session==null)return;
-    final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(actionsOverflowDirection: VerticalDirection.up, title:const Text('Revogar convite?'),
+    final ok=await showSurgeDialog<bool>(context:context,builder:(ctx)=>AlertDialog(actionsOverflowDirection: VerticalDirection.up, title:const Text('Revogar convite?'),
       content:Text('O código ${item['code']} deixará de aceitar novos acessos.'),
       actions:abyssDialogActions([OutlinedButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),
         DangerButton(onPressed:()=>Navigator.pop(ctx,true),label:'Revogar',icon:const Icon(Icons.link_off))])));

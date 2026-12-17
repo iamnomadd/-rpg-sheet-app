@@ -23,7 +23,7 @@ mixin _SystemEditorLists on _SystemEditorStateBase {
   }) async {
     final controller = TextEditingController(text: initial);
     String? error;
-    final value = await showDialog<String>(
+    final value = await showSurgeDialog<String>(
       context: context,
       // O campo é liberado só quando o diálogo sai da árvore (depois da
       // animação de saída).
@@ -120,7 +120,7 @@ mixin _SystemEditorLists on _SystemEditorStateBase {
 
   Future<void> _confirmDelete(List<String> list, int index, String type) async {
     final item = list[index];
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showSurgeDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
         actionsOverflowDirection: VerticalDirection.up,
@@ -154,7 +154,7 @@ mixin _SystemEditorLists on _SystemEditorStateBase {
     final skill = skills[index];
     final current = skillAttributes[skill];
     // '' representa "Sem atributo"; null significa que a janela foi fechada.
-    final choice = await showDialog<String>(
+    final choice = await showSurgeDialog<String>(
       context: context,
       builder: (dialogContext) => SimpleDialog(
         title: Text('Atributo base de $skill'),

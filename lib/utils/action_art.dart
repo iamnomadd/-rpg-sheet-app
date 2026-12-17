@@ -8,7 +8,9 @@ import '../app/abyss_art_size.dart';
 enum ActionArtKind { spell, ability, weapon, item }
 
 /// Escolhe uma das 60 ilustrações de `assets/icons/action/` (só usadas no tema
-/// Abissal) pelo nome, depois pela descrição e por fim pela categoria.
+/// Abissal). 2.14.0: em magias e habilidades a prioridade é nome → categoria
+/// → descrição; a mesma escolha dá a silhueta da árvore
+/// ([skillSilhouettePath]: o arquivo tem o mesmo nome da arte).
 ///
 /// Um termo só casa no INÍCIO de uma palavra: 'arco' casa "arco longo" e "arcos", mas não "barco"; 'mente' não
 /// casa "rapidamente". Nada é salvo: a arte é calculada na hora de exibir.
@@ -58,7 +60,8 @@ class ActionArtResolver {
     ('spell_shield', ['escudo', 'barreira', 'protec', 'armadura magica', 'ward', 'shield']),
     ('spell_blood', ['sangue', 'hemorrag', 'blood', 'sangu']),
     ('spell_death', ['morte', 'necrom', 'cadaver', 'morto', 'esqueleto', 'zumbi', 'death', 'undead']),
-    ('spell_shadow', ['sombra', 'treva', 'escurid', 'noturno', 'shadow', 'darkness']),
+    // 2.14.0: 'sombri' (sombrio, sombria) antes do 'som' do som.
+    ('spell_shadow', ['sombra', 'sombri', 'treva', 'escurid', 'noturno', 'shadow', 'darkness']),
     ('spell_light', ['luz', 'solar', 'sagrado', 'divino', 'radiante', 'holy', 'light', 'radiant']),
     ('spell_water', ['agua', 'onda', 'mare', 'oceano', 'chuva', 'water', 'wave']),
     ('spell_wind', ['vento', 'tornado', 'furacao', 'rajada', 'air', 'wind']),
@@ -280,9 +283,71 @@ class ActionArtResolver {
     ('skills/skill_generic', ['dados']),
   ];
 
+  /// 2.14.0: palavras comuns de RPG em português (plural e gênero entram
+  /// pelo início da palavra: 'escudo' casa "escudos", 'curativ' casa
+  /// "curativo" e "curativa"). Só depois de todas as tabelas de nome de
+  /// antes, então nada que já casava muda de arte.
+  static const ptNameTerms = <(String, List<String>)>[
+    ('spell_fire', ['queim', 'fogueira', 'igne', 'labared', 'ardente', 'ardor']),
+    ('spell_lightning', ['trovo', 'tempest', 'faisca', 'eletri', 'fulmin']),
+    ('spell_ice', ['gelid', 'invern', 'cristal de gelo', 'polar']),
+    ('spell_poison', ['peconh', 'envenen', 'venenos', 'pestilen']),
+    ('spell_heal', ['curativ', 'curandeir', 'sarar', 'remedi', 'restaur', 'revigor', 'renov']),
+    ('spell_shield', ['escud', 'defes', 'defensiv', 'defend', 'bloquei', 'barreir', 'protetor', 'protetora', 'guarda', 'muralha', 'egide']),
+    ('spell_shadow', ['obscur', 'penumbr', 'trevos', 'noite', 'noturn']),
+    ('spell_light', ['lumin', 'brilh', 'clarao', 'aurora', 'celest', 'santo', 'santa']),
+    ('spell_death', ['necro', 'cadaveric', 'sepulcr', 'tumul', 'alma penada', 'espectr', 'fantasm']),
+    ('spell_water', ['aqua', 'aquatic', 'maremot', 'torrent', 'cascata', 'mar']),
+    ('spell_wind', ['ventan', 'ciclone', 'vendaval', 'brisa', 'sopro', 'tufao']),
+    ('spell_earth', ['sism', 'tremor', 'rochos', 'pedregu', 'areia', 'lama', 'cristal']),
+    ('spell_nature', ['druid', 'cipo', 'folha', 'flor', 'selvag', 'animal', 'fera', 'bosque']),
+    ('spell_sleep', ['adormec', 'sonolen', 'torpor']),
+    ('spell_fear', ['temor', 'apavor', 'aterror', 'amedront', 'assombr']),
+    ('spell_mind', ['psion', 'controle mental', 'persuas', 'charme', 'seduc']),
+    ('spell_sound', ['sonor', 'cancao', 'canto', 'eco', 'ressoa', 'berro']),
+    ('spell_time', ['temporal', 'pressa', 'rapidez', 'lentid']),
+    ('spell_blessing', ['benca', 'graca', 'favor divino', 'aura']),
+    ('spell_curse', ['maldit', 'agouro', 'feitic']),
+    ('spell_summon', ['chamad', 'evoc', 'aliado espiritual']),
+    ('spell_transform', ['forma selvagem', 'mutac', 'muta']),
+    ('spell_bind', ['raiz que prende', 'paralis', 'atordo']),
+    ('spell_vision', ['percep', 'sentido', 'vigia', 'olhar']),
+  ];
+
+  /// 2.14.0: habilidades (não Magia), depois de [ptNameTerms].
+  static const ptAbilityTerms = <(String, List<String>)>[
+    ('skills/skill_stealth', ['furtividade', 'escond', 'sorrat', 'emboscad', 'sombras']),
+    ('skills/skill_athletics', ['atlet', 'acrobac', 'agilidade', 'investida', 'carga', 'forca bruta']),
+    ('skills/skill_aim', ['mira', 'pontaria', 'atirador', 'atiradora', 'precis']),
+    ('skills/skill_medicine', ['medic', 'cirurg', 'enfermag']),
+    ('skills/skill_diplomacy', ['diploma', 'negoci', 'carism', 'lideranc']),
+    ('skills/skill_deception', ['engan', 'mentir', 'mentira', 'trapac', 'blef']),
+    ('skills/skill_investigation', ['rastre', 'rastro', 'dedu', 'analis']),
+    ('skills/skill_intimidation', ['ameac', 'brado']),
+    ('skills/skill_war', ['guerr', 'estrateg', 'combate', 'batalha', 'formacao']),
+    ('skills/skill_will', ['vontade', 'determin', 'disciplin', 'meditac', 'foco']),
+    ('skills/skill_mysticism', ['mistic', 'ocult', 'esoter']),
+    ('skills/skill_religion', ['religi', 'devoc', 'sacerd', 'clerig', 'fe inabalavel']),
+    ('skills/skill_reflexes', ['reflex', 'desvi', 'aparar', 'contra-ataque']),
+    ('skills/skill_animal_handling', ['adestr', 'montaria', 'domar']),
+    ('resources/res_fury', ['raiva', 'frenesi', 'berserk', 'colera']),
+  ];
+
+  /// Na descrição valem só os termos de [ptNameTerms] que não aparecem em
+  /// texto de regra comum ("fora de combate", "uma aura de 3 m"...).
+  static const ptDescriptionExcluded = {
+    'guarda', 'noite', 'santo', 'santa', 'aqua', 'mar', 'areia', 'lama', 'cristal', 'flor', 'folha', 'animal', 'fera',
+    'eco', 'canto', 'pressa', 'temporal', 'graca', 'aura', 'chamad', 'muta', 'percep', 'sentido', 'vigia', 'olhar',
+    'restaur', 'renov', 'defes', 'defend', 'bloquei', 'brisa', 'sopro', 'tremor', 'selvag', 'bosque', 'feitic',
+  };
+
+  static final List<(String, List<String>)> _ptDescriptionTerms = [
+    for (final (file, terms) in ptNameTerms) (file, [for (final t in terms) if (!ptDescriptionExcluded.contains(t)) t]),
+  ];
+
   /// Termos que só casam como PALAVRA INTEIRA ("Tirolesa" não é tiro, "Tacada"
   /// não é taco, "Velocidade" não é vela, "Fundação" não é funda).
-  static const wholeWordTerms = {'tiro', 'tiros', 'taco', 'vela', 'dados', 'funda', 'lira'};
+  static const wholeWordTerms = {'tiro', 'tiros', 'taco', 'vela', 'dados', 'funda', 'lira', 'mar', 'eco', 'aura', 'fera', 'foco', 'pressa'};
 
   static List<(String, List<String>)> _split(List<(String, List<String>)> table, {required bool phrases}) => [
         for (final (file, terms) in table) (file, [for (final t in terms) if (t.contains(' ') == phrases) t]),
@@ -303,25 +368,36 @@ class ActionArtResolver {
 
   /// Caminho do asset ou null (o chamador usa o ícone Material de hoje).
   static String? resolve({required ActionArtKind kind, required String name, String description = '', String category = ''}) {
-    final file = _resolveFile(kind, _normalize(name), _normalize(description), category);
+    final file = resolveFile(kind: kind, name: name, description: description, category: category);
     return file == null ? null : path(file);
   }
+
+  /// O arquivo escolhido (sem pasta nem extensão; 'skills/skill_aim' leva a
+  /// subpasta) ou null. 2.14.0: o mesmo detector da silhueta da árvore.
+  static String? resolveFile({required ActionArtKind kind, required String name, String description = '', String category = ''}) =>
+      _resolveFile(kind, _normalize(name), _normalize(description), category);
 
   static String? _resolveFile(ActionArtKind kind, String name, String description, String category) {
     switch (kind) {
       case ActionArtKind.spell:
       case ActionArtKind.ability:
-        if (category == 'Passiva') return 'ability_passive';
         // 1.3.85: habilidade que não é Magia usa a técnica como reserva.
         final abilityNotSpell = kind == ActionArtKind.ability && category != 'Magia';
-        return _first(_newSpellPhrases, name) ??
+        // 2.14.0: nome → categoria → descrição.
+        final byName = _first(_newSpellPhrases, name) ??
             _first(kind == ActionArtKind.ability ? _abilityTermsForName : _spellTermsForName, name) ??
             _first(newSpellTerms, name) ??
             _first(weakNameTerms, name) ??
-            _first(_spellTermsForDescription, description) ??
             _extraSpell(name) ??
             (abilityNotSpell ? _abilityExtra(name) : null) ??
-            (abilityNotSpell || category == 'Técnica' ? 'ability_technique' : 'spell_magic_generic');
+            _first(ptNameTerms, name) ??
+            (abilityNotSpell ? _first(ptAbilityTerms, name) : null);
+        if (byName != null) return byName;
+        if (category == 'Passiva') return 'ability_passive';
+        if (category == 'Técnica') return 'ability_technique';
+        return _first(_spellTermsForDescription, description) ??
+            _first(_ptDescriptionTerms, description) ??
+            (abilityNotSpell ? 'ability_technique' : 'spell_magic_generic');
       case ActionArtKind.weapon:
         return _weapon(name, description) ?? 'item_sword';
       case ActionArtKind.item:

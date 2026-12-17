@@ -165,7 +165,7 @@ class MasterToolsScreen extends StatelessWidget {
 
   Future<void> _editScene(BuildContext context, Campaign c) async {
     final controller = TextEditingController(text: c.masterScene);
-    final ok = await showDialog<bool>(
+    final ok = await showSurgeDialog<bool>(
         context: context,
         builder: (_) => AlertDialog(
                 actionsOverflowDirection: VerticalDirection.up,
@@ -195,7 +195,7 @@ class MasterToolsScreen extends StatelessWidget {
 
   Future<void> _addObjective(BuildContext context, Campaign c) async {
     final controller = TextEditingController();
-    final value = await showDialog<String>(
+    final value = await showSurgeDialog<String>(
         context: context,
         builder: (_) => AlertDialog(
                 actionsOverflowDirection: VerticalDirection.up,
@@ -236,7 +236,7 @@ class MasterToolsScreen extends StatelessWidget {
 
   Future<void> _editPrivateNotes(BuildContext context, Campaign c) async {
     final controller = TextEditingController(text: c.masterNotes);
-    final ok = await showDialog<bool>(
+    final ok = await showSurgeDialog<bool>(
         context: context,
         builder: (_) => AlertDialog(
                 actionsOverflowDirection: VerticalDirection.up,
@@ -265,7 +265,7 @@ class MasterToolsScreen extends StatelessWidget {
 
   Future<void> _addLog(BuildContext context, Campaign c) async {
     final controller = TextEditingController();
-    final value = await showDialog<String>(
+    final value = await showSurgeDialog<String>(
         context: context,
         builder: (_) => AlertDialog(
                 actionsOverflowDirection: VerticalDirection.up,
@@ -295,7 +295,7 @@ class MasterToolsScreen extends StatelessWidget {
   }
 
   Future<void> _clearLog(BuildContext context, Campaign c) async {
-    final ok = await showDialog<bool>(
+    final ok = await showSurgeDialog<bool>(
         context: context,
         builder: (_) => AlertDialog(
                 actionsOverflowDirection: VerticalDirection.up,

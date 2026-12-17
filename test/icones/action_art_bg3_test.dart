@@ -162,7 +162,7 @@ void main() {
       expect(art(ActionArtKind.weapon, 'Lança'), 'item_spear');
     });
     test('Passiva e Técnica mantêm o comportamento', () {
-      expect(art(ActionArtKind.ability, 'Invocar Familiar', category: 'Passiva'), 'ability_passive');
+      expect(art(ActionArtKind.ability, 'Invocar Familiar', category: 'Passiva'), 'spell_summon'); // 2.14.0: o nome vence a Passiva
       expect(art(ActionArtKind.ability, 'Golpe Giratório', category: 'Técnica'), 'ability_technique');
       expect(art(ActionArtKind.ability, 'Passo Furtivo', category: 'Técnica'), 'spell_invisibility');
     });

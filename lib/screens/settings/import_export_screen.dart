@@ -15,6 +15,7 @@ import '../../widgets/danger_button.dart';
 import '../../widgets/wide_button.dart';
 import '../../widgets/short_buttons.dart';
 import '../../widgets/lazy_list.dart';
+import '../../widgets/surge_dialog.dart';
 
 class ImportExportScreen extends StatefulWidget {
   const ImportExportScreen({super.key});
@@ -80,7 +81,7 @@ class _ImportExportScreenState extends State<ImportExportScreen> {
       var restoreGameData = true;
       var restorePreferences = true;
 
-      final confirmed = await showDialog<bool>(
+      final confirmed = await showSurgeDialog<bool>(
         context: context,
         builder: (dialogContext) => StatefulBuilder(
           builder: (context, setDialogState) => AlertDialog(

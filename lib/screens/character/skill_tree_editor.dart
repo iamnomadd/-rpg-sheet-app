@@ -51,7 +51,7 @@ extension _SkillTreeEditor on _SkillTreeScreenState {
     final perRank = TextEditingController(text: hasBonusField ? '${nodeBonusPerRank(node)}' : '');
     String? nameError;
 
-    final result = await showDialog<Map<String, dynamic>>(
+    final result = await showSurgeDialog<Map<String, dynamic>>(
       context: context,
       builder: (dialogContext) => DisposeOnRemoved(
         onRemoved: () {
@@ -432,7 +432,7 @@ extension _SkillTreeEditor on _SkillTreeScreenState {
     // Sem "Adicionar às Habilidades" no sistema, não pergunta sobre a habilidade.
     final linked = _features(character).abilityLink ? linkedAbilityName(character, node) : null;
     var removeAbility = true;
-    final accepted = await showDialog<bool>(
+    final accepted = await showSurgeDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(

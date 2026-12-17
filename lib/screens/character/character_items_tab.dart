@@ -31,15 +31,18 @@ class _CharacterItemsTab extends StatefulWidget {
   State<_CharacterItemsTab> createState() => _CharacterItemsTabState();
 }
 
-class _CharacterItemsTabState extends State<_CharacterItemsTab> {
+class _CharacterItemsTabState extends State<_CharacterItemsTab> with SingleTickerProviderStateMixin {
   String _inventoryFilter = 'Todos';
   String _abilityFilter = 'Todos';
+  // 2.14.0: troca de filtro com a lista saindo como carta (filter_swap.dart).
+  late final FilterSwap _swap = FilterSwap(vsync: this, onChanged: () { if (mounted) setState(() {}); });
   final TextEditingController _abilitySearch = TextEditingController();
   final TextEditingController _inventorySearch = TextEditingController();
   @override
   void dispose() {
     _abilitySearch.dispose();
     _inventorySearch.dispose();
+    _swap.dispose();
     super.dispose();
   }
 
@@ -97,7 +100,7 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
     String? nameError;
     String norm(String value) => value.trim().toLowerCase();
 
-    final result = await showDialog<Map<String, dynamic>>(
+    final result = await showSurgeDialog<Map<String, dynamic>>(
       context: context,
       // Os campos são descartados só quando o diálogo sai da árvore (depois da
       // animação de saída), e não logo que ele fecha.
@@ -334,7 +337,7 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
 
     final inventoryFilters = const ['Todos', 'Arma', 'Armadura', 'Consumível', 'Munição', 'Acessório', 'Ferramenta', 'Outro'];
     final abilityFilters = const ['Todos', 'Habilidade', 'Magia', 'Técnica', 'Passiva', 'Outro'];
-    final activeFilter = widget.isAbility ? _abilityFilter : _inventoryFilter;
+    final activeFilter = _swap.shown(widget.isAbility ? _abilityFilter : _inventoryFilter);
     final searchQuery = (widget.isAbility ? _abilitySearch : _inventorySearch).text.trim().toLowerCase();
     final visibleEntries = widget.items.asMap().entries.where((entry) {
       final category = widget.details[entry.value]?['category']?.toString() ?? 'Outro';
@@ -418,7 +421,7 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
               separatorBuilder: (_, __) => const SizedBox(width: abyssChipGap),
               itemBuilder: (context, index) {
                 final category = visible[index];
-                final selected = activeFilter == category;
+                final selected = (widget.isAbility ? _abilityFilter : _inventoryFilter) == category;
                 final count = countOf(category);
                 return FilterChip(
                   key: ValueKey('item-filter-$category'),
@@ -426,6 +429,7 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
                   avatar: Icon(category == 'Todos' ? Icons.apps : _itemIcon(category), size: 16, color: selected ? palette.cream : null),
                   label: Text(category == 'Todos' ? 'Todos ($count)' : '$category ($count)'),
                   onSelected: (_) => setState(() {
+                    _swap.change(from: widget.isAbility ? _abilityFilter : _inventoryFilter, to: category, order: filters, reduceMotion: surgeReduceMotion(context));
                     if (widget.isAbility) {
                       _abilityFilter = category;
                     } else {
@@ -448,10 +452,10 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
             ])),
           )
         else if (visibleEntries.isEmpty)
-          Padding(
+          FilterSwapItem(swap: _swap, child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 24),
             child: Center(child: Text('Nenhum item nesta categoria.', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant))),
-          )
+          ))
     ];
     final cards = widget.items.isEmpty ? 0 : visibleEntries.length;
     return ListView.builder(
@@ -495,7 +499,7 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
 
             final stackable = !widget.isAbility && (category == 'Consumível' || category == 'Munição');
 
-            return Card(
+            return FilterSwapItem(swap: _swap, child: Card(
               margin: EdgeInsets.only(bottom: compact ? 6 : cardSpacing),
               child: InkWell(
                 borderRadius: BorderRadius.circular(14),
@@ -571,7 +575,7 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> {
                   ]),
                 ),
               ),
-            );
+            ));
       },
     );
   }

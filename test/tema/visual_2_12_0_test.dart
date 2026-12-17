@@ -83,11 +83,11 @@ void main() {
       expect(deploy, contains('readImageBytes'));
     });
 
-    test('versão 2.13.0+234 nos 4 arquivos', () {
-      expect(File('pubspec.yaml').readAsStringSync(), contains('version: 2.13.0+234'));
-      expect(File('lib/core/app_version.dart').readAsStringSync(), allOf(contains("appVersion = '2.13.0'"), contains('appBuildNumber = 234')));
-      expect(File('web/version.json').readAsStringSync(), contains('"fullVersion": "2.13.0+234"'));
-      expect(File('web/rpg_service_worker.js').readAsStringSync(), contains("const VERSION='2.13.0+234';"));
+    test('versão 2.14.0+235 nos 4 arquivos', () {
+      expect(File('pubspec.yaml').readAsStringSync(), contains('version: 2.14.0+235'));
+      expect(File('lib/core/app_version.dart').readAsStringSync(), allOf(contains("appVersion = '2.14.0'"), contains('appBuildNumber = 235')));
+      expect(File('web/version.json').readAsStringSync(), contains('"fullVersion": "2.14.0+235"'));
+      expect(File('web/rpg_service_worker.js').readAsStringSync(), contains("const VERSION='2.14.0+235';"));
     });
   });
 }

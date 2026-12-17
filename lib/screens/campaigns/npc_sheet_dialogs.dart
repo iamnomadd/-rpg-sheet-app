@@ -11,7 +11,7 @@ extension _NpcSheetDialogs on _NpcSheetScreenState {
     final background = TextEditingController(text: sheet.background);
     final level = TextEditingController(text: '${sheet.level}');
     String kind = '${npc['kind'] ?? 'NPC'}';
-    final ok = await showDialog<bool>(
+    final ok = await showSurgeDialog<bool>(
       context: context,
       builder: (d) => StatefulBuilder(
           builder: (context, setD) => AlertDialog(
@@ -93,7 +93,7 @@ extension _NpcSheetDialogs on _NpcSheetScreenState {
       return;
     }
     final c = TextEditingController(text: '${sheet.attributes[key] ?? 0}');
-    final v = await showDialog<int>(
+    final v = await showSurgeDialog<int>(
         context: context,
         builder: (d) => AlertDialog(
                 actionsOverflowDirection: VerticalDirection.up,
@@ -127,7 +127,7 @@ extension _NpcSheetDialogs on _NpcSheetScreenState {
     final value = TextEditingController(text: '$current');
     final max = TextEditingController(text: '$maximum');
 
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showSurgeDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
@@ -261,7 +261,7 @@ extension _NpcSheetDialogs on _NpcSheetScreenState {
     required String label,
   }) async {
     final controller = TextEditingController();
-    final result = await showDialog<int>(
+    final result = await showSurgeDialog<int>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         actionsOverflowDirection: VerticalDirection.up,
@@ -295,7 +295,7 @@ extension _NpcSheetDialogs on _NpcSheetScreenState {
 
   Future<void> _chooseCondition(
       Campaign campaign, Map<String, dynamic> npc, Character sheet) async {
-    final name = await showDialog<String>(
+    final name = await showSurgeDialog<String>(
         context: context,
         builder: (d) =>
             SimpleDialog(title: const Text('Adicionar condição'), children: [
@@ -311,7 +311,7 @@ extension _NpcSheetDialogs on _NpcSheetScreenState {
               SimpleDialogOption(
                   onPressed: () async {
                     final ctrl = TextEditingController();
-                    final x = await showDialog<String>(
+                    final x = await showSurgeDialog<String>(
                         context: d,
                         builder: (x) => AlertDialog(
                                 actionsOverflowDirection: VerticalDirection.up,

@@ -533,10 +533,12 @@ class _LevelDialogState extends State<_LevelDialog> {
       actionsOverflowDirection: VerticalDirection.up,
       title: const Text('Nível'),
       content: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-        OutlinedButton(
+        // 2.14.0: os mesmos botões circulares do "Editar <atributo>".
+        IconButton(
           key: const ValueKey('level-minus'),
+          tooltip: 'Diminuir',
           onPressed: _level > 1 ? () => setState(() => _level--) : null,
-          child: const Icon(Icons.remove, semanticLabel: 'Diminuir'),
+          icon: const Icon(Icons.remove_circle_outline),
         ),
         Flexible(
           child: Padding(
@@ -547,10 +549,11 @@ class _LevelDialogState extends State<_LevelDialog> {
             ),
           ),
         ),
-        OutlinedButton(
+        IconButton(
           key: const ValueKey('level-plus'),
+          tooltip: 'Aumentar',
           onPressed: _level < 999 ? () => setState(() => _level++) : null,
-          child: const Icon(Icons.add, semanticLabel: 'Aumentar'),
+          icon: const Icon(Icons.add_circle_outline),
         ),
       ]),
       actions: abyssDialogActions([

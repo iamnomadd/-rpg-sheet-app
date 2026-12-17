@@ -236,25 +236,19 @@ void main() {
   });
 
   group('E: animação de carregamento', () {
-    test('index.html com a <img class="rpg-loader">, sem o anel antigo, com prefers-reduced-motion', () {
+    // 2.14.0: a tela de carregamento única troca o loader.png pela carta de
+    // tarô girando; sem o anel antigo e com prefers-reduced-motion.
+    test('index.html com a carta de tarô (sem o loader e sem o anel antigo), com prefers-reduced-motion', () {
       final html = File('web/index.html').readAsStringSync();
-      expect(html, contains('<img class="rpg-loader" src="icons/loader.png" alt="" width="56" height="56">'));
+      expect(html, isNot(contains('rpg-loader')));
       expect(html, isNot(contains('<div class="rpg-loader"></div>')));
       expect(html, isNot(contains('border-top-color')));
-      final css = RegExp(r'\.rpg-loader\{([^}]*)\}').firstMatch(html)!.group(1)!;
-      expect(css, contains('width:56px;height:56px'));
-      expect(css, contains('margin:22px auto 0'));
-      expect(css, contains('display:block'));
-      expect(css, contains('border:0'));
-      expect(css, contains('border-radius:0'));
-      expect(css, contains('rpg-spin 2.5s linear infinite'));
-      expect(css, contains('rpg-glow 1.6s ease-in-out infinite'));
-      expect(html, contains('@keyframes rpg-spin{to{transform:rotate(360deg)}}'));
-      expect(RegExp(r'@keyframes rpg-glow\{[^@]*drop-shadow[^@]*#9B4FE0').hasMatch(html), isTrue);
-      final reduced = RegExp(r'@media \(prefers-reduced-motion: reduce\)\{\.rpg-loader\{animation:([^}]*)\}\}').firstMatch(html);
+      expect(html, contains('<div class="rpg-tarot" aria-hidden="true">'));
+      expect(html, contains('animation:rpg-flip 1.8s'));
+      final reduced = RegExp(r'@media \(prefers-reduced-motion: reduce\)\{\.rpg-tarot-card\{animation:([^}]*)\}\}').firstMatch(html);
       expect(reduced, isNotNull);
-      expect(reduced!.group(1), isNot(contains('rpg-spin')));
-      expect(reduced.group(1), contains('rpg-glow'));
+      expect(reduced!.group(1), isNot(contains('rpg-flip')));
+      expect(reduced.group(1), contains('rpg-pulse'));
     });
 
     test('web/icons/loader.png existe com 192×192; em design/loader/ sobra só o original', () {
