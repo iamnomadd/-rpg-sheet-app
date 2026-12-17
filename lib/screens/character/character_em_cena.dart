@@ -386,7 +386,7 @@ class _GeneralTab extends StatelessWidget {
       context,
       title: 'Personalizar Em Cena',
       subtitle: 'Arraste os cards e escolha quais aparecem.',
-      order: _normalizedGeneralOrder(character),
+      order: [for (final id in _normalizedGeneralOrder(character)) if (!(SheetSourceScope.isNpc(context) && id == 'combatCharacter')) id],
       hidden: {...character.hiddenGeneralCards},
       labels: _generalCardLabels,
       height: math.min(560.0, screen * .85),
@@ -397,7 +397,9 @@ class _GeneralTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final visible = _normalizedGeneralOrder(character).where((id) => !character.hiddenGeneralCards.contains(id)).toList();
+    // 2.15.0: no modo NPC não há personagem 2D.
+    final npc = SheetSourceScope.isNpc(context);
+    final visible = _normalizedGeneralOrder(character).where((id) => !character.hiddenGeneralCards.contains(id) && !(npc && id == 'combatCharacter')).toList();
     return SingleChildScrollView(
       key: const ValueKey('em-cena-scroll'),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),

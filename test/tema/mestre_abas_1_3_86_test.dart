@@ -10,7 +10,6 @@ import 'package:rpg_sheet_app/app/app.dart';
 import 'package:rpg_sheet_app/models/campaign.dart';
 import 'package:rpg_sheet_app/models/character.dart';
 import 'package:rpg_sheet_app/screens/campaigns/campaigns_screen.dart';
-import 'package:rpg_sheet_app/screens/campaigns/npc_sheet_screen.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -27,15 +26,8 @@ final _masterTabs = <String, (String, String)>{
   'Notas': ('section_sections', 'assets/icons/sections/section_sections.webp'),
 };
 
-/// Abas da ficha do NPC: rótulo → (papel, arquivo).
-const _npcTabs = <String, (String, String)>{
-  'Resumo': ('general', 'assets/icons/tabs/tab_scene.webp'),
-  'Status': ('attributesResources', 'assets/icons/tabs/tab_status.webp'),
-  'Ações': ('actions', 'assets/icons/tabs/tab_actions.webp'),
-  'Habilidades': ('abilities', 'assets/icons/tabs/tab_abilities.webp'),
-  'Inventário': ('inventory', 'assets/icons/tabs/tab_inventory.webp'),
-  'Notas': ('sections', 'assets/icons/tabs/tab_sections.webp'),
-};
+// 2.15.0: a ficha própria do NPC foi apagada; o NPC abre na ficha do jogador
+// (abas cobertas pelos testes da ficha).
 
 Future<void> _settle(WidgetTester tester, [int steps = 8]) async {
   for (var i = 0; i < steps; i++) {
@@ -151,23 +143,6 @@ void main() {
     });
   });
 
-  group('abas da ficha do NPC', () {
-    testWidgets('as 6 abas mostram a arte da ficha do jogador e nenhum Icon Material', (tester) async {
-      await _pump(tester, () => const NpcSheetScreen(campaignId: 'c1', npcId: 'n1'));
-      _expectTabs(tester, _npcTabs);
-      for (final (role, path) in _npcTabs.values) {
-        expect(abyssTabArt(role), path);
-      }
-      expect(_opacity(tester, 'general'), 1.0);
-      expect(_opacity(tester, 'inventory'), abyssTabArtUnselectedOpacity);
-      await tester.tap(find.descendant(of: find.byType(TabBar), matching: find.text('Inventário')));
-      await _settle(tester);
-      expect(_opacity(tester, 'general'), abyssTabArtUnselectedOpacity);
-      expect(_opacity(tester, 'inventory'), 1.0);
-      await _finish(tester);
-    });
-  });
-
   for (final scale in [1.15, 2.0]) {
     testWidgets('texto $scale em 320 px: sem estouro, tamanho da arte certo e altura da barra igual ao trocar de aba', (tester) async {
       final overflows = <String>[];
@@ -183,7 +158,6 @@ void main() {
       addTearDown(() => FlutterError.onError = previous);
       for (final (screen, tabs, other) in <(Widget Function(), Map<String, (String, String)>, String)>[
         (() => const MasterScreen(), _masterTabs, 'Sessão'),
-        (() => const NpcSheetScreen(campaignId: 'c1', npcId: 'n1'), _npcTabs, 'Ações'),
       ]) {
         await _pump(tester, screen, width: 320, textScale: scale);
         _expectTabs(tester, tabs, textScale: scale);

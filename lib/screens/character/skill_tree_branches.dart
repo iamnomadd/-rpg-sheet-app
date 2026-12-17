@@ -6,16 +6,17 @@ part of 'skill_tree_screen.dart';
 /// Ramos da árvore: criar, renomear, escolher a cor e apagar (os nós do ramo
 /// apagado vão para "Geral"). Sem diálogos: tudo na própria lista.
 class _SkillTreeBranchesScreen extends StatelessWidget {
-  final String characterId;
-  const _SkillTreeBranchesScreen({required this.characterId});
+  /// 2.15.0: a ficha (jogador ou NPC da campanha).
+  final SheetSource source;
+  const _SkillTreeBranchesScreen({required this.source});
 
   @override
   Widget build(BuildContext context) {
     // 2.9.0: observa só os dados do app (ver app_state_select.dart).
     final state = context.watchAppData();
-    final character = state.characters.where((c) => c.id == characterId).firstOrNull;
+    final character = source.find(state);
     if (character == null) return const Scaffold(body: Center(child: Text('Ficha não encontrada.')));
-    Future<void> save() => context.read<AppState>().updateCharacter(character);
+    Future<void> save() => source.save(context.read<AppState>(), character);
     return Scaffold(
       appBar: AppBar(title: const Text('Ramos da árvore')),
       floatingActionButton: FloatingActionButton.extended(

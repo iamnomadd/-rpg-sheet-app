@@ -1,8 +1,74 @@
 part of 'campaigns_screen.dart';
 
-// Ações da aba Jogadores do Mestre: vínculo por código, fichas remotas e locais.
-// Movido de master_screen.dart na 1.3.106, sem mudança de comportamento.
+// Aba Jogadores do Mestre: vínculo por código, HUD dos jogadores vinculados
+// (master_player_hud.dart) e fichas locais.
+// 2.15.0: o Mestre não edita mais a ficha do jogador ("Atualizar ficha…" e
+// "Enviar ao jogador" saíram, e o app não chama mais set_rpg_master_patch).
 extension _MasterPlayers on _MasterScreenState {
+  Widget _players(BuildContext context, AppState state, Campaign c) =>
+      LazyListView(padding: const EdgeInsets.all(16), children: [
+        Card(
+            child: ListTile(
+                leading: AbyssArtIcon(abyssMasterArt('master_players')),
+                title: const Text('Vincular ficha por código'),
+                subtitle: const Text(
+                    'Solicite acesso seguro à ficha de outro jogador.'),
+                trailing: Wrap(children: [
+                  IconButton(
+                      tooltip: 'Atualizar vínculos',
+                      onPressed: () => _refreshRemotePlayers(context, c),
+                      icon: const Icon(Icons.sync)),
+                  const Icon(Icons.chevron_right)
+                ]),
+                onTap: () => _linkByCode(context, c))),
+        if (c.linkedCharacters.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          const Row(children: [
+            Expanded(child: AbyssTabTitle('Vínculos remotos', compact: true)),
+          ]),
+          _PlayerHud(
+            key: ValueKey('player-hud-${c.id}'),
+            links: c.linkedCharacters,
+            systems: state.systems,
+            onOpen: (link) => _showPlayerSummary(context, link),
+            onUnlink: (link) => _unlinkRemote(context, c, link),
+          ),
+        ],
+        Row(children: [
+          const Expanded(
+              child: AbyssTabTitle('Jogadores locais', compact: true)),
+          IconButton(
+              tooltip: 'Selecionar fichas locais',
+              onPressed: () => _pickLocalPlayers(context, state, c),
+              icon: const Icon(Icons.person_add_alt_1))
+        ]),
+        if (c.characterIds.isEmpty)
+          const Card(
+              child: Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Text('Nenhum jogador vinculado a esta campanha.'))),
+        LazyItems(c.characterIds, (_, id) {
+          final found = state.characters.where((x) => x.id == id);
+          if (found.isEmpty) return const SizedBox.shrink();
+          final ch = found.first;
+          return Card(
+              margin: cardSpacingMargin,
+              child: ListTile(
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                  leading: AbyssArtIcon(abyssMasterArt('master_players')),
+                  title: Text(ch.name),
+                  subtitle: Text(ch.resourceValues.entries
+                      .map((e) =>
+                          '${e.key}: ${e.value}/${ch.resourceMaxValues[e.key] ?? e.value}')
+                      .take(3)
+                      .join(' • ')),
+                  trailing: ch.conditions.isEmpty
+                      ? null
+                      : Text('${ch.conditions.length} status')));
+        }),
+      ]);
+
   Future<void> _linkByCode(BuildContext context, Campaign c) async {
     final ctrl = TextEditingController();
     final code = await showSurgeDialog<String>(
@@ -71,13 +137,6 @@ extension _MasterPlayers on _MasterScreenState {
     final code = '${link['shareCode'] ?? ''}';
     try {
       final session = await CloudService.ensureSession();
-      if (link['status'] == 'approved') {
-        // Melhor esforço: o jogador não aplica depois um patch antigo do Mestre.
-        try {
-          await CloudService.updateSharedCharacterPatch(
-              session, code, <String, dynamic>{});
-        } catch (_) {}
-      }
       final requestId = '${link['requestId'] ?? ''}';
       final deleted = requestId.isNotEmpty
           ? await CloudService.deleteLinkRequest(session, requestId)
@@ -102,73 +161,6 @@ extension _MasterPlayers on _MasterScreenState {
     final initiativeChanged = removeRemoteLink(c, link);
     await state.updateCampaign(c);
     if (initiativeChanged) await _syncCombatState(c);
-  }
-
-  Future<void> _editRemoteCharacter(
-      BuildContext context, Campaign c, Map<String, dynamic> link) async {
-    final snap = Map<String, dynamic>.from(link['snapshot'] as Map? ?? {});
-    final resources =
-        Map<String, dynamic>.from(snap['resourceValues'] as Map? ?? {});
-    final conditions =
-        (snap['conditions'] as List? ?? []).map((e) => e.toString()).toList();
-    // A vida (Vida/PV) do jogador é só dele: o mestre não vê nem envia esse campo.
-    final ctrls = {
-      for (final e in resources.entries)
-        if (!isLifeResourceKey(e.key))
-          e.key: TextEditingController(text: '${e.value}')
-    };
-    final cond = TextEditingController(text: conditions.join(', '));
-    final ok = await showSurgeDialog<bool>(
-        context: context,
-        builder: (_) => AlertDialog(
-              actionsOverflowDirection: VerticalDirection.up,
-              title: Text('Atualizar ${snap['name'] ?? 'ficha'}'),
-              contentPadding: kKeyboardFormDialogPadding,
-              content: KeyboardFormContent(
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                ...ctrls.entries.map((e) => TextField(
-                    controller: e.value,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(labelText: e.key))),
-                TextField(
-                    controller: cond,
-                    decoration: const InputDecoration(
-                        labelText: 'Condições',
-                        hintText: 'Separadas por vírgula'),
-                    maxLines: 2),
-              ])),
-              actions: abyssDialogActions([
-                OutlinedButton(
-                    onPressed: () => Navigator.pop(context, false),
-                    child: const Text('Cancelar')),
-                FilledButton(
-                    onPressed: () => Navigator.pop(context, true),
-                    child: const Text('Enviar ao jogador'))
-              ]),
-            ));
-    if (ok != true || !context.mounted) return;
-    final values = <String, int>{};
-    for (final e in ctrls.entries) {
-      final v = int.tryParse(e.value.text.trim());
-      if (v != null) values[e.key] = v;
-    }
-    final newConditions = cond.text
-        .split(',')
-        .map((e) => e.trim())
-        .where((e) => e.isNotEmpty)
-        .toList();
-    try {
-      final session = await CloudService.ensureSession();
-      await CloudService.updateSharedCharacterPatch(
-          session,
-          '${link['shareCode']}',
-          {'resourceValues': values, 'conditions': newConditions});
-    } catch (e) {
-      debugPrint('Sincronizar vínculo falhou: $e');
-      if (context.mounted) {
-        showGrimorioNotice(context, 'Não foi possível sincronizar. Verifique a conexão.', kind: GrimorioNoticeKind.error);
-      }
-    }
   }
 
   /// Tira das pendências de condição dos jogadores remotos o que o snapshot

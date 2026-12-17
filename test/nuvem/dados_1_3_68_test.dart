@@ -19,7 +19,6 @@ import 'package:rpg_sheet_app/screens/character/custom_sprite_sheet.dart';
 import 'package:rpg_sheet_app/screens/settings/sync_screen.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:rpg_sheet_app/services/backup_merge.dart';
-import 'package:rpg_sheet_app/services/cloud_service.dart';
 import 'package:rpg_sheet_app/utils/error_message.dart';
 import 'package:rpg_sheet_app/widgets/save_failed_banner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -585,25 +584,17 @@ void main() {
     test('a tela de campanhas usa o helper em todo lugar', () {
       final source = readWithParts('lib/screens/campaigns/campaigns_screen.dart');
       expect(source, isNot(contains('sessionLog.add(')));
-      expect('addSessionLog('.allMatches(source).length, 13);
+      // 2.15.0: a aba Sessão juntou os registros da antiga tela de sessão.
+      expect('addSessionLog('.allMatches(source).length, 14);
     });
   });
 
   // ------------------------------------------------------------------ D
   group('D: mensagens do cloud_service', () {
-    test('"Sem permissão para alterar esta ficha." chega ao usuário por appErrorMessage', () async {
-      final cloud = _FakeCloud();
-      await http.runWithClient(() async {
-        const session = CloudSession(accessToken: 't', refreshToken: '', userId: 'u1', email: '', isAnonymous: true);
-        Object? error;
-        try {
-          await CloudService.updateSharedCharacterPatch(session, 'ABCD-1234', {'conditions': <String>[]});
-        } catch (e) {
-          error = e;
-        }
-        expect(error, isA<AppMessageException>());
-        expect(appErrorMessage(error!), 'Sem permissão para alterar esta ficha.');
-      }, cloud.client);
+    test('2.15.0: o app não chama mais set_rpg_master_patch (o Mestre não grava na ficha do jogador)', () {
+      final source = File('lib/services/cloud_service.dart').readAsStringSync();
+      expect(source, isNot(contains('rpc/set_rpg_master_patch')));
+      expect(source, isNot(contains('updateSharedCharacterPatch')));
     });
 
     test('"Supabase ainda não configurado neste site." do signUp é AppMessageException', () {

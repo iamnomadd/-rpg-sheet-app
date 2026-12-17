@@ -73,9 +73,9 @@ void main() {
         expect(art, findsOneWidget);
         expect((tester.widget<Image>(find.descendant(of: art, matching: find.byType(Image))).opacity?.value ?? 1.0), combat ? 1.0 : .5);
         expect(find.byKey(other), findsNothing);
-        // Aba Sessão: a linha "Combate ativo / Sem combate ativo" (o texto fica).
+        // Aba Sessão: o card da rodada ("COMBATE ATIVO" / "SESSÃO"; 2.15.0).
         await _tab(tester, 'Sessão');
-        final row = find.ancestor(of: find.text(combat ? 'Combate ativo' : 'Sem combate ativo').last, matching: find.byType(Row)).first;
+        final row = find.ancestor(of: find.text(combat ? 'COMBATE ATIVO' : 'SESSÃO').last, matching: find.byType(Row)).first;
         final sessionArt = find.descendant(of: row, matching: find.byKey(key));
         expect(sessionArt, findsOneWidget);
         expect((tester.widget<Image>(find.descendant(of: sessionArt, matching: find.byType(Image))).opacity?.value ?? 1.0), combat ? 1.0 : .5);
@@ -115,13 +115,6 @@ void main() {
       await _finish(tester);
     });
 
-    testWidgets('ferramentas do Mestre, lista de NPCs: o mesmo selo', (tester) async {
-      await _pump(tester, () => const MasterToolsScreen(campaignId: 'c1'));
-      await tester.tap(find.textContaining('NPCs ('));
-      await _settle(tester);
-      expectBadges(tester);
-      await _finish(tester);
-    });
   });
 
   group('estados vazios com 56 px', () {
@@ -154,9 +147,9 @@ void main() {
       }
     };
     addTearDown(() => FlutterError.onError = previous);
-    await _pump(tester, () => const MasterToolsScreen(campaignId: 'c1'), width: 320, textScale: 2.0);
-    await tester.tap(find.textContaining('NPCs ('));
-    await _settle(tester);
+    // 2.15.0: o Painel do Mestre foi apagado; a lista de NPCs fica só na aba NPCs.
+    await _pump(tester, () => const MasterScreen(), width: 320, textScale: 2.0);
+    await _tab(tester, 'NPCs');
     await _finish(tester);
     await _pump(tester, () => const MasterScreen(), empty: true, width: 320, textScale: 2.0);
     await _finish(tester);

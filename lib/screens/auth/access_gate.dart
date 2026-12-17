@@ -197,7 +197,8 @@ class _AccessGateState extends State<AccessGate>{
   }
 
   @override Widget build(BuildContext context){
-    if(_loading)return const Scaffold(body:Center(child:CircularProgressIndicator()));
+    // 2.15.0: na checagem, só o fundo vazio na cor do tema (sem spinner).
+    if(_loading)return ColoredBox(key:const ValueKey('access-gate-loading'),color:Theme.of(context).scaffoldBackgroundColor,child:const SizedBox.expand());
     if(_recovery!=null)return _newPasswordScreen(context);
     if(_allowed)return widget.child;
     return Scaffold(body:SafeArea(child:Center(child:SingleChildScrollView(padding:const EdgeInsets.all(24),child:ConstrainedBox(

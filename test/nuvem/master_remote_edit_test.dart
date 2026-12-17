@@ -7,7 +7,9 @@ import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('"Atualizar <ficha>" não mostra campo de vida (Vida/PV) do jogador', (tester) async {
+  // 2.15.0: "Atualizar ficha…" e "Enviar ao jogador" saíram; tocar no card
+  // da HUD abre um resumo só leitura (nenhum campo editável).
+  testWidgets('tocar no card do jogador abre o resumo só leitura, sem campos de edição', (tester) async {
     SharedPreferences.setMockInitialValues({'auto_sync': false});
     final state = AppState();
     state.campaigns.add(Campaign(
@@ -37,14 +39,15 @@ void main() {
     await tester.tap(find.text('Bia'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Atualizar Bia'), findsOneWidget);
-    final dialog = find.byType(AlertDialog);
-    expect(find.descendant(of: dialog, matching: find.widgetWithText(TextField, 'PM')), findsOneWidget);
-    expect(find.descendant(of: dialog, matching: find.widgetWithText(TextField, 'PV')), findsNothing);
-    expect(find.descendant(of: dialog, matching: find.widgetWithText(TextField, 'Vida')), findsNothing);
-    expect(find.descendant(of: dialog, matching: find.widgetWithText(TextField, 'Condições')), findsOneWidget);
+    final summary = find.byKey(const ValueKey('player-summary'));
+    expect(summary, findsOneWidget);
+    expect(find.text('Atualizar Bia'), findsNothing);
+    expect(find.text('Enviar ao jogador'), findsNothing);
+    expect(find.descendant(of: summary, matching: find.byType(TextField)), findsNothing);
+    expect(find.descendant(of: summary, matching: find.text('Caído')), findsOneWidget);
+    expect(find.descendant(of: summary, matching: find.text('3 / 5')), findsOneWidget);
 
-    await tester.tap(find.text('Cancelar'));
+    await tester.tap(find.text('Fechar'));
     await tester.pumpAndSettle();
     // Encerra a tela para cancelar o timer de sincronização automática.
     await tester.pumpWidget(const SizedBox());

@@ -14,6 +14,7 @@ import '../../models/character.dart';
 import '../../models/rpg_system.dart';
 import '../../services/app_state.dart';
 import '../../services/app_state_select.dart';
+import '../../services/sheet_source.dart';
 import '../../services/skill_tree_rules.dart';
 import '../../services/skill_tree_templates.dart';
 import '../../widgets/detail_panel.dart';
@@ -42,7 +43,12 @@ class SkillTreeScreen extends StatefulWidget {
   final String characterId;
   final bool embedded;
 
-  const SkillTreeScreen({super.key, required this.characterId, this.embedded = false});
+  /// 2.15.0: de onde a ficha vem (null = ficha do jogador [characterId]).
+  final SheetSource? source;
+
+  const SkillTreeScreen({super.key, required this.characterId, this.embedded = false, this.source});
+
+  SheetSource get sheetSource => source ?? PlayerSheetSource(characterId);
 
   @override
   State<SkillTreeScreen> createState() => _SkillTreeScreenState();
@@ -66,7 +72,7 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
       if (!mounted) return;
       final state = context.read<AppState>();
       final character = _character(state);
-      if (character != null && syncUnlockedTreeAbilities(character)) state.updateCharacter(character);
+      if (character != null && syncUnlockedTreeAbilities(character)) widget.sheetSource.save(state, character);
     });
   }
 
@@ -81,12 +87,7 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
     if (mounted) setState(() {});
   }
 
-  Character? _character(AppState state) {
-    for (final character in state.characters) {
-      if (character.id == widget.characterId) return character;
-    }
-    return null;
-  }
+  Character? _character(AppState state) => widget.sheetSource.find(state);
 
   RpgSystem? _system(Character character) {
     for (final system in context.read<AppState>().systems) {
@@ -121,7 +122,7 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
   }
 
   Future<void> _save(Character character) async {
-    await context.read<AppState>().updateCharacter(character);
+    await widget.sheetSource.save(context.read<AppState>(), character);
     if (mounted) setState(() {});
   }
 
@@ -139,7 +140,7 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
     character.skillTreeBranches.addAll(generated.branches.where((b) => !existing.contains(b['id'])));
     // 1.3.101: o Início das 8 classes já nasce desbloqueado, com a habilidade.
     syncUnlockedTreeAbilities(character);
-    await context.read<AppState>().updateCharacter(character);
+    await widget.sheetSource.save(context.read<AppState>(), character);
     if (mounted) setState(() {});
   }
 
@@ -154,7 +155,7 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
     if (missing.nodes.isEmpty) return;
     character.skillTree.addAll(missing.nodes);
     character.skillTreeBranches.addAll(missing.branches);
-    await context.read<AppState>().updateCharacter(character);
+    await widget.sheetSource.save(context.read<AppState>(), character);
     _message('Árvore atualizada: ${missing.nodes.length} habilidade(s) nova(s).', kind: GrimorioNoticeKind.success);
     if (mounted) setState(() {});
   }
@@ -390,7 +391,7 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
 
   Future<void> _openBranches(Character character) => Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => _SkillTreeBranchesScreen(characterId: character.id)),
+        MaterialPageRoute(builder: (_) => _SkillTreeBranchesScreen(source: widget.sheetSource)),
       );
 
   Widget _body(Character character) {

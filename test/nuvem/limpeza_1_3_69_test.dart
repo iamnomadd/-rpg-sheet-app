@@ -11,10 +11,8 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 import 'package:rpg_sheet_app/app/app.dart';
-import 'package:rpg_sheet_app/models/campaign.dart';
 import 'package:rpg_sheet_app/models/character.dart';
 import 'package:rpg_sheet_app/models/rpg_system.dart';
-import 'package:rpg_sheet_app/screens/campaigns/npc_sheet_screen.dart';
 import 'package:rpg_sheet_app/screens/character/character_screen.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:rpg_sheet_app/services/cloud_service.dart';
@@ -191,24 +189,6 @@ void main() {
       expect(tester.widget<FilterChip>(chip).avatar, isA<Icon>().having((i) => i.icon, 'icon', Icons.auto_awesome_outlined));
     });
 
-    testWidgets('NPC: magia sem arte usa Icons.auto_awesome', (tester) async {
-      tester.view.physicalSize = const Size(800, 2400);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      SharedPreferences.setMockInitialValues({'auto_sync': false});
-      final state = AppState();
-      final sheet = Character(id: 'n1', name: 'Orc', abilities: ['Raio'], abilityDetails: {'Raio': {'category': 'Magia'}});
-      state.campaigns.add(Campaign(id: 'c1', name: 'Mesa', npcSheets: [
-        {'id': 'n1', 'name': 'Orc', 'kind': 'NPC', 'sheet': sheet.toJson()},
-      ]));
-      await tester.pumpWidget(ChangeNotifierProvider<AppState>.value(value: state, child: MaterialApp(theme: buildAppTheme('classic', false), home: const NpcSheetScreen(campaignId: 'c1', npcId: 'n1'))));
-      await _settle(tester);
-      await tester.tap(find.text('Ações').first);
-      await _settle(tester);
-      final row = find.ancestor(of: find.text('Raio').last, matching: find.byType(ListTile)).first;
-      final slot = tester.widget<ActionIconSlot>(find.descendant(of: row, matching: find.byType(ActionIconSlot)));
-      expect((slot.fallback as Icon).icon, Icons.auto_awesome);
-    });
   });
 
   // ------------------------------------------------------------------ B

@@ -128,7 +128,7 @@ void main() {
     });
   });
 
-  group('SessionToolsScreen — vida na iniciativa', () {
+  group('Aba Sessão — vida na iniciativa', () {
     late AppState state;
     late Campaign campaign;
 
@@ -158,11 +158,24 @@ void main() {
       state.campaigns.add(campaign);
     });
 
-    Future<void> pump(WidgetTester tester) async {
+    Future<void> pump(WidgetTester tester, {bool tall = true}) async {
+      // 2.15.0: a aba Sessão tem a rodada e a iniciativa numa lista só; tela
+      // alta para todos os participantes caberem.
+      if (tall) {
+        tester.view.physicalSize = const Size(800, 2400);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+      }
       await tester.pumpWidget(ChangeNotifierProvider<AppState>.value(
         value: state,
-        child: const MaterialApp(home: SessionToolsScreen(campaignId: 'c1')),
+        child: const MaterialApp(home: MasterScreen()),
       ));
+      await tester.pumpAndSettle();
+      // 2.15.0: a SessionToolsScreen virou a aba Sessão do Mestre.
+      final tab = find.descendant(of: find.byType(TabBar), matching: find.text('Sessão'));
+      await tester.ensureVisible(tab);
+      await tester.pumpAndSettle();
+      await tester.tap(tab);
       await tester.pumpAndSettle();
     }
 
@@ -247,9 +260,9 @@ void main() {
 
     testWidgets('card geral se chama Condições gerais e continua gravando na campanha', (tester) async {
       await pump(tester);
-      await tester.scrollUntilVisible(find.text('Condições gerais'), 200);
+      await tester.ensureVisible(find.text('Condições gerais'));
       expect(find.text('Condições gerais'), findsOneWidget);
-      final addGeneral = find.widgetWithIcon(IconButton, Icons.add);
+      final addGeneral = find.byTooltip('Adicionar condição geral');
       await tester.ensureVisible(addGeneral);
       await tester.pumpAndSettle();
       await tester.tap(addGeneral);
@@ -266,7 +279,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       campaign.initiative.first['conditions'] = 'tipo errado';
-      await pump(tester);
+      await pump(tester, tall: false);
       expect(tester.takeException(), isNull);
       expect(find.text('Goblin'), findsWidgets);
     });

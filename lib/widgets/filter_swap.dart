@@ -12,9 +12,10 @@ import 'package:flutter/widgets.dart';
 /// A lista é preguiçosa (ListView.builder) e mostra uma categoria por vez,
 /// então a nova lista entra logo depois que a atual sai (sem sobreposição):
 /// os 60 ms de atraso pedidos ficam dentro da própria saída.
-const filterSwapExit = Duration(milliseconds: 280);
-const filterSwapEnter = Duration(milliseconds: 320);
-const filterSwapTotal = Duration(milliseconds: 600);
+// 2.15.0: mais curta (180 ms de saída + 220 ms de entrada), mesmas curvas.
+const filterSwapExit = Duration(milliseconds: 180);
+const filterSwapEnter = Duration(milliseconds: 220);
+const filterSwapTotal = Duration(milliseconds: 400);
 const filterSwapExitCurve = Cubic(.4, 0, .6, 1);
 const filterSwapEnterCurve = Cubic(.2, .8, .2, 1);
 const filterSwapExitShift = 1.10; // translateX −110%
@@ -24,7 +25,7 @@ const filterSwapEnterAngle = 4 * math.pi / 180; // ~4°
 const filterSwapEnterScale = .96;
 
 /// Fração do controlador em que a lista atual termina de sair.
-const double filterSwapExitFraction = 280 / 600;
+const double filterSwapExitFraction = 180 / 400;
 
 /// Quadro da animação no progresso [t] (0–1 do controlador). [direction] é 1
 /// quando o filtro novo fica à direita (a lista sai para a esquerda) e −1 no

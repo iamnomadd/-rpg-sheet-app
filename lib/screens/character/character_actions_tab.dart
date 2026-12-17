@@ -36,7 +36,7 @@ class _ActionsTabState extends State<_ActionsTab> with SingleTickerProviderState
   Future<void> _save([Map<String, int>? before]) async {
     final deltas = ResourceDeltaScope.maybeOf(context);
     if (before != null) deltas?.reportChanges(before, widget.character.resourceValues);
-    await context.read<AppState>().updateCharacter(widget.character);if(!mounted)return;setState((){});}
+    await saveSheet(context, widget.character);if(!mounted)return;setState((){});}
   void _actionError(String message){if(!mounted)return;showGrimorioNotice(context, message, kind: GrimorioNoticeKind.warning);}
 
   Future<void> _useItem(String name) async {

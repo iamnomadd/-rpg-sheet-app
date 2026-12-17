@@ -11,7 +11,7 @@ import 'package:rpg_sheet_app/app/app.dart';
 import 'package:rpg_sheet_app/models/campaign.dart';
 import 'package:rpg_sheet_app/models/character.dart';
 import 'package:rpg_sheet_app/screens/campaigns/campaigns_screen.dart';
-import 'package:rpg_sheet_app/screens/campaigns/npc_sheet_screen.dart';
+import 'package:rpg_sheet_app/screens/character/character_screen.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -62,7 +62,6 @@ Future<AppState> _pump(WidgetTester tester, Widget Function() screen, {double wi
     id: 'c1',
     name: 'Mesa',
     characterIds: ['p1'],
-    npcs: ['Taverneiro'],
     conditions: ['Ana: Envenenado'],
     npcSheets: [
       {'id': 'n1', 'name': 'Orc', 'kind': 'Monstro', 'sheet': sheet.toJson()},
@@ -86,23 +85,11 @@ void main() {
     expect(File('pubspec.yaml').readAsStringSync(), contains('    - assets/icons/master/\n'));
   });
 
-  testWidgets('ficha do NPC: Sessão → master_session; Condições e Condições ativas → master_conditions', (tester) async {
-    await _pump(tester, () => const NpcSheetScreen(campaignId: 'c1', npcId: 'n1'));
-    _expectTitleArt(tester, 'Sessão', 'master_session');
-    _expectTitleArt(tester, 'Condições', 'master_conditions');
-    await tester.tap(find.descendant(of: find.byType(TabBar), matching: find.text('Status')));
+  testWidgets('aba Sessão (2.15.0): Condições gerais → master_conditions', (tester) async {
+    await _pump(tester, () => const MasterScreen());
+    await tester.tap(find.descendant(of: find.byType(TabBar), matching: find.text('Sessão')));
     await _settle(tester);
-    _expectTitleArt(tester, 'Condições ativas', 'master_conditions');
-    await _finish(tester);
-  });
-
-  testWidgets('sessão: Condições gerais → master_conditions; card da rodada → master_session', (tester) async {
-    await _pump(tester, () => const SessionToolsScreen(campaignId: 'c1'));
     _expectTitleArt(tester, 'Condições gerais', 'master_conditions');
-    final roundCard = find.ancestor(of: find.text('SESSÃO'), matching: find.byType(Row)).first;
-    expect(find.descendant(of: roundCard, matching: find.byKey(ValueKey('abyss-art-${abyssMasterArt('master_session')}'))), findsOneWidget);
-    expect(find.byIcon(Icons.repeat), findsNothing);
-    // Textos e ordem iguais.
     expect(tester.getTopLeft(find.text('Iniciativa')).dy, lessThan(tester.getTopLeft(find.text('Condições gerais')).dy));
     await _finish(tester);
   });
@@ -122,18 +109,20 @@ void main() {
 
   test('código: os outros títulos com papel de Campanhas e condições usam a arte certa', () {
     final master = File('lib/screens/campaigns/master_screen.dart').readAsStringSync();
+    // 2.15.0: as abas ficam nas partes master_players/master_npcs/master_session.
+    final tabs = ['master_players', 'master_npcs', 'master_session'].map((f) => File('lib/screens/campaigns/$f.dart').readAsStringSync()).join('\n');
     // Folha de troca de campanha ("Campanhas").
     expect(master, contains("leading: AbyssArtIcon(abyssMasterArt('master_campaigns'),"));
     // "Condições" (folha do participante). 1.3.86: master_players só na aba.
     // 1.3.87: master_players pode aparecer em ITENS de lista; os TÍTULOS
     // "Vínculos remotos", "Jogadores locais" e "NPCs e Monstros" seguem sem arte.
     for (final title in ['Vínculos remotos', 'Jogadores locais', 'NPCs e Monstros']) {
-      final at = master.indexOf("AbyssTabTitle('$title'");
+      final at = tabs.indexOf("AbyssTabTitle('$title'");
       expect(at, greaterThan(0), reason: title);
-      final before = master.substring((at - 160).clamp(0, at), at);
+      final before = tabs.substring((at - 160).clamp(0, at), at);
       expect(before, isNot(contains('AbyssArtIcon(')), reason: title);
     }
-    expect(master, contains("AbyssArtIcon(abyssMasterArt('master_conditions'),"));
+    expect(tabs, contains("AbyssArtIcon(abyssMasterArt('master_conditions'),"));
   });
 
   for (final scale in [1.15, 2.0]) {
@@ -150,8 +139,7 @@ void main() {
       };
       addTearDown(() => FlutterError.onError = previous);
       for (final screen in <Widget Function()>[
-        () => const NpcSheetScreen(campaignId: 'c1', npcId: 'n1'),
-        () => const SessionToolsScreen(campaignId: 'c1'),
+        () => CharacterScreen.npc(campaignId: 'c1', npcId: 'n1'),
       ]) {
         await _pump(tester, screen, width: 320, textScale: scale);
         await _finish(tester);

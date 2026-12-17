@@ -1,7 +1,8 @@
 part of 'campaigns_screen.dart';
 
 // Aba Resumo do Mestre.
-// Movido de master_screen.dart na 1.3.106, sem mudança de comportamento.
+// Movido de master_screen.dart na 1.3.106. 2.15.0: cena atual, objetivos e
+// locais vieram do antigo Painel do Mestre (MasterToolsScreen, apagado).
 extension _MasterSummary on _MasterScreenState {
   Widget _summary(BuildContext context, AppState state, Campaign c) =>
       ListView(padding: const EdgeInsets.all(16), children: [
@@ -19,7 +20,7 @@ extension _MasterSummary on _MasterScreenState {
           const SizedBox(width: 8),
           Expanded(
               child: _metricCard(context, Icons.person_search_outlined, 'NPCs',
-                  '${c.npcs.length + c.npcSheets.length}')),
+                  '${c.npcSheets.length}')),
           const SizedBox(width: 8),
           Expanded(
               child: _metricCard(context, Icons.sports_martial_arts_outlined,
@@ -42,6 +43,7 @@ extension _MasterSummary on _MasterScreenState {
                   _tabs.animateTo(3);
                 })),
         Card(
+            key: const ValueKey('summary-scene'),
             margin: cardSpacingMargin,
             child: ListTile(
                 contentPadding:
@@ -51,12 +53,137 @@ extension _MasterSummary on _MasterScreenState {
                 subtitle: Text(c.masterScene.isEmpty
                     ? 'Nenhuma cena definida.'
                     : c.masterScene),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => MasterToolsScreen(campaignId: c.id))))),
+                trailing: const EditIcon(),
+                onTap: () => _editScene(context, c))),
+        Card(
+            key: const ValueKey('summary-objectives'),
+            margin: cardSpacingMargin,
+            child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(children: [
+                        const AbyssArtIcon('assets/icons/action/item_map.webp'),
+                        const SizedBox(width: 8),
+                        const Expanded(
+                            child: AbyssTabTitle('Objetivos do mestre',
+                                compact: true)),
+                        IconButton(
+                            tooltip: 'Novo objetivo',
+                            onPressed: () => _addObjective(context, c),
+                            icon: const Icon(Icons.add))
+                      ]),
+                      if (c.masterObjectives.isEmpty)
+                        const Padding(
+                            padding: EdgeInsets.all(8),
+                            child: Text('Nenhum objetivo registrado.')),
+                      ...c.masterObjectives.asMap().entries.map((e) {
+                        final done = e.value.startsWith('[x] ');
+                        final label =
+                            e.value.replaceFirst(RegExp(r'^\[(x| )\] '), '');
+                        return CheckboxListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          value: done,
+                          title: Text(label),
+                          onChanged: (_) =>
+                              _toggleObjective(context, c, e.key, label, !done),
+                          secondary: IconButton(
+                              tooltip: 'Remover objetivo',
+                              icon: const Icon(Icons.close),
+                              onPressed: () =>
+                                  _removeObjective(context, c, e.key)),
+                        );
+                      }),
+                    ]))),
+        Card(
+            key: const ValueKey('summary-locations'),
+            margin: cardSpacingMargin,
+            child: ExpansionTile(
+              leading: const AbyssArtIcon('assets/icons/action/item_map.webp'),
+              title: Text('Locais (${c.locations.length})'),
+              children: c.locations.isEmpty
+                  ? [const ListTile(title: Text('Nenhum local cadastrado.'))]
+                  : c.locations
+                      .map((x) => ListTile(
+                          dense: true,
+                          leading: const AbyssArtIcon('assets/icons/action/item_map.webp'),
+                          title: Text(x)))
+                      .toList(),
+            )),
       ]);
+
+  Future<void> _editScene(BuildContext context, Campaign c) async {
+    final controller = TextEditingController(text: c.masterScene);
+    final ok = await showSurgeDialog<bool>(
+        context: context,
+        builder: (_) => AlertDialog(
+                actionsOverflowDirection: VerticalDirection.up,
+                title: const Text('Cena atual'),
+                contentPadding: kKeyboardFormDialogPadding,
+                content: KeyboardFormContent(child: TextField(
+                    textCapitalization: TextCapitalization.sentences,
+                    controller: controller,
+                    autofocus: true,
+                    minLines: 3,
+                    maxLines: 3,
+                    decoration: const InputDecoration(
+                        hintText: 'Ex.: Salão do castelo durante o banquete'))),
+                actions: abyssDialogActions([
+                  OutlinedButton(
+                      onPressed: () => Navigator.pop(context, false),
+                      child: const Text('Cancelar')),
+                  FilledButton(
+                      onPressed: () => Navigator.pop(context, true),
+                      child: const Text('Salvar'))
+                ])));
+    if (ok == true && context.mounted) {
+      c.masterScene = controller.text.trim();
+      await context.read<AppState>().updateCampaign(c);
+    }
+  }
+
+  Future<void> _addObjective(BuildContext context, Campaign c) async {
+    final controller = TextEditingController();
+    final value = await showSurgeDialog<String>(
+        context: context,
+        builder: (_) => AlertDialog(
+                actionsOverflowDirection: VerticalDirection.up,
+                title: const Text('Novo objetivo'),
+                contentPadding: kKeyboardFormDialogPadding,
+                content: KeyboardFormContent(child: TextField(
+                    textCapitalization: TextCapitalization.sentences,
+                    controller: controller,
+                    autofocus: true,
+                    decoration: const InputDecoration(
+                        hintText: 'Ex.: Revelar a pista do medalhão'))),
+                actions: abyssDialogActions([
+                  OutlinedButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Cancelar')),
+                  FilledButton(
+                      onPressed: () =>
+                          Navigator.pop(context, controller.text.trim()),
+                      child: const Text('Adicionar'))
+                ])));
+    if (value != null && value.isNotEmpty && context.mounted) {
+      c.masterObjectives.add('[ ] $value');
+      await context.read<AppState>().updateCampaign(c);
+    }
+  }
+
+  Future<void> _toggleObjective(BuildContext context, Campaign c, int index,
+      String label, bool done) async {
+    c.masterObjectives[index] = '${done ? '[x]' : '[ ]'} $label';
+    await context.read<AppState>().updateCampaign(c);
+  }
+
+  Future<void> _removeObjective(
+      BuildContext context, Campaign c, int index) async {
+    c.masterObjectives.removeAt(index);
+    await context.read<AppState>().updateCampaign(c);
+  }
 
   Widget _masterStatusCard(BuildContext context, Campaign c) {
     final accent = Theme.of(context).colorScheme.primary;

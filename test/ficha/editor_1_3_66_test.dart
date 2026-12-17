@@ -8,10 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:rpg_sheet_app/app/app.dart';
-import 'package:rpg_sheet_app/models/campaign.dart';
-import 'package:rpg_sheet_app/models/character.dart';
 import 'package:rpg_sheet_app/models/rpg_system.dart';
-import 'package:rpg_sheet_app/screens/campaigns/npc_sheet_screen.dart';
 import 'package:rpg_sheet_app/screens/home/home_screen.dart';
 import 'package:rpg_sheet_app/screens/systems/system_editor_screen.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
@@ -266,56 +263,4 @@ void main() {
     });
   });
 
-  group('F1: editores do NPC abrem e salvam sem erro', () {
-    Future<void> pumpNpc(WidgetTester tester, String tab) async {
-      _bigView(tester);
-      final state = await _state();
-      final sheet = Character(id: 'n1', name: 'Orc', systemId: 'generic', inventory: ['Espada'], inventoryDetails: {'Espada': {'category': 'Arma', 'damage': '1d8'}});
-      state.campaigns.add(Campaign(id: 'c1', name: 'Mesa', npcSheets: [
-        {'id': 'n1', 'name': 'Orc', 'kind': 'NPC', 'sheet': sheet.toJson()},
-      ]));
-      await tester.pumpWidget(ChangeNotifierProvider<AppState>.value(
-        value: state,
-        child: MaterialApp(theme: buildAppTheme('classic', false), home: const NpcSheetScreen(campaignId: 'c1', npcId: 'n1')),
-      ));
-      await _settle(tester);
-      await tester.tap(find.text(tab).first);
-      await _settle(tester);
-    }
-
-    Future<void> addAndSave(WidgetTester tester, String title, String name, {String? damage}) async {
-      final add = find.descendant(of: find.ancestor(of: find.text(title), matching: find.byType(Row)), matching: find.byIcon(Icons.add));
-      await tester.tap(add.first);
-      await _settle(tester);
-      // A lista de Ataques só mostra ações com dano.
-      if (damage != null) await tester.enterText(find.descendant(of: _dialog, matching: find.byType(TextField)).at(1), damage);
-      // Salva com o campo de nome em foco (o caso que usava controlador liberado).
-      await tester.enterText(find.descendant(of: _dialog, matching: find.byType(TextField)).first, name);
-      await tester.tap(find.descendant(of: _dialog, matching: find.text('Salvar')));
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 50));
-      }
-      expect(_dialog, findsNothing);
-      expect(tester.takeException(), isNull);
-    }
-
-    testWidgets('ação (Ataques)', (tester) async {
-      await pumpNpc(tester, 'Ações');
-      await addAndSave(tester, 'Ataques', 'Machado', damage: '1d10');
-      expect(find.text('Machado'), findsOneWidget);
-      // Editar e salvar.
-      await tester.tap(find.text('Machado'));
-      await _settle(tester);
-      await tester.tap(find.descendant(of: _dialog, matching: find.text('Salvar')));
-      await _settle(tester);
-      expect(_dialog, findsNothing);
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('item simples (Inventário)', (tester) async {
-      await pumpNpc(tester, 'Inventário');
-      await addAndSave(tester, 'Inventário', 'Corda');
-      expect(find.text('Corda'), findsOneWidget);
-    });
-  });
 }

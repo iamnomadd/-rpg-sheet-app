@@ -97,8 +97,10 @@ class _SheetHeaderActions extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = character;
     final color = AbyssPalette.of(context).goldLight;
+    // 2.15.0: no modo NPC não há compartilhar, exportar nem pedidos de Mestre.
+    final npc = SheetSourceScope.isNpc(context);
     return Column(mainAxisSize: MainAxisSize.min, children: [
-      PopupMenuButton<String>(
+      if (!npc) PopupMenuButton<String>(
         key: const ValueKey('sheet-header-share'),
         tooltip: 'Compartilhar',
         padding: EdgeInsets.zero,
@@ -108,11 +110,10 @@ class _SheetHeaderActions extends StatelessWidget {
         onSelected: (value) async {
           try {
             if (value == 'master') {
-              final state = context.read<AppState>();
               if (c.shareCode.isEmpty) {
                 final raw = c.id.replaceAll('-', '').toUpperCase();
                 c.shareCode = '${raw.substring(0, 4)}-${raw.substring(4, 8)}';
-                await state.updateCharacter(c);
+                await saveSheet(context, c);
               }
               final session = await CloudService.ensureSession();
               await CloudService.publishCharacter(session, c.toJson(), c.shareCode);
@@ -159,7 +160,7 @@ class _SheetHeaderActions extends StatelessWidget {
           ),
         ],
       ),
-      IconButton(
+      if (!npc) IconButton(
         key: const ValueKey('sheet-header-master-requests'),
         tooltip: 'Solicitações de Mestre',
         iconSize: 20,

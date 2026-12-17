@@ -10,10 +10,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:rpg_sheet_app/app/app.dart';
-import 'package:rpg_sheet_app/models/campaign.dart';
 import 'package:rpg_sheet_app/models/character.dart';
 import 'package:rpg_sheet_app/models/rpg_system.dart';
-import 'package:rpg_sheet_app/screens/campaigns/npc_sheet_screen.dart';
 import 'package:rpg_sheet_app/screens/character/character_screen.dart';
 import 'package:rpg_sheet_app/screens/character/resource_quick_adjust.dart';
 import 'package:rpg_sheet_app/screens/home/home_screen.dart';
@@ -235,115 +233,6 @@ void main() {
       await tester.tap(find.text('Ana'));
       await _settle(tester);
       expect(find.byType(CharacterScreen), findsOneWidget);
-      await _finish(tester);
-    });
-  });
-
-  group('F1: editores da ficha de NPC', () {
-    Future<Character> pumpNpc(WidgetTester tester, String tab) async {
-      _bigView(tester);
-      SharedPreferences.setMockInitialValues({'auto_sync': false});
-      final state = AppState();
-      state.systems.insert(0, RpgSystem(id: 'sys', name: 'Sistema', resources: ['Vida']));
-      final sheet = Character(
-        id: 'n1',
-        name: 'Orc',
-        systemId: 'sys',
-        inventory: ['Espada', 'Corda'],
-        inventoryDetails: {'Espada': {'category': 'Arma', 'damage': '1d8'}, 'Corda': {'category': 'Ferramenta'}},
-        inventoryDescriptions: {'Espada': 'Afiada', 'Corda': '10 m'},
-      );
-      state.campaigns.add(Campaign(id: 'c1', name: 'Mesa', npcSheets: [
-        {'id': 'n1', 'name': 'Orc', 'kind': 'NPC', 'sheet': sheet.toJson()},
-      ]));
-      await tester.pumpWidget(ChangeNotifierProvider<AppState>.value(
-        value: state,
-        child: MaterialApp(theme: buildAppTheme('classic', false), home: const NpcSheetScreen(campaignId: 'c1', npcId: 'n1')),
-      ));
-      await _settle(tester);
-      await tester.tap(find.text(tab).first);
-      await _settle(tester);
-      return sheet;
-    }
-
-    Map<String, dynamic> saved(WidgetTester tester) {
-      final state = Provider.of<AppState>(tester.element(find.byType(NpcSheetScreen)), listen: false);
-      return Map<String, dynamic>.from(state.campaigns.single.npcSheets.single['sheet'] as Map);
-    }
-
-    Finder dialog() => find.byType(AlertDialog);
-    Finder nameField() => find.descendant(of: dialog(), matching: find.byType(TextField)).first;
-
-    Future<void> tapAdd(WidgetTester tester, String title) async {
-      // A linha do título da lista (não o rótulo da aba) tem o botão +.
-      final add = find.descendant(of: find.ancestor(of: find.text(title), matching: find.byType(Row)), matching: find.byIcon(Icons.add));
-      await tester.tap(add.first);
-      await _settle(tester);
-    }
-
-    testWidgets('ação (Ataques): vazio, repetido e manter o próprio nome', (tester) async {
-      await pumpNpc(tester, 'Ações');
-      await tapAdd(tester, 'Ataques');
-      await tester.tap(find.descendant(of: dialog(), matching: find.text('Salvar')));
-      await _settle(tester);
-      expect(find.text('Dê um nome.'), findsOneWidget);
-      expect(dialog(), findsOneWidget);
-      await tester.enterText(nameField(), ' espada ');
-      await tester.pump();
-      expect(find.text('Dê um nome.'), findsNothing, reason: 'some ao digitar');
-      await tester.tap(find.descendant(of: dialog(), matching: find.text('Salvar')));
-      await _settle(tester);
-      expect(find.text('Já existe um item com esse nome. Use outro nome.'), findsOneWidget);
-      expect(dialog(), findsOneWidget);
-      await tester.tap(find.descendant(of: dialog(), matching: find.text('Cancelar')));
-      await _settle(tester);
-      var sheet = saved(tester);
-      expect(sheet['inventory'], ['Espada', 'Corda']);
-      expect((sheet['inventoryDetails'] as Map)['Espada']['damage'], '1d8');
-      expect((sheet['inventoryDescriptions'] as Map)['Espada'], 'Afiada');
-
-      // Editar mantendo o próprio nome funciona.
-      await tester.tap(find.text('Espada').last);
-      await _settle(tester);
-      expect(find.text('Editar ação'), findsOneWidget);
-      await tester.enterText(find.descendant(of: dialog(), matching: find.byType(TextField)).at(1), '2d6');
-      await tester.tap(find.descendant(of: dialog(), matching: find.text('Salvar')));
-      await _settle(tester);
-      expect(dialog(), findsNothing);
-      sheet = saved(tester);
-      expect((sheet['inventoryDetails'] as Map)['Espada']['damage'], '2d6');
-      await _finish(tester);
-    });
-
-    testWidgets('item simples (Inventário): vazio, repetido e manter o próprio nome', (tester) async {
-      await pumpNpc(tester, 'Inventário');
-      await tapAdd(tester, 'Inventário');
-      await tester.tap(find.descendant(of: dialog(), matching: find.text('Salvar')));
-      await _settle(tester);
-      expect(find.text('Dê um nome.'), findsOneWidget);
-      await tester.enterText(nameField(), 'CORDA');
-      await tester.tap(find.descendant(of: dialog(), matching: find.text('Salvar')));
-      await _settle(tester);
-      expect(find.text('Já existe um item com esse nome. Use outro nome.'), findsOneWidget);
-      expect(dialog(), findsOneWidget);
-      await tester.tap(find.descendant(of: dialog(), matching: find.text('Cancelar')));
-      await _settle(tester);
-      var sheet = saved(tester);
-      expect(sheet['inventory'], ['Espada', 'Corda']);
-      expect((sheet['inventoryDescriptions'] as Map)['Corda'], '10 m');
-
-      // Editar "Corda" mantendo o nome.
-      final row = find.ancestor(of: find.text('Corda').last, matching: find.byType(ListTile)).first;
-      await tester.tap(find.descendant(of: row, matching: find.byType(PopupMenuButton<String>)));
-      await _settle(tester);
-      await tester.tap(find.text('Editar').last);
-      await _settle(tester);
-      await tester.enterText(find.descendant(of: dialog(), matching: find.byType(TextField)).at(1), '15 m');
-      await tester.tap(find.descendant(of: dialog(), matching: find.text('Salvar')));
-      await _settle(tester);
-      expect(dialog(), findsNothing);
-      sheet = saved(tester);
-      expect((sheet['inventoryDescriptions'] as Map)['Corda'], '15 m');
       await _finish(tester);
     });
   });

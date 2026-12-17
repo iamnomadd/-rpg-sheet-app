@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import '../../widgets/abyss_dropdown.dart';
 import 'package:provider/provider.dart';
@@ -16,7 +19,10 @@ import '../../models/character.dart';
 import '../../services/app_state.dart';
 import '../../services/app_state_select.dart';
 import '../../services/cloud_service.dart';
-import 'npc_sheet_screen.dart';
+import '../../models/rpg_system.dart';
+import '../character/character_screen.dart';
+import '../character/character_share_image.dart' show shareCardSubtitle, shareCardAbilities, ShareAbilityKind;
+import 'condition_rounds.dart';
 import 'initiative_tools.dart';
 import '../character/resource_quick_adjust.dart';
 import '../../widgets/confirm_delete_dialog.dart';
@@ -29,16 +35,17 @@ import '../../widgets/short_buttons.dart';
 import '../../widgets/keyboard_form.dart';
 import '../../widgets/lazy_list.dart';
 import '../../widgets/surge_dialog.dart';
+import '../../widgets/filter_swap.dart';
 
 part 'master_screen.dart';
 part 'master_summary.dart';
 part 'master_players.dart';
 part 'master_npcs.dart';
 part 'master_session.dart';
-part 'master_tools_screen.dart';
-part 'session_tools_screen.dart';
-part 'session_initiative.dart';
-part 'session_conditions.dart';
+part 'master_player_hud.dart';
+part 'master_player_summary.dart';
+part 'master_combat.dart';
+part 'master_conditions.dart';
 
 /// Tamanho da arte nos estados vazios do Mestre (1.3.88).
 const _emptyStateArtSize = 56.0;

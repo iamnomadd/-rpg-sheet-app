@@ -83,7 +83,6 @@ Campaign _campaign() => Campaign(
       notes: 'Notas da campanha.',
       masterNotes: 'Notas privadas.',
       conditions: ['Neblina'],
-      npcs: ['Velho marinheiro'],
       npcSheets: [
         {'id': 'n1', 'kind': 'Monstro', 'name': 'Goblin', 'sheet': {'id': 'n1', 'name': 'Goblin', 'systemId': 'sys', 'resourceValues': {'Vida': 5}, 'resourceMaxValues': {'Vida': 8}}},
       ],

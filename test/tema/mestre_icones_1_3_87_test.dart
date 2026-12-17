@@ -24,7 +24,6 @@ const _scroll = 'assets/icons/action/item_scroll.webp';
 const _map = 'assets/icons/action/item_map.webp';
 const _book = 'assets/icons/action/item_book.webp';
 const _initiative = 'assets/icons/skills/skill_initiative.webp';
-const _life = 'assets/icons/resources/res_life.webp';
 
 Future<void> _settle(WidgetTester tester, [int steps = 8]) async {
   for (var i = 0; i < steps; i++) {
@@ -52,7 +51,6 @@ Future<AppState> _pump(WidgetTester tester, Widget Function() screen, {double wi
       id: 'c1',
       name: 'Mesa',
       characterIds: ['p1'],
-      npcs: ['Taverneiro'],
       locations: ['Porto'],
       masterObjectives: ['Achar o mapa'],
       sessionLog: ['Rodada 1 começou'],
@@ -88,40 +86,19 @@ void _expectArtIn(WidgetTester tester, String text, String path, {Type item = Li
 }
 
 void main() {
-  testWidgets('ferramentas do Mestre: Objetivos e Locais com item_map, NPCs com master_npcs, Registro com item_scroll', (tester) async {
-    await _pump(tester, () => const MasterToolsScreen(campaignId: 'c1'));
+  // 2.15.0: o Painel do Mestre e a tela de sessão viraram abas (Resumo e
+  // Sessão); as mesmas artes nos novos lugares.
+  testWidgets('Mestre › Resumo: Objetivos e Locais com item_map; Sessão: Rolar iniciativa com skill_initiative', (tester) async {
+    await _pump(tester, () => const MasterScreen());
     final objectives = find.ancestor(of: find.text('Objetivos do mestre'), matching: find.byType(Row)).first;
     expect(find.descendant(of: objectives, matching: _art(_map)), findsOneWidget);
-    expect(find.descendant(of: find.ancestor(of: find.text('Registro da sessão'), matching: find.byType(Row)).first, matching: _art(_scroll)), findsOneWidget);
-    _expectArtIn(tester, 'NPCs (2)', _npcs, item: ExpansionTile);
     _expectArtIn(tester, 'Locais (1)', _map, item: ExpansionTile);
-    await tester.tap(find.text('NPCs (2)'));
+    final sessionTab = find.descendant(of: find.byType(TabBar), matching: find.text('Sessão'));
+    await tester.tap(sessionTab);
     await _settle(tester);
-    _expectArtIn(tester, 'Orc', _npcs);
-    _expectArtIn(tester, 'Taverneiro', _npcs);
-    for (final old in [Icons.flag_outlined, Icons.person_search, Icons.history_edu_outlined, Icons.place_outlined, Icons.map_outlined]) {
-      expect(find.byIcon(old), findsNothing, reason: '$old');
-    }
-    expect(find.byIcon(Icons.add), findsWidgets);
-    expect(find.byIcon(Icons.delete_sweep_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.lock_outline), findsOneWidget);
-    await _finish(tester);
-  });
-
-  testWidgets('sessão: Rolar iniciativa com skill_initiative, vida com res_life, histórico e notas com item_scroll', (tester) async {
-    await _pump(tester, () => const SessionToolsScreen(campaignId: 'c1'));
     final roll = find.widgetWithText(FilledButton, 'Rolar iniciativa');
     expect(find.descendant(of: roll, matching: _art(_initiative)), findsOneWidget);
     expect(find.byIcon(Icons.casino_outlined), findsNothing);
-    expect(_art(_life), findsWidgets);
-    expect(find.byIcon(Icons.favorite_outline), findsNothing);
-    _expectArtIn(tester, 'Notas rápidas da sessão', _scroll);
-    _expectArtIn(tester, 'Histórico do combate', _scroll, item: ExpansionTile);
-    expect(find.byIcon(Icons.edit_note), findsNothing);
-    // Controles continuam Material.
-    for (final control in [Icons.remove_circle_outline, Icons.add_circle_outline, Icons.restart_alt]) {
-      expect(find.byIcon(control), findsWidgets, reason: '$control');
-    }
     await _finish(tester);
   });
 
@@ -143,13 +120,12 @@ void main() {
     await tester.tap(find.descendant(of: find.byType(TabBar), matching: find.text('NPCs')));
     await _settle(tester);
     _expectArtIn(tester, 'Orc', _npcs);
-    _expectArtIn(tester, 'Taverneiro', _npcs);
     // 1.3.88: o tipo do NPC volta como um selo pequeno sobre a arte.
     expect(find.descendant(of: find.byKey(const ValueKey('npc-kind-badge-Monstro')), matching: find.byIcon(Icons.bug_report_outlined)), findsOneWidget);
     // Aba Sessão.
     await tester.tap(find.descendant(of: find.byType(TabBar), matching: find.text('Sessão')));
     await _settle(tester);
-    expect(find.descendant(of: find.ancestor(of: find.text('Sem combate ativo'), matching: find.byType(Row)).first, matching: _art(_session)), findsOneWidget);
+    expect(find.descendant(of: find.ancestor(of: find.text('SESSÃO'), matching: find.byType(Row)).first, matching: _art(_session)), findsOneWidget);
     _expectArtIn(tester, 'Rodada 1 começou', _scroll);
     // Aba Notas.
     await tester.tap(find.descendant(of: find.byType(TabBar), matching: find.text('Notas')));
@@ -179,8 +155,6 @@ void main() {
     };
     addTearDown(() => FlutterError.onError = previous);
     for (final screen in <Widget Function()>[
-      () => const MasterToolsScreen(campaignId: 'c1'),
-      () => const SessionToolsScreen(campaignId: 'c1'),
       () => const MasterScreen(),
     ]) {
       await _pump(tester, screen, width: 320, textScale: 2.0);

@@ -4,10 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:rpg_sheet_app/app/app.dart';
-import 'package:rpg_sheet_app/models/campaign.dart';
 import 'package:rpg_sheet_app/models/character.dart';
 import 'package:rpg_sheet_app/models/rpg_system.dart';
-import 'package:rpg_sheet_app/screens/campaigns/npc_sheet_screen.dart';
 import 'package:rpg_sheet_app/screens/character/character_screen.dart';
 import 'package:rpg_sheet_app/screens/character/character_share_image.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
@@ -91,68 +89,4 @@ void main() {
     });
   }
 
-  group('ficha do NPC: seletor de pontos no modo dados', () {
-    Future<Character Function()> pumpNpc(WidgetTester tester, RpgSystem system) async {
-      tester.view.physicalSize = const Size(800, 2400);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      final state = await _state(system);
-      final sheet = Character(id: 'n1', name: 'Orc', systemId: 'sys', attributes: {'Têmpera': 2, 'Engenho': 1, 'Malícia': 0});
-      state.campaigns.add(Campaign(id: 'c1', name: 'Mesa', npcSheets: [
-        {'id': 'n1', 'name': 'Orc', 'kind': 'Monstro', 'sheet': sheet.toJson()},
-      ]));
-      await tester.pumpWidget(ChangeNotifierProvider<AppState>.value(
-        value: state,
-        child: MaterialApp(theme: buildAppTheme('abyss', false), home: const NpcSheetScreen(campaignId: 'c1', npcId: 'n1')),
-      ));
-      await _settle(tester);
-      return () => Character.fromJson(Map<String, dynamic>.from(state.campaigns.single.npcSheets.single['sheet'] as Map));
-    }
-
-    testWidgets('0 ao máximo; salvar grava os pontos', (tester) async {
-      final saved = await pumpNpc(tester, _system());
-      final chip = find.widgetWithText(ActionChip, 'Têmpera: 2d12');
-      await tester.ensureVisible(chip);
-      await tester.tap(chip);
-      await _settle(tester, 4);
-      expect(find.text('Rola 2d12 e fica com o maior'), findsOneWidget);
-      expect(find.byType(TextField), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('attribute-points-plus')));
-      await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('attribute-points-plus')));
-      await tester.pump();
-      expect(tester.widget<IconButton>(find.byKey(const ValueKey('attribute-points-plus'))).onPressed, isNull, reason: 'máximo 4');
-      await tester.tap(find.widgetWithText(FilledButton, 'Salvar'));
-      await _settle(tester);
-      expect(saved().attributes['Têmpera'], 4);
-      expect(find.widgetWithText(ActionChip, 'Têmpera: 4d12'), findsOneWidget);
-      await _finish(tester);
-    });
-
-    testWidgets('respeita o total de pontos', (tester) async {
-      await pumpNpc(tester, _system(total: 4));
-      final chip = find.widgetWithText(ActionChip, 'Têmpera: 2d12');
-      await tester.ensureVisible(chip);
-      await tester.tap(chip);
-      await _settle(tester, 4);
-      final plus = find.byKey(const ValueKey('attribute-points-plus'));
-      await tester.tap(plus);
-      await tester.pump();
-      expect(tester.widget<IconButton>(plus).onPressed, isNull, reason: '3 + 1 (Engenho) = 4, o total');
-      expect(find.text('Pontos: 4 de 4'), findsOneWidget);
-      await _finish(tester);
-    });
-
-    testWidgets('modo valor continua com o campo de texto', (tester) async {
-      await pumpNpc(tester, _system(dice: false));
-      final chip = find.widgetWithText(ActionChip, 'Têmpera: 2');
-      await tester.ensureVisible(chip);
-      await tester.tap(chip);
-      await _settle(tester, 4);
-      expect(find.text('Atributo Têmpera'), findsOneWidget);
-      expect(find.byType(TextField), findsOneWidget);
-      expect(find.byKey(const ValueKey('attribute-points-plus')), findsNothing);
-      await _finish(tester);
-    });
-  });
 }

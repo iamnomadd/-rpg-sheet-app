@@ -5,7 +5,8 @@ import 'package:rpg_sheet_app/models/campaign.dart';
 import 'package:rpg_sheet_app/models/character.dart';
 import 'package:rpg_sheet_app/models/rpg_system.dart';
 import 'package:rpg_sheet_app/screens/campaigns/initiative_tools.dart';
-import 'package:rpg_sheet_app/screens/campaigns/npc_sheet_screen.dart';
+import 'package:rpg_sheet_app/screens/character/character_screen.dart';
+import 'package:rpg_sheet_app/screens/character/resource_quick_adjust.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -101,7 +102,7 @@ void main() {
     ]));
     await tester.pumpWidget(ChangeNotifierProvider<AppState>.value(
       value: state,
-      child: const MaterialApp(home: NpcSheetScreen(campaignId: 'c1', npcId: 'o1')),
+      child: MaterialApp(home: CharacterScreen.npc(campaignId: 'c1', npcId: 'o1')),
     ));
     await tester.pumpAndSettle();
 
@@ -111,9 +112,10 @@ void main() {
     expect(find.text('4 / 6'), findsOneWidget);
     expect(find.text('8 / 10'), findsOneWidget);
 
-    await tester.tap(find.text('PV temporarios'));
+    await tester.tap(find.byWidgetPredicate((w) => w is ResourceBarTapTarget && w.label == 'PV temporarios'));
     await tester.pumpAndSettle();
-    expect(find.text('Configurar PV temporarios'), findsOneWidget);
+    // 2.15.0: o NPC abre na ficha do jogador; tocar abre o ajuste rápido.
+    expect(find.widgetWithText(TextField, 'Quantidade'), findsOneWidget);
     // Fecha a tela sem passar pelo descarte dos campos do diálogo (bug antigo,
     // fora do escopo deste PR).
     await tester.pumpWidget(const SizedBox());

@@ -116,7 +116,7 @@ void main() {
     });
   });
 
-  group('SessionToolsScreen — condições do jogador', () {
+  group('Aba Sessão — condições do jogador', () {
     late AppState state;
     late Campaign campaign;
 
@@ -144,11 +144,24 @@ void main() {
       state.campaigns.add(campaign);
     });
 
-    Future<void> pump(WidgetTester tester) async {
+    Future<void> pump(WidgetTester tester, {bool tall = true}) async {
+      // 2.15.0: a aba Sessão tem a rodada e a iniciativa numa lista só; tela
+      // alta para todos os participantes caberem.
+      if (tall) {
+        tester.view.physicalSize = const Size(800, 2400);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+      }
       await tester.pumpWidget(ChangeNotifierProvider<AppState>.value(
         value: state,
-        child: const MaterialApp(home: SessionToolsScreen(campaignId: 'c1')),
+        child: const MaterialApp(home: MasterScreen()),
       ));
+      await tester.pumpAndSettle();
+      // 2.15.0: a SessionToolsScreen virou a aba Sessão do Mestre.
+      final tab = find.descendant(of: find.byType(TabBar), matching: find.text('Sessão'));
+      await tester.ensureVisible(tab);
+      await tester.pumpAndSettle();
+      await tester.tap(tab);
       await tester.pumpAndSettle();
     }
 
@@ -187,16 +200,17 @@ void main() {
       expect(ana.resourceValues, vidaAntes);
     });
 
-    testWidgets('jogador remoto: falha ao enviar mostra aviso e não registra no log', (tester) async {
+    testWidgets('jogador remoto: a condição fica só na iniciativa (2.15.0: nada é enviado à ficha dele)', (tester) async {
       await pump(tester);
-      final logAntes = List.of(campaign.sessionLog);
       await tester.tap(find.byTooltip('Adicionar condição a Bia'));
       await tester.pumpAndSettle();
       await tester.tap(find.descendant(of: find.byType(SimpleDialog), matching: find.text('Envenenado')));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Não foi possível enviar a condição'), findsOneWidget);
-      expect(campaign.sessionLog, logAntes);
-      expect(campaign.initiative[1].containsKey('conditions'), isFalse);
+      expect(find.textContaining('Não foi possível enviar'), findsNothing);
+      expect(campaign.initiative[1]['conditions'], ['Envenenado']);
+      expect(campaign.sessionLog.last, 'Bia ficou com Envenenado.');
+      // O snapshot do jogador continua o que veio da nuvem.
+      expect((campaign.linkedCharacters.first['snapshot'] as Map)['conditions'], ['Caído']);
     });
 
     testWidgets('jogador local mostra só a ficha; remoto mostra snapshot + pendências; tipo errado tolerado', (tester) async {
