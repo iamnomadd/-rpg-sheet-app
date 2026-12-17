@@ -155,7 +155,7 @@ void main() {
     });
 
     test('atualização como antes: cache por versão, antigos apagados no activate', () {
-      expect(sw, contains("const VERSION='2.14.0+235';")); // 2.14.0: versão nova
+      expect(sw, contains("const VERSION='2.15.0+236';")); // 2.15.0: versão nova
       expect(sw, contains("const CACHE='rpg-sheet-'+VERSION;"));
       expect(sw, contains("keys.filter(k=>k.startsWith('rpg-sheet-')&&k!==CACHE).map(k=>caches.delete(k))"));
     });

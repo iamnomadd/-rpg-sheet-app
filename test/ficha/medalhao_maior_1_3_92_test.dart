@@ -3,10 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:rpg_sheet_app/app/app.dart';
-import 'package:rpg_sheet_app/models/campaign.dart';
 import 'package:rpg_sheet_app/models/character.dart';
 import 'package:rpg_sheet_app/models/rpg_system.dart';
-import 'package:rpg_sheet_app/screens/campaigns/npc_sheet_screen.dart';
 import 'package:rpg_sheet_app/screens/character/character_screen.dart';
 import 'package:rpg_sheet_app/screens/character/character_share_image.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
@@ -169,21 +167,5 @@ void main() {
       await _finish(tester);
     });
 
-    testWidgets('NPC com "2d12 ▼"', (tester) async {
-      tester.view.physicalSize = const Size(800, 2400);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      final state = await _state(dice());
-      state.campaigns.add(Campaign(id: 'c1', name: 'Mesa', npcSheets: [
-        {'id': 'n1', 'name': 'Orc', 'kind': 'Monstro', 'sheet': Character(id: 'n1', name: 'Orc', systemId: 'sys', attributes: {'Força': 0}).toJson()},
-      ]));
-      await tester.pumpWidget(ChangeNotifierProvider<AppState>.value(
-        value: state,
-        child: MaterialApp(theme: buildAppTheme('abyss', false), home: const NpcSheetScreen(campaignId: 'c1', npcId: 'n1')),
-      ));
-      await _settle(tester);
-      expect(find.widgetWithText(ActionChip, 'Força: 2d12 ▼'), findsOneWidget);
-      await _finish(tester);
-    });
   });
 }

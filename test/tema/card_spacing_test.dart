@@ -54,11 +54,20 @@ void main() {
     expect(cardSpacingMargin, const EdgeInsets.only(bottom: 10));
   });
 
-  testWidgets('Painel do Mestre: cards separados por cardSpacing', (tester) async {
-    await pump(tester, const MasterToolsScreen(campaignId: 'c1'));
-    final cards = find.byType(Card);
-    expect(cards, findsNWidgets(6));
-    expect(gaps(tester, [for (var i = 0; i < 6; i++) cards.at(i)]), List.filled(5, cardSpacing));
+  testWidgets('Mestre › Resumo (2.15.0: cena, objetivos e locais do antigo Painel): cards separados por cardSpacing', (tester) async {
+    await pump(tester, const MasterScreen());
+    final keys = ['summary-scene', 'summary-objectives', 'summary-locations'];
+    for (final k in keys) {
+      await tester.ensureVisible(find.byKey(ValueKey(k)));
+    }
+    await tester.pumpAndSettle();
+    // A margem de baixo (cardSpacing) faz parte do Card: os retângulos se
+    // encostam e a distância visível entre os cards é a margem.
+    for (final k in keys) {
+      expect(tester.widget<Card>(find.byKey(ValueKey(k))).margin, cardSpacingMargin, reason: k);
+    }
+    expect(gaps(tester, [for (final k in keys) find.byKey(ValueKey(k))]), [0, 0]);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('Mestre › NPCs: lista separada por cardSpacing', (tester) async {
@@ -69,12 +78,14 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('Mestre › Sessão: cards e o botão Preparar sessão separados por cardSpacing', (tester) async {
+  testWidgets('Mestre › Sessão (2.15.0): rodada, iniciativa, condições e histórico separados por cardSpacing', (tester) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await pump(tester, const MasterScreen());
     await tester.tap(find.descendant(of: find.byType(TabBar), matching: find.text('Sessão')));
     await tester.pumpAndSettle();
-    final button = find.ancestor(of: find.text('Preparar sessão'), matching: find.byType(FilledButton)).first;
-    expect(gaps(tester, [cardWith('Sem combate ativo'), cardWith('Ordem de iniciativa'), button]), [cardSpacing, cardSpacing]);
+    expect(gaps(tester, [cardWith('SESSÃO'), cardWith('Iniciativa'), cardWith('Condições gerais'), cardWith('Histórico')]), [cardSpacing, cardSpacing, cardSpacing]);
     await tester.pumpWidget(const SizedBox());
   });
 

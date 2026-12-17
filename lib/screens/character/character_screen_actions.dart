@@ -11,7 +11,7 @@ mixin _CharacterScreenActions on _CharacterScreenStateBase {
     final level = await showSurgeDialog<int>(context: context, builder: (_) => _LevelDialog(initial: c.level));
     if (level == null || !mounted || level == c.level) return;
     c.level = level.clamp(1, 999);
-    await state.updateCharacter(c);
+    await widget.sheetSource.save(state, c);
     if (mounted) setState(() {});
   }
 
@@ -85,7 +85,7 @@ mixin _CharacterScreenActions on _CharacterScreenStateBase {
           if (hasTemplate) generateTree();
         }
       }
-      await state.updateCharacter(c);
+      await widget.sheetSource.save(state, c);
       if (mounted) setState(() {});
     }
   }
@@ -123,7 +123,7 @@ mixin _CharacterScreenActions on _CharacterScreenStateBase {
     final before = Map<String, int>.from(c.resourceValues);
     _applyResourceValues(c, name, result);
     _resourceDeltas.reportChanges(before, c.resourceValues);
-    await state.updateCharacter(c);
+    await widget.sheetSource.save(state, c);
     if (mounted) setState(() {});
   }
 
@@ -135,7 +135,7 @@ mixin _CharacterScreenActions on _CharacterScreenStateBase {
     _resourceDeltas.report(name, c.resourceValues[name]! - current);
     if (name.toLowerCase() == 'vida') c.hp = c.resourceValues[name]!;
     if (name.toLowerCase() == 'energia') c.energy = c.resourceValues[name]!;
-    await state.updateCharacter(c);
+    await widget.sheetSource.save(state, c);
     if (mounted) setState(() {});
   }
 
@@ -147,7 +147,7 @@ mixin _CharacterScreenActions on _CharacterScreenStateBase {
       final points = await showAttributePointsPicker(context, system, name: name, current: c.attributes[name] ?? 0, otherPoints: others);
       if (points == null || !mounted) return;
       c.attributes[name] = points;
-      await context.read<AppState>().updateCharacter(c);
+      await _saveSheet(c);
       if (mounted) setState(() {});
       return;
     }
@@ -168,7 +168,7 @@ mixin _CharacterScreenActions on _CharacterScreenStateBase {
     controller.dispose();
     if (result == null) return;
     c.attributes[name] = result;
-    await context.read<AppState>().updateCharacter(c);
+    await _saveSheet(c);
     if (mounted) setState(() {});
   }
 
@@ -190,13 +190,13 @@ mixin _CharacterScreenActions on _CharacterScreenStateBase {
     controller.dispose();
     if (result == null) return;
     c.sectionNotes[name] = result;
-    await context.read<AppState>().updateCharacter(c);
+    await _saveSheet(c);
     if (mounted) setState(() {});
   }
 
   Future<void> _toggleSkill(Character c, String skill) async {
     if (c.skills.contains(skill)) { c.skills.remove(skill); } else { c.skills.add(skill); }
-    await context.read<AppState>().updateCharacter(c);
+    await _saveSheet(c);
     if (mounted) setState(() {});
   }
 
@@ -204,7 +204,7 @@ mixin _CharacterScreenActions on _CharacterScreenStateBase {
   Future<void> _saveGeneralLayout(Character c, List<String> order, List<String> hidden) async {
     c.generalOrder = List<String>.from(order);
     c.hiddenGeneralCards = List<String>.from(hidden);
-    await context.read<AppState>().updateCharacter(c);
+    await _saveSheet(c);
     if (mounted) setState(() {});
   }
 

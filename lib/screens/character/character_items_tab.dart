@@ -283,7 +283,7 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> with SingleTicke
     widget.descriptions[newName] = result['description'] as String? ?? '';
     widget.details[newName] = Map<String, dynamic>.from(result)..remove('name')..remove('description');
     widget.details[newName]!['showInScene'] = showInScene;
-    await context.read<AppState>().updateCharacter(widget.character);
+    await saveSheet(context, widget.character);
     if (mounted) setState(() {});
   }
 
@@ -307,7 +307,7 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> with SingleTicke
         }
       }
     }
-    await context.read<AppState>().updateCharacter(widget.character);
+    await saveSheet(context, widget.character);
     if (mounted) setState(() {});
   }
 
@@ -317,7 +317,7 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> with SingleTicke
     if (category != 'Consumível' && category != 'Munição') return;
     final current = (d['quantity'] as num?)?.toInt() ?? 1;
     d['quantity'] = (current + delta).clamp(0, 999999);
-    await context.read<AppState>().updateCharacter(widget.character);
+    await saveSheet(context, widget.character);
     if (mounted) setState(() {});
   }
 
@@ -325,7 +325,7 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> with SingleTicke
   Future<void> _toggleInScene(String item) async {
     final detail = widget.details[item] ??= <String, dynamic>{};
     detail['showInScene'] = detail['showInScene'] != true;
-    await context.read<AppState>().updateCharacter(widget.character);
+    await saveSheet(context, widget.character);
     if (mounted) setState(() {});
   }
 

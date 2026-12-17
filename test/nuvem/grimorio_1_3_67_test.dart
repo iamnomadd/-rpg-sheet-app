@@ -18,7 +18,6 @@ import 'package:rpg_sheet_app/core/app_version.dart';
 import 'package:rpg_sheet_app/models/campaign.dart';
 import 'package:rpg_sheet_app/models/character.dart';
 import 'package:rpg_sheet_app/models/rpg_system.dart';
-import 'package:rpg_sheet_app/screens/campaigns/npc_sheet_screen.dart';
 import 'package:rpg_sheet_app/screens/character/character_screen.dart';
 import 'package:rpg_sheet_app/screens/settings/sync_screen.dart';
 import 'package:rpg_sheet_app/screens/systems/system_editor_screen.dart';
@@ -319,8 +318,9 @@ void main() {
   });
 
   group('C1: DisposeOnRemoved único', () {
-    test('as cópias privadas saíram; os três editores usam o widget público', () {
-      for (final file in ['lib/screens/character/character_screen.dart', 'lib/screens/systems/system_editor_screen.dart', 'lib/screens/campaigns/npc_sheet_screen.dart']) {
+    test('as cópias privadas saíram; os editores usam o widget público', () {
+      // 2.15.0: a ficha de NPC (npc_sheet_screen) foi apagada; o NPC abre na ficha do jogador.
+      for (final file in ['lib/screens/character/character_screen.dart', 'lib/screens/systems/system_editor_screen.dart']) {
         final source = readWithParts(file);
         expect(source, isNot(contains('class _OnRemoved')), reason: file);
         expect(source, isNot(contains('class _DisposeOnRemoved')), reason: file);
@@ -390,29 +390,6 @@ void main() {
       expect(find.text('Destreza'), findsOneWidget);
     });
 
-    testWidgets('editores da ficha de NPC', (tester) async {
-      bigView(tester);
-      final state = await baseState();
-      final sheet = Character(id: 'n1', name: 'Orc', systemId: 'generic');
-      state.campaigns.add(Campaign(id: 'c1', name: 'Mesa', npcSheets: [
-        {'id': 'n1', 'name': 'Orc', 'kind': 'NPC', 'sheet': sheet.toJson()},
-      ]));
-      await tester.pumpWidget(ChangeNotifierProvider<AppState>.value(value: state, child: MaterialApp(theme: buildAppTheme('classic', false), home: const NpcSheetScreen(campaignId: 'c1', npcId: 'n1'))));
-      await _pumpFor(tester);
-      Future<void> add(String title) async {
-        await tester.tap(find.descendant(of: find.ancestor(of: find.text(title), matching: find.byType(Row)), matching: find.byIcon(Icons.add)).first);
-        await _pumpFor(tester);
-      }
-
-      await tester.tap(find.text('Inventário').first);
-      await _pumpFor(tester);
-      await add('Inventário');
-      await saveFocused(tester, 'Corda');
-      await tester.tap(find.text('Ações').first);
-      await _pumpFor(tester);
-      await add('Ataques');
-      await saveFocused(tester, 'Machado');
-    });
   });
 
   group('C2: AppMessageException', () {

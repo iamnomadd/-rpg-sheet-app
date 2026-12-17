@@ -7,7 +7,6 @@ import 'package:rpg_sheet_app/app/app.dart';
 import 'package:rpg_sheet_app/models/campaign.dart';
 import 'package:rpg_sheet_app/models/character.dart';
 import 'package:rpg_sheet_app/models/rpg_system.dart';
-import 'package:rpg_sheet_app/screens/campaigns/npc_sheet_screen.dart';
 import 'package:rpg_sheet_app/screens/character/character_screen.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:rpg_sheet_app/utils/action_art.dart';
@@ -240,7 +239,7 @@ void main() {
       final state = await pump(tester, 'abyss', const SizedBox());
       await tester.pumpWidget(ChangeNotifierProvider<AppState>.value(
         value: state,
-        child: MaterialApp(theme: buildAppTheme('abyss', false), home: const NpcSheetScreen(campaignId: 'c1', npcId: 'n1')),
+        child: MaterialApp(theme: buildAppTheme('abyss', false), home: CharacterScreen.npc(campaignId: 'c1', npcId: 'n1')),
       ));
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.text('Ações'));

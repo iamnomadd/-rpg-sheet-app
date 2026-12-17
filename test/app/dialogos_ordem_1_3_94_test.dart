@@ -178,7 +178,7 @@ void main() {
         }
       }
     }
-    expect(total, greaterThanOrEqualTo(59)); // 2.13.0: 7 saíram com as telas antigas de campanha
+    expect(total, greaterThanOrEqualTo(45)); // 2.13.0: 7 saíram com as telas antigas de campanha; 2.15.0: as telas de NPC e de sessão foram apagadas
     expect(missing, isEmpty);
   });
 }

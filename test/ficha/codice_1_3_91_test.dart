@@ -6,10 +6,8 @@ import 'package:provider/provider.dart';
 import 'package:rpg_sheet_app/app/abyss_attribute_art.dart';
 import 'package:rpg_sheet_app/app/app.dart';
 import 'package:rpg_sheet_app/app/attribute_descriptions.dart';
-import 'package:rpg_sheet_app/models/campaign.dart';
 import 'package:rpg_sheet_app/models/character.dart';
 import 'package:rpg_sheet_app/models/rpg_system.dart';
-import 'package:rpg_sheet_app/screens/campaigns/npc_sheet_screen.dart';
 import 'package:rpg_sheet_app/screens/character/character_screen.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -175,29 +173,4 @@ void main() {
     }
   });
 
-  testWidgets('NPC: o mesmo botão "Códice" (modo valor) e o diálogo', (tester) async {
-    _view(tester);
-    final system = RpgSystem(id: 'sys', name: 'S', attributes: ['Força', 'Malícia']);
-    final state = await _state(system);
-    final sheet = Character(id: 'n1', name: 'Orc', systemId: 'sys', attributes: {'Força': 3, 'Malícia': 1});
-    state.campaigns.add(Campaign(id: 'c1', name: 'Mesa', npcSheets: [
-      {'id': 'n1', 'name': 'Orc', 'kind': 'Monstro', 'sheet': sheet.toJson()},
-    ]));
-    await tester.pumpWidget(ChangeNotifierProvider<AppState>.value(
-      value: state,
-      child: MaterialApp(theme: buildAppTheme('abyss', false), home: const NpcSheetScreen(campaignId: 'c1', npcId: 'n1')),
-    ));
-    await _settle(tester);
-    final button = find.byKey(const ValueKey('npc-attribute-codex'));
-    expect(find.descendant(of: button, matching: find.text('Codex')), findsOneWidget);
-    expect(find.descendant(of: button, matching: find.byIcon(Icons.menu_book_outlined)), findsOneWidget);
-    await tester.ensureVisible(button);
-    await tester.pump();
-    await tester.tap(button);
-    await _settle(tester);
-    expect(find.descendant(of: find.byType(TarotDialog), matching: find.text('Codex')), findsOneWidget);
-    expect(find.text(attributeDescription('Malícia')!), findsOneWidget);
-    expect(find.byKey(const ValueKey('codex-dice')), findsNothing);
-    await _finish(tester);
-  });
 }

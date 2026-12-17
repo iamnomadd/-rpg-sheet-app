@@ -1,16 +1,23 @@
 part of 'campaigns_screen.dart';
 
-// Iniciativa e combate das ferramentas da sessão: rodadas, rolagem, turnos e participantes.
-// Movido de session_tools_screen.dart na 1.3.108, sem mudança de comportamento.
-extension _SessionInitiative on SessionToolsScreen {
+// Iniciativa e combate da aba Sessão: rodadas, rolagem, turnos e participantes.
+// 2.15.0: veio da tela duplicada de sessão (session_initiative.dart, apagada);
+// avançar/voltar rodada passa pelas condições com duração.
+extension _MasterCombat on _MasterScreenState {
   Future<void> _syncCombat(Campaign campaign) => _syncCombatState(campaign);
 
   Future<void> _changeRound(
       BuildContext context, Campaign campaign, int delta) async {
-    campaign.sessionRound = (campaign.sessionRound + delta).clamp(1, 9999);
+    final state = context.read<AppState>();
+    if (delta > 0) {
+      if (campaign.sessionRound >= 9999) return;
+      await _advanceRound(context, state, campaign);
+    } else {
+      await _rewindRound(state, campaign);
+    }
     campaign.addSessionLog(
         'Rodada alterada manualmente para ${campaign.sessionRound}.');
-    await context.read<AppState>().updateCampaign(campaign);
+    await state.updateCampaign(campaign);
     await _syncCombat(campaign);
   }
 
@@ -35,6 +42,8 @@ extension _SessionInitiative on SessionToolsScreen {
     if (ok == true && context.mounted) {
       campaign.sessionRound = 1;
       campaign.currentTurnIndex = 0;
+      // 2.15.0: o histórico das rodadas recomeça junto.
+      campaign.roundHistory.clear();
       for (final e in campaign.initiative) {
         e['done'] = false;
       }
@@ -69,10 +78,6 @@ extension _SessionInitiative on SessionToolsScreen {
           ? '${raw['name'] ?? npc['name'] ?? 'NPC'}'
           : '${npc['name'] ?? 'NPC'}';
       options.add({'id': 'npc:${npc['id']}', 'name': name, 'type': 'npc'});
-    }
-    for (var i = 0; i < campaign.npcs.length; i++) {
-      options
-          .add({'id': 'legacyNpc:$i', 'name': campaign.npcs[i], 'type': 'npc'});
     }
     if (options.isEmpty) {
       showGrimorioNotice(context, 'Adicione jogadores ou NPCs antes de iniciar o combate.', kind: GrimorioNoticeKind.warning);
@@ -147,6 +152,7 @@ extension _SessionInitiative on SessionToolsScreen {
           .compareTo('${b['name']}'.toLowerCase());
     });
     campaign.initiative = entries;
+    campaign.roundHistory.clear();
     campaign.sessionRound = 1;
     campaign.currentTurnIndex = 0;
     campaign.combatActive = true;
@@ -171,8 +177,9 @@ extension _SessionInitiative on SessionToolsScreen {
         orElse: () => participants[index]);
     original['done'] = true;
 
+    final state = context.read<AppState>();
     if (index >= participants.length - 1) {
-      campaign.sessionRound += 1;
+      await _advanceRound(context, state, campaign);
       campaign.addSessionLog('Rodada ${campaign.sessionRound} iniciada.');
       campaign.currentTurnIndex = 0;
       for (final e in campaign.initiative) {
@@ -181,7 +188,7 @@ extension _SessionInitiative on SessionToolsScreen {
     } else {
       campaign.currentTurnIndex = index + 1;
     }
-    await context.read<AppState>().updateCampaign(campaign);
+    await state.updateCampaign(campaign);
     await _syncCombat(campaign);
   }
 
@@ -298,12 +305,6 @@ extension _SessionInitiative on SessionToolsScreen {
           : '${npc['name'] ?? 'NPC'}';
       if (!campaign.initiative.any((e) => e['id'] == id)) {
         options.add({'id': id, 'name': name, 'type': 'npc'});
-      }
-    }
-    for (var i = 0; i < campaign.npcs.length; i++) {
-      final id = 'legacyNpc:$i';
-      if (!campaign.initiative.any((e) => e['id'] == id)) {
-        options.add({'id': id, 'name': campaign.npcs[i], 'type': 'npc'});
       }
     }
     options.add({

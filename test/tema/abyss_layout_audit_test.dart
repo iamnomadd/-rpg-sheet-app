@@ -17,7 +17,6 @@ import 'package:rpg_sheet_app/models/campaign.dart';
 import 'package:rpg_sheet_app/models/character.dart';
 import 'package:rpg_sheet_app/models/rpg_system.dart';
 import 'package:rpg_sheet_app/screens/campaigns/campaigns_screen.dart';
-import 'package:rpg_sheet_app/screens/campaigns/npc_sheet_screen.dart';
 import 'package:rpg_sheet_app/screens/character/character_screen.dart';
 import 'package:rpg_sheet_app/screens/character/skill_tree_screen.dart';
 import 'package:rpg_sheet_app/screens/home/home_screen.dart';
@@ -88,7 +87,6 @@ Campaign _campaign() => Campaign(
       notes: 'Notas da campanha.',
       masterNotes: 'Notas privadas.',
       conditions: ['Neblina'],
-      npcs: ['Velho marinheiro'],
       npcSheets: [
         {
           'id': 'n1',
@@ -152,9 +150,7 @@ final _scenarios = <_Scenario>[
   _Scenario('Ficha › diálogo Editar dados', () => const CharacterScreen(characterId: 'p1'), open: () => find.byTooltip('Editar dados')),
   _Scenario('Config. › diálogo Apagar dados', () => const SettingsScreen(), open: () => find.text('Apagar todos os dados locais'), scrollToOpen: true),
   _Scenario('Mestre', () => const MasterScreen(), tabs: ['Resumo', 'Jogadores', 'NPCs', 'Sessão', 'Notas']),
-  _Scenario('Painel do Mestre', () => const MasterToolsScreen(campaignId: 'c1')),
-  _Scenario('Controle da sessão', () => const SessionToolsScreen(campaignId: 'c1')),
-  _Scenario('Ficha do NPC', () => const NpcSheetScreen(campaignId: 'c1', npcId: 'n1'), tabs: ['Resumo', 'Status', 'Ações', 'Habilidades', 'Inventário', 'Notas']),
+  _Scenario('Ficha do NPC', () => CharacterScreen.npc(campaignId: 'c1', npcId: 'n1'), tabs: ['Em Cena', 'Status', 'Habilidades', 'Perícias', 'Inventário', 'Seções']),
   _Scenario('Ficha do personagem', () => const CharacterScreen(characterId: 'p1'), tabs: ['Em Cena', 'Status', 'Habilidades', 'Perícias', 'Inventário', 'Árvore', 'Seções']),
 ];
 

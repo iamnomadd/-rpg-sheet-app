@@ -160,7 +160,9 @@ void main() {
         expect(s, isNot(contains('shareCampaignSummary')), reason: f.path);
       }
       final lib2 = File('lib/screens/campaigns/campaigns_screen.dart').readAsStringSync();
-      for (final part in ['master_screen', 'master_summary', 'master_players', 'master_npcs', 'master_session', 'master_tools_screen', 'session_tools_screen', 'session_initiative', 'session_conditions']) {
+      // 2.15.0: o Painel e a tela de sessão viraram abas (master_combat e
+      // master_conditions guardam o que vinha de session_initiative/conditions).
+      for (final part in ['master_screen', 'master_summary', 'master_players', 'master_npcs', 'master_session', 'master_combat', 'master_conditions']) {
         expect(lib2, contains("part '$part.dart';"), reason: part);
       }
       expect(File('lib/app/app.dart').readAsStringSync(), contains('MasterScreen()'));
@@ -197,11 +199,11 @@ void main() {
     });
   });
 
-  test('versão 2.14.0+235 nos 4 arquivos', () {
-    expect(File('pubspec.yaml').readAsStringSync(), contains('version: 2.14.0+235'));
-    expect(File('lib/core/app_version.dart').readAsStringSync(), allOf(contains("appVersion = '2.14.0'"), contains('appBuildNumber = 235')));
-    expect(File('web/version.json').readAsStringSync(), allOf(contains('"version": "2.14.0"'), contains('"build": 235'), contains('"fullVersion": "2.14.0+235"')));
-    expect(File('web/rpg_service_worker.js').readAsStringSync(), contains("const VERSION='2.14.0+235';"));
+  test('versão 2.15.0+236 nos 4 arquivos', () {
+    expect(File('pubspec.yaml').readAsStringSync(), contains('version: 2.15.0+236'));
+    expect(File('lib/core/app_version.dart').readAsStringSync(), allOf(contains("appVersion = '2.15.0'"), contains('appBuildNumber = 236')));
+    expect(File('web/version.json').readAsStringSync(), allOf(contains('"version": "2.15.0"'), contains('"build": 236'), contains('"fullVersion": "2.15.0+236"')));
+    expect(File('web/rpg_service_worker.js').readAsStringSync(), contains("const VERSION='2.15.0+236';"));
     expect(File('web/_headers').existsSync(), isFalse);
   });
 }

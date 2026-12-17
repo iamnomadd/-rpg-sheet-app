@@ -1,8 +1,94 @@
 part of 'campaigns_screen.dart';
 
-// Ações da aba NPCs do Mestre: criar, copiar, duplicar e converter NPCs.
-// Movido de master_screen.dart na 1.3.106, sem mudança de comportamento.
+// Aba NPCs do Mestre: lista e ações (criar, copiar, duplicar e excluir).
+// 2.15.0: o NPC abre na mesma ficha dos personagens (CharacterScreen.npc) e
+// só aparece aqui; o formato antigo (só o nome) é migrado ao carregar a
+// campanha (Campaign.fromJson), sem a conversão manual de antes.
 extension _MasterNpcs on _MasterScreenState {
+  /// Abre a ficha do NPC no "modo NPC" da CharacterScreen.
+  Future<void> _openNpc(BuildContext context, Campaign c, String npcId) =>
+      Navigator.push(
+          context,
+          MaterialPageRoute(
+              builder: (_) => CharacterScreen.npc(campaignId: c.id, npcId: npcId)));
+
+  Widget _npcs(BuildContext context, Campaign c) {
+    return LazyListView(padding: const EdgeInsets.all(16), children: [
+      Row(children: [
+        Expanded(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const AbyssTabTitle('NPCs e Monstros', compact: true),
+          const SizedBox(height: 2),
+          Text('Fichas controladas pelo Mestre',
+              style: Theme.of(context).textTheme.bodySmall)
+        ])),
+        FilledButton.tonalIcon(
+            onPressed: () => _addNpc(context, c),
+            icon: const Icon(Icons.add),
+            label: const Text('Adicionar')),
+      ]),
+      const SizedBox(height: 12),
+      if (c.npcSheets.isEmpty)
+        const Card(
+            child: Padding(
+                padding: EdgeInsets.all(20),
+                child: Column(children: [
+                  AbyssArtIcon('assets/icons/master/master_npcs.webp',
+                      size: _emptyStateArtSize),
+                  SizedBox(height: 10),
+                  Text('Nenhum NPC ou monstro cadastrado.'),
+                  SizedBox(height: 4),
+                  Text('Crie uma ficha própria ou copie uma ficha existente.',
+                      textAlign: TextAlign.center)
+                ]))),
+      LazyItems(c.npcSheets, (_, npc) {
+        final raw = npc['sheet'];
+        final sheet = raw is Map
+            ? Character.fromJson(Map<String, dynamic>.from(raw))
+            : null;
+        final kind = '${npc['kind'] ?? 'NPC'}';
+        final hp = sheet?.resourceValues['Vida'] ?? sheet?.hp ?? 0;
+        final max = sheet?.resourceMaxValues['Vida'] ?? sheet?.maxHp ?? 0;
+        return Card(
+            child: ListTile(
+          key: ValueKey('npc-tile-${npc['id']}'),
+          leading: _npcArt(context, kind),
+          title: Text(sheet?.name ?? '${npc['name'] ?? 'NPC'}'),
+          subtitle: Text(
+              '$kind • Vida $hp/$max${npc['source'] == 'character' ? ' • cópia de ficha' : ''}'),
+          trailing: PopupMenuButton<String>(
+              itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'open', child: Text('Abrir ficha')),
+                    PopupMenuItem(value: 'duplicate', child: Text('Duplicar')),
+                    PopupMenuItem(value: 'delete', child: Text('Excluir'))
+                  ],
+              onSelected: (v) async {
+                if (v == 'open') await _openNpc(context, c, '${npc['id']}');
+                if (v == 'duplicate' && context.mounted) {
+                  await _duplicateNpc(context, c, npc);
+                }
+                if (v == 'delete' && context.mounted) {
+                  final npcName = sheet?.name ?? '${npc['name'] ?? 'NPC'}';
+                  if (!await confirmDelete(context,
+                      title: 'Excluir NPC?',
+                      message:
+                          '"$npcName" e sua ficha serão removidos da campanha e da iniciativa.')) {
+                    return;
+                  }
+                  if (!context.mounted) return;
+                  c.npcSheets.remove(npc);
+                  c.initiative
+                      .removeWhere((e) => e['id'] == 'npc:${npc['id']}');
+                  await context.read<AppState>().updateCampaign(c);
+                }
+              }),
+          onTap: () => _openNpc(context, c, '${npc['id']}'),
+        ));
+      }, spaced: true),
+    ]);
+  }
+
   Future<void> _addNpc(BuildContext context, Campaign c) async {
     final choice = await showModalBottomSheet<String>(
         context: context,
@@ -113,12 +199,7 @@ extension _MasterNpcs on _MasterScreenState {
       'sheet': ch.toJson()
     });
     await state.updateCampaign(c);
-    if (context.mounted) {
-      await Navigator.push(
-          context,
-          MaterialPageRoute(
-              builder: (_) => NpcSheetScreen(campaignId: c.id, npcId: id)));
-    }
+    if (context.mounted) await _openNpc(context, c, id);
   }
 
   Future<void> _copyCharacterAsNpc(BuildContext context, Campaign c) async {
@@ -171,12 +252,7 @@ extension _MasterNpcs on _MasterScreenState {
       'sheet': copy.toJson()
     });
     await state.updateCampaign(c);
-    if (context.mounted) {
-      await Navigator.push(
-          context,
-          MaterialPageRoute(
-              builder: (_) => NpcSheetScreen(campaignId: c.id, npcId: id)));
-    }
+    if (context.mounted) await _openNpc(context, c, id);
   }
 
   Future<void> _duplicateNpc(
@@ -194,27 +270,5 @@ extension _MasterNpcs on _MasterScreenState {
     }
     c.npcSheets.add(copy);
     await context.read<AppState>().updateCampaign(c);
-  }
-
-  Future<void> _convertLegacyNpc(
-      BuildContext context, Campaign c, int index, String name) async {
-    final state = context.read<AppState>();
-    final id = const Uuid().v4();
-    final ch = Character(id: id, name: name, player: 'Mestre');
-    c.npcSheets.add({
-      'id': id,
-      'name': name,
-      'kind': 'NPC',
-      'source': 'legacy',
-      'sheet': ch.toJson()
-    });
-    c.npcs.removeAt(index);
-    await state.updateCampaign(c);
-    if (context.mounted) {
-      await Navigator.push(
-          context,
-          MaterialPageRoute(
-              builder: (_) => NpcSheetScreen(campaignId: c.id, npcId: id)));
-    }
   }
 }

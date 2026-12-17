@@ -8,15 +8,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:rpg_sheet_app/app/abyss_art_icon.dart';
-import 'package:rpg_sheet_app/app/abyss_attribute_art.dart';
 import 'package:rpg_sheet_app/app/abyss_theme.dart';
 import 'package:rpg_sheet_app/app/app.dart';
-import 'package:rpg_sheet_app/app/condition_presets.dart';
 import 'package:rpg_sheet_app/models/campaign.dart';
 import 'package:rpg_sheet_app/models/character.dart';
 import 'package:rpg_sheet_app/models/rpg_system.dart';
 import 'package:rpg_sheet_app/screens/campaigns/campaigns_screen.dart';
-import 'package:rpg_sheet_app/screens/campaigns/npc_sheet_screen.dart';
 import 'package:rpg_sheet_app/screens/character/character_screen.dart';
 import 'package:rpg_sheet_app/screens/settings/settings_screen.dart';
 import 'package:rpg_sheet_app/screens/systems/system_editor_screen.dart';
@@ -208,56 +205,11 @@ void main() {
       ]));
       await tester.pumpWidget(ChangeNotifierProvider<AppState>.value(
         value: state,
-        child: MaterialApp(theme: buildAppTheme('abyss', false), home: const NpcSheetScreen(campaignId: 'c1', npcId: 'n1')),
+        child: MaterialApp(theme: buildAppTheme('abyss', false), home: CharacterScreen.npc(campaignId: 'c1', npcId: 'n1')),
       ));
       await _settle(tester);
       return state;
     }
-
-    testWidgets('ficha do NPC: AttributeArtIcon, arte de recurso, arte de condição e títulos compactos', (tester) async {
-      await pumpNpc(tester);
-      for (final name in ['Força', 'Destreza']) {
-        final chip = find.ancestor(of: find.text('$name: ${name == 'Força' ? 3 : 1}'), matching: find.byType(ActionChip));
-        expect(find.descendant(of: chip, matching: find.byType(AttributeArtIcon)), findsOneWidget, reason: name);
-      }
-      // Recursos: PM tem arte; o card de Vida também.
-      final pm = find.byKey(const ValueKey('npc-resource-art-PM'));
-      expect(pm, findsOneWidget);
-      final vida = find.byKey(const ValueKey('npc-resource-art-Vida'));
-      expect(vida, findsOneWidget);
-      final vidaArt = find.descendant(of: vida, matching: find.byType(Image));
-      expect(_assetImage(tester.widget<Image>(vidaArt).image).assetName, 'assets/icons/resources/res_life.webp');
-      expect(tester.widget<Image>(vidaArt).color, isNull);
-      // Condição com arte.
-      expect(conditionArtFor('Envenenado'), isNotNull);
-      expect(find.byType(ConditionIcon), findsWidgets);
-      // Títulos dos cards: AbyssTabTitle compacto; sem os Icons de antes.
-      for (final title in ['Sessão', 'Condições', 'Atributos', 'Ações rápidas', 'Habilidades', 'Inventário']) {
-        final t = find.widgetWithText(AbyssTabTitle, title);
-        expect(t, findsOneWidget, reason: title);
-        expect(tester.widget<AbyssTabTitle>(t).compact, isTrue, reason: title);
-      }
-      for (final old in [Icons.hexagon_outlined, Icons.health_and_safety_outlined, Icons.flash_on_outlined]) {
-        expect(find.byIcon(old), findsNothing, reason: '$old');
-      }
-      _expectArt(tester, _art('assets/icons/sections/section_status.webp'), 'assets/icons/sections/section_status.webp', size: 28);
-      // 1.3.85: "Condições" ganhou a arte master_conditions.
-      final condRow = find.ancestor(of: find.widgetWithText(AbyssTabTitle, 'Condições'), matching: find.byType(Row)).first;
-      expect(find.descendant(of: condRow, matching: _art(abyssMasterArt('master_conditions'))), findsOneWidget);
-      await _finish(tester);
-    });
-
-    testWidgets('ficha do NPC: títulos das abas usam o AbyssTabTitle', (tester) async {
-      await pumpNpc(tester);
-      final expected = {'Status': 'Condições ativas', 'Ações': 'Ataques', 'Habilidades': 'Habilidades', 'Inventário': 'Inventário', 'Notas': 'Notas privadas do Mestre'};
-      for (final entry in expected.entries) {
-        await tester.tap(find.descendant(of: find.byType(TabBar), matching: find.text(entry.key)));
-        await _settle(tester);
-        expect(find.widgetWithText(AbyssTabTitle, entry.value), findsWidgets, reason: entry.key);
-      }
-      expect(find.widgetWithText(AbyssTabTitle, 'Poderes / Magias'), findsNothing, reason: 'saiu da aba Ações ao trocar');
-      await _finish(tester);
-    });
 
     for (final scale in [1.15, 2.0]) {
       testWidgets('ficha do NPC com texto $scale em 320 px: sem estouro', (tester) async {
@@ -294,50 +246,11 @@ void main() {
       return state;
     }
 
-    testWidgets('sessão: Iniciativa com skill_initiative, Recursos rápidos com res_life, condições sem ícone; títulos compactos', (tester) async {
-      await pumpCampaignScreen(tester, () => const SessionToolsScreen(campaignId: 'c1'));
-      for (final title in ['Iniciativa', 'Condições gerais', 'Recursos rápidos']) {
-        expect(find.widgetWithText(AbyssTabTitle, title), findsOneWidget, reason: title);
-      }
-      final initRow = find.ancestor(of: find.widgetWithText(AbyssTabTitle, 'Iniciativa'), matching: find.byType(Row)).first;
-      // 1.3.87: o botão "Rolar iniciativa" da mesma linha também usa skill_initiative;
-      // a do título é a primeira (28 px) e a outra fica dentro do botão.
-      final initArts = find.descendant(of: initRow, matching: _art('assets/icons/skills/skill_initiative.webp'));
-      expect(initArts, findsNWidgets(2));
-      _expectArt(tester, initArts.first, 'assets/icons/skills/skill_initiative.webp', size: 28);
-      expect(find.descendant(of: find.widgetWithText(FilledButton, 'Rolar iniciativa'), matching: _art('assets/icons/skills/skill_initiative.webp')), findsOneWidget);
-      final resRow = find.ancestor(of: find.widgetWithText(AbyssTabTitle, 'Recursos rápidos'), matching: find.byType(Row)).first;
-      _expectArt(tester, find.descendant(of: resRow, matching: _art('assets/icons/resources/res_life.webp')), 'assets/icons/resources/res_life.webp', size: 28);
-      // 1.3.85: "Condições gerais" ganhou a arte master_conditions.
-      final condRow = find.ancestor(of: find.widgetWithText(AbyssTabTitle, 'Condições gerais'), matching: find.byType(Row)).first;
-      expect(find.descendant(of: condRow, matching: _art(abyssMasterArt('master_conditions'))), findsOneWidget);
-      for (final old in [Icons.format_list_numbered, Icons.healing]) {
-        expect(find.byIcon(old), findsNothing, reason: '$old');
-      }
-      await _finish(tester);
-    });
-
-    testWidgets('ferramentas do Mestre: Cena atual com section_scene, Locais com item_map, títulos compactos', (tester) async {
-      await pumpCampaignScreen(tester, () => const MasterToolsScreen(campaignId: 'c1'));
-      _expectArt(tester, _art('assets/icons/sections/section_scene.webp'), 'assets/icons/sections/section_scene.webp', size: 32);
-      // 1.3.87: "Objetivos do mestre" também usa item_map; aqui, a de "Locais".
-      final locais = find.ancestor(of: find.textContaining('Locais ('), matching: find.byType(ExpansionTile)).first;
-      _expectArt(tester, find.descendant(of: locais, matching: _art('assets/icons/action/item_map.webp')), 'assets/icons/action/item_map.webp', size: 32);
-      for (final title in ['Objetivos do mestre', 'Registro da sessão']) {
-        expect(find.widgetWithText(AbyssTabTitle, title), findsOneWidget, reason: title);
-      }
-      expect(find.byIcon(Icons.movie_filter_outlined), findsNothing);
-      // O cadeado (estado) continua Material.
-      expect(find.byIcon(Icons.lock_outline), findsWidgets);
-      await _finish(tester);
-    });
-
     for (final scale in [1.15, 2.0]) {
       testWidgets('sessão e ferramentas com texto $scale em 320 px: sem estouro', (tester) async {
         final overflows = _collectOverflows();
-        await pumpCampaignScreen(tester, () => const SessionToolsScreen(campaignId: 'c1'), width: 320, textScale: scale);
-        await _finish(tester);
-        await pumpCampaignScreen(tester, () => const MasterToolsScreen(campaignId: 'c1'), width: 320, textScale: scale);
+        // 2.15.0: a sessão e o painel viraram abas do Mestre.
+        await pumpCampaignScreen(tester, () => const MasterScreen(), width: 320, textScale: scale);
         await _finish(tester);
         restore();
         expect(overflows.where((o) => o.contains('session_tools_screen.dart') || o.contains('master_tools_screen.dart') || o.contains('AbyssTabTitle')), isEmpty);

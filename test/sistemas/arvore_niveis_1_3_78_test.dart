@@ -267,7 +267,7 @@ void main() {
       expect(find.text('Árvore'), findsWidgets);
       // 2.0.7: as páginas das abas foram para character_screen_body.dart
       // (divisão do character_screen.dart, só movendo código).
-      expect(File('lib/screens/character/character_screen_body.dart').readAsStringSync(), contains("'skillTree' => SkillTreeScreen(characterId: c.id, embedded: true)"));
+      expect(File('lib/screens/character/character_screen_body.dart').readAsStringSync(), contains("'skillTree' => SkillTreeScreen(characterId: c.id, embedded: true, source: widget.sheetSource)"));
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 1));
     });

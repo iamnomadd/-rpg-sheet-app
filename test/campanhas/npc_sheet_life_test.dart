@@ -3,8 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:rpg_sheet_app/models/campaign.dart';
 import 'package:rpg_sheet_app/models/character.dart';
+import 'package:rpg_sheet_app/models/rpg_system.dart';
 import 'package:rpg_sheet_app/screens/campaigns/initiative_tools.dart';
-import 'package:rpg_sheet_app/screens/campaigns/npc_sheet_screen.dart';
+import 'package:rpg_sheet_app/screens/character/character_screen.dart';
 import 'package:rpg_sheet_app/screens/character/resource_quick_adjust.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -38,13 +39,15 @@ void main() {
     expect(sheet.resourceValues['PM'], 3);
   });
 
-  group('NpcSheetScreen — vida', () {
+  group('CharacterScreen.npc — vida', () {
     late AppState state;
     late Campaign campaign;
 
-    Future<void> pump(WidgetTester tester, Character npc) async {
+    Future<void> pump(WidgetTester tester, Character npc, List<String> resources) async {
       SharedPreferences.setMockInitialValues({'auto_sync': false});
       state = AppState();
+      // 2.15.0: o NPC abre na ficha do jogador, que mostra os recursos do sistema.
+      state.systems.add(RpgSystem(id: 'generic', name: 'Sistema', resources: resources));
       // Passa por toJson/fromJson como a ficha real guardada na campanha.
       final sheet = Character.fromJson(npc.toJson());
       campaign = Campaign(id: 'c1', name: 'Mesa', npcSheets: [
@@ -53,12 +56,12 @@ void main() {
       state.campaigns.add(campaign);
       await tester.pumpWidget(ChangeNotifierProvider<AppState>.value(
         value: state,
-        child: MaterialApp(home: NpcSheetScreen(campaignId: 'c1', npcId: npc.id)),
+        child: MaterialApp(home: CharacterScreen.npc(campaignId: 'c1', npcId: npc.id)),
       ));
       await tester.pumpAndSettle();
     }
 
-    testWidgets('sistema com PV: card de vida lê o PV e o PV não aparece como segundo recurso', (tester) async {
+    testWidgets('sistema com PV: a ficha lê o PV (não o hp antigo) e mostra o PM', (tester) async {
       await pump(
         tester,
         Character(
@@ -69,11 +72,11 @@ void main() {
           resourceValues: {'PV': 7, 'PM': 3},
           resourceMaxValues: {'PV': 10, 'PM': 5},
         ),
+        ['PV', 'PM'],
       );
       expect(find.text('7 / 10'), findsOneWidget);
       expect(find.text('PM'), findsOneWidget);
       expect(find.text('3 / 5'), findsOneWidget);
-      expect(find.text('PV'), findsNothing);
       expect(find.text('99 / 99'), findsNothing);
     });
 
@@ -88,6 +91,7 @@ void main() {
           resourceValues: {'Vida': 6, 'Energia': 2},
           resourceMaxValues: {'Vida': 9, 'Energia': 4},
         ),
+        ['Vida', 'Energia'],
       );
       expect(find.text('6 / 9'), findsOneWidget);
       expect(find.text('Energia'), findsOneWidget);

@@ -54,6 +54,7 @@ import '../../widgets/keyboard_form.dart';
 import '../../app/app_precache.dart';
 import '../../widgets/surge_dialog.dart';
 import '../../widgets/filter_swap.dart';
+import '../../services/sheet_source.dart';
 
 part 'character_status_tab.dart';
 part 'character_em_cena.dart';
@@ -74,7 +75,17 @@ part 'character_compact_bar.dart';
 class CharacterScreen extends StatefulWidget {
   final String characterId;
 
-  const CharacterScreen({super.key, required this.characterId});
+  /// 2.15.0: de onde a ficha vem (null = ficha do jogador [characterId]).
+  final SheetSource? source;
+
+  const CharacterScreen({super.key, required this.characterId, this.source});
+
+  /// 2.15.0: NPC/monstro da campanha, aberto na mesma ficha ("modo NPC").
+  CharacterScreen.npc({super.key, required String campaignId, required String npcId})
+      : characterId = npcId,
+        source = CampaignNpcSheetSource(campaignId: campaignId, npcId: npcId);
+
+  SheetSource get sheetSource => source ?? PlayerSheetSource(characterId);
 
   @override
   State<CharacterScreen> createState() => _CharacterScreenState();
@@ -122,10 +133,11 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final state = context.read<AppState>();
-      state.publishExistingShareCodes();
+      // 2.15.0: NPC não tem sincronização própria.
+      if (!widget.sheetSource.isNpc) state.publishExistingShareCodes();
       // 1.3.101: correção dos nós já desbloqueados sem habilidade ligada.
       final c = _findCharacter(state);
-      if (c != null && syncUnlockedTreeAbilities(c)) state.updateCharacter(c);
+      if (c != null && syncUnlockedTreeAbilities(c)) _saveSheet(c);
       // 2.9.0: ícones de recursos e atributos da ficha aberta.
       if (c != null) precacheSheetIconsAfterFrame(context, c, compact: state.compactMode);
     });
@@ -145,13 +157,9 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
     super.dispose();
   }
 
+  /// 2.15.0: a ficha vem da fonte da tela (jogador ou NPC da campanha).
   @override
-  Character? _findCharacter(AppState state) {
-    for (final c in state.characters) {
-      if (c.id == widget.characterId) return c;
-    }
-    return null;
-  }
+  Character? _findCharacter(AppState state) => widget.sheetSource.find(state);
 
   @override
   RpgSystem? _findSystem(AppState state, Character character) {
@@ -356,10 +364,12 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
         builder: (context) => _sheetBody(context, c: c, system: system, state: state, visible: visible, leftId: leftId, centered: centered, reduceMotion: reduceMotion, width: width, wide: wide, split: split),
       )),
     );
-    return ResourceDeltaScope(events: _resourceDeltas, child: Scaffold(
-      bottomNavigationBar: PlayerTurnBanner(character: c),
+    final npc = widget.sheetSource.isNpc;
+    return SheetSourceScope(source: widget.sheetSource, child: ResourceDeltaScope(events: _resourceDeltas, child: Scaffold(
+      // 2.15.0: o NPC não recebe turno nem pedidos do Mestre.
+      bottomNavigationBar: npc ? null : PlayerTurnBanner(character: c),
       body: body,
-    ));
+    )));
     });
   }
 }
@@ -418,5 +428,8 @@ abstract class _CharacterScreenStateBase extends State<CharacterScreen> {
   // Métodos usados de um arquivo `part` em outro (implementados na classe ou nos mixins).
   Character? _findCharacter(AppState state);
   RpgSystem? _findSystem(AppState state, Character character);
+
+  /// 2.15.0: grava a ficha pela fonte da tela (jogador ou NPC da campanha).
+  Future<void> _saveSheet(Character c) => widget.sheetSource.save(context.read<AppState>(), c);
   String _tabLabel(String id);
 }

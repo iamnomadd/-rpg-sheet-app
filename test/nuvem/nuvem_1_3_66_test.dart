@@ -267,7 +267,7 @@ void main() {
         'lib/screens/campaigns/campaigns_screen.dart': [
           'Não foi possível vincular a ficha. Confira o código e a conexão.',
           'Não foi possível desvincular. Verifique a conexão.',
-          'Não foi possível sincronizar. Verifique a conexão.',
+          // 2.15.0: 'Não foi possível sincronizar. Verifique a conexão.' saiu com "Enviar ao jogador".
           'Não foi possível atualizar os vínculos. Verifique a conexão.',
           // 2.13.0: 'Não foi possível compartilhar. Tente de novo.' saiu junto com a CampaignDetailScreen.
         ],

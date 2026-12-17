@@ -130,12 +130,10 @@ class RpgFileService {
       description: campaign.description,
       characterIds: characters.map((e) => e.id).toList(),
       hiddenCharacterIds: playerPackage ? [] : List<String>.from(campaign.hiddenCharacterIds),
-      npcs: List<String>.from(campaign.npcs),
       npcSheets: playerPackage ? [] : (jsonDecode(jsonEncode(campaign.npcSheets)) as List).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList(),
       locations: List<String>.from(campaign.locations),
       notes: campaign.notes,
       masterNotes: playerPackage ? '' : campaign.masterNotes,
-      sessionNotes: playerPackage ? '' : campaign.sessionNotes,
       sessionRound: playerPackage ? 1 : campaign.sessionRound,
       initiative: playerPackage ? [] : campaign.initiative.map((e) => Map<String, dynamic>.from(e)).toList(),
       conditions: playerPackage ? [] : List<String>.from(campaign.conditions),
@@ -327,12 +325,10 @@ class RpgFileService {
           .where((id) => characterMap.containsKey(id))
           .map((id) => characterMap[id]!)
           .toList(),
-      npcs: List<String>.from(originalCampaign.npcs),
       npcSheets: importedNpcSheets,
       locations: List<String>.from(originalCampaign.locations),
       notes: originalCampaign.notes,
       masterNotes: originalCampaign.masterNotes,
-      sessionNotes: originalCampaign.sessionNotes,
       sessionRound: originalCampaign.sessionRound,
       initiative: originalCampaign.initiative.map((entry) {
         final mapped = Map<String, dynamic>.from(entry);
