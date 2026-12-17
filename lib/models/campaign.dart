@@ -164,7 +164,11 @@ Campaign migrateLegacyCampaign(Map<String, dynamic> json, Campaign campaign) {
   final sessionNotes = '${json['sessionNotes'] ?? ''}';
   if (sessionNotes.trim().isNotEmpty) {
     final block = '$legacySessionNotesHeader\n$sessionNotes';
-    campaign.masterNotes = campaign.masterNotes.trim().isEmpty ? block : '${campaign.masterNotes}\n\n$block';
+    // 2.16.0: um aparelho na versão antiga pode salvar de novo o mesmo
+    // sessionNotes; se o bloco já está nas notas, não duplica.
+    if (!campaign.masterNotes.contains(block)) {
+      campaign.masterNotes = campaign.masterNotes.trim().isEmpty ? block : '${campaign.masterNotes}\n\n$block';
+    }
   }
   return campaign;
 }

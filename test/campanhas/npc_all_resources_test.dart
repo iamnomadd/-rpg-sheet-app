@@ -4,85 +4,14 @@ import 'package:provider/provider.dart';
 import 'package:rpg_sheet_app/models/campaign.dart';
 import 'package:rpg_sheet_app/models/character.dart';
 import 'package:rpg_sheet_app/models/rpg_system.dart';
-import 'package:rpg_sheet_app/screens/campaigns/initiative_tools.dart';
 import 'package:rpg_sheet_app/screens/character/character_screen.dart';
 import 'package:rpg_sheet_app/screens/character/resource_quick_adjust.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  group('npcSecondaryResourceNames', () {
-    test('sistema com vários recursos: os secundários na ordem do sistema', () {
-      expect(
-        npcSecondaryResourceNames(
-          systemResources: ['Vida', 'PV temporarios', 'Energia', 'Êxtase'],
-          values: {'Vida': 10, 'Energia': 0},
-          maxValues: {'Vida': 10, 'Energia': 0},
-        ),
-        ['PV temporarios', 'Energia', 'Êxtase'],
-      );
-    });
-
-    test("sistema sem Energia não mostra a 'Energia' 0/0 criada pelo fromJson", () {
-      expect(
-        npcSecondaryResourceNames(
-          systemResources: ['PV', 'PM'],
-          values: {'PV': 7, 'PM': 3, 'Vida': 7, 'Energia': 0},
-          maxValues: {'PV': 10, 'PM': 5, 'Vida': 10, 'Energia': 0},
-        ),
-        ['PM'],
-      );
-    });
-
-    test('chave extra com valor fora do sistema entra', () {
-      expect(
-        npcSecondaryResourceNames(
-          systemResources: ['PV', 'PM'],
-          values: {'PM': 3, 'Escudo': 3, 'Vazio': 0},
-          maxValues: {'PM': 5, 'Vazio': 0},
-        ),
-        ['PM', 'Escudo'],
-      );
-      expect(
-        npcSecondaryResourceNames(systemResources: ['PV'], values: {'Carga': 0}, maxValues: {'Carga': 4}),
-        ['Carga'],
-      );
-    });
-
-    test('chave de vida nunca entra', () {
-      expect(
-        npcSecondaryResourceNames(
-          systemResources: ['Vida', 'PV', ' pv '],
-          values: {'Vida': 5, 'PV': 5},
-          maxValues: {'Vida': 5, 'PV': 5},
-        ),
-        isEmpty,
-      );
-    });
-
-    test('sistema não encontrado: todas as chaves que não são de vida', () {
-      expect(
-        npcSecondaryResourceNames(
-          systemResources: null,
-          values: {'Vida': 5, 'Energia': 0, 'Fúria': 2},
-          maxValues: {'Vida': 5, 'Energia': 0, 'Fúria': 4},
-        ),
-        ['Energia', 'Fúria'],
-      );
-    });
-
-    test('sem duplicatas (trim + minúsculas)', () {
-      expect(
-        npcSecondaryResourceNames(
-          systemResources: ['Mana', ' mana', 'Energia'],
-          values: {'MANA': 3, 'energia ': 1},
-          maxValues: {'MANA': 5},
-        ),
-        ['Mana', 'Energia'],
-      );
-    });
-  });
-
+  // 2.16.0: npcSecondaryResourceNames saiu (sem uso); os recursos extras do
+  // NPC agora vêm de sheetResourceNames (test/tema/visual_2_16_0_test.dart).
   testWidgets('ficha do NPC mostra todos os recursos do sistema e tocar abre o diálogo', (tester) async {
     tester.view.physicalSize = const Size(800, 3000);
     tester.view.devicePixelRatio = 1;

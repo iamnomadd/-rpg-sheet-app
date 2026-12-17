@@ -13,6 +13,7 @@ import '../../app/abyss_skill_art.dart';
 import '../../app/abyss_tab_art.dart';
 import '../../app/abyss_theme.dart';
 import '../../app/wide_layout.dart';
+import '../../widgets/grid_rows.dart';
 import '../../app/condition_presets.dart';
 import '../../models/campaign.dart';
 import '../../models/character.dart';
@@ -38,6 +39,7 @@ import '../../widgets/surge_dialog.dart';
 import '../../widgets/filter_swap.dart';
 
 part 'master_screen.dart';
+part 'master_layout.dart';
 part 'master_summary.dart';
 part 'master_players.dart';
 part 'master_npcs.dart';

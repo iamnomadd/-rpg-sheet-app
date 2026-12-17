@@ -34,8 +34,8 @@ Character _character({bool pinned = false}) => Character(
       },
     );
 
-Future<AppState> _pump(WidgetTester tester, {Character? character, double height = 2400}) async {
-  tester.view.physicalSize = Size(800, height);
+Future<AppState> _pump(WidgetTester tester, {Character? character, double height = 2400, double width = 800}) async {
+  tester.view.physicalSize = Size(width, height);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   SharedPreferences.setMockInitialValues({'auto_sync': false});
@@ -166,7 +166,11 @@ void main() {
       expect(_card('attributes'), findsNothing);
       expect(_card('skillTree'), findsOneWidget);
       expect(find.byKey(const ValueKey('general-skill-tree')), findsOneWidget);
-      expect(tester.getTopLeft(_card('health')).dy, lessThan(tester.getTopLeft(_card('combatCharacter')).dy));
+      // 2.16.0: em 600 px ou mais (esta tela tem 800) o 2D fica ao lado das
+      // barras de Vida e Energia; a ordem empilhada é a do celular.
+      final row = find.byKey(const ValueKey('general-item-combat-row'));
+      expect(find.descendant(of: row, matching: _card('health')), findsOneWidget);
+      expect(find.descendant(of: row, matching: _card('combatCharacter')), findsOneWidget);
       await _finish(tester);
     });
 

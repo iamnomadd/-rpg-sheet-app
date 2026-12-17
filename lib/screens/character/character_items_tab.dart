@@ -458,12 +458,8 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> with SingleTicke
           ))
     ];
     final cards = widget.items.isEmpty ? 0 : visibleEntries.length;
-    return ListView.builder(
-      padding: EdgeInsets.fromLTRB(compact ? 10 : 16, compact ? 10 : 14, compact ? 10 : 16, 28),
-      itemCount: head.length + cards,
-      itemBuilder: (context, position) {
-            if (position < head.length) return head[position];
-            final entry = visibleEntries[position - head.length];
+    Widget cardAt(int index) {
+            final entry = visibleEntries[index];
             final item = entry.value;
             final detail = widget.details[item] ?? const <String, dynamic>{};
             final category = detail['category']?.toString() ?? 'Outro';
@@ -576,7 +572,17 @@ class _CharacterItemsTabState extends State<_CharacterItemsTab> with SingleTicke
                 ),
               ),
             ));
-      },
-    );
+    }
+    // 2.16.0: a partir do tablet, grade de 2 colunas (pela largura da lista).
+    return LayoutBuilder(builder: (context, constraints) {
+      final columns = sheetListColumns(constraints.maxWidth);
+      return ListView.builder(
+        padding: EdgeInsets.fromLTRB(compact ? 10 : 16, compact ? 10 : 14, compact ? 10 : 16, 28),
+        itemCount: head.length + gridRowCount(cards, columns),
+        itemBuilder: (context, position) => position < head.length
+            ? head[position]
+            : gridRow(row: position - head.length, columns: columns, items: cards, build: cardAt, gap: compact ? 6 : cardSpacing),
+      );
+    });
   }
 }

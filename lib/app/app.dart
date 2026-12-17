@@ -256,8 +256,28 @@ class _MainTabsShellState extends State<MainTabsShell> {
     final destinations = mainTabs(masterToolsEnabled: masterToolsEnabled);
     final pages = [for (final tab in destinations) widget.pageBuilder(tab.role)];
     final reduceMotion = reduceAnimations || MediaQuery.maybeDisableAnimationsOf(context) == true;
-    return UpdateAvailableListener(child: Scaffold(
-      body: NotificationListener<ScrollStartNotification>(
+    // 2.16.0: no desktop (≥ 1100), menu lateral fixo no lugar da barra
+    // inferior. A estrutura do corpo não muda entre as faixas (o PageView
+    // fica no mesmo lugar), então as páginas e a aba aberta continuam.
+    final desktop = isDesktopWidth(MediaQuery.sizeOf(context).width);
+    Widget cell(int value, int safeIndex, {required bool side}) {
+      final item = destinations[value];
+      return InkWell(
+        key: side ? ValueKey('side-menu-${item.role}') : null,
+        onTap: () => _goTo(value, safeIndex, reduceMotion),
+        child: AbyssTabCell(
+          selected: value == safeIndex,
+          reduceMotion: reduceMotion,
+          fill: !side,
+          margin: side ? const EdgeInsets.symmetric(horizontal: 8, vertical: 4) : const EdgeInsets.symmetric(horizontal: 3, vertical: 8),
+          padding: side ? const EdgeInsets.symmetric(vertical: 10) : EdgeInsets.zero,
+          icon: (color, _) => Icon(themedMainIcon(themeId, item.role), size: 24, color: color),
+          label: item.label,
+          labelStyle: Theme.of(context).textTheme.labelSmall,
+        ),
+      );
+    }
+    final pageView = NotificationListener<ScrollStartNotification>(
         onNotification: (notification) => _tapTarget.handleScrollStart(notification, _syncWithPage),
         child: PageView(
           controller: controller,
@@ -273,8 +293,35 @@ class _MainTabsShellState extends State<MainTabsShell> {
             for (var i = 0; i < pages.length; i++) PageTickerMode(controller: controller, index: i, child: KeepAlivePage(child: RepaintBoundary(child: pages[i]))),
           ],
         ),
-      ),
-      bottomNavigationBar: Material(
+      );
+    return UpdateAvailableListener(child: Scaffold(
+      body: Row(children: [
+        if (desktop)
+          Material(
+            key: const ValueKey('main-side-menu'),
+            color: AbyssPalette.of(context).bar,
+            child: SafeArea(
+              right: false,
+              child: Container(
+                width: kSideMenuWidth,
+                decoration: BoxDecoration(border: Border(right: BorderSide(color: AbyssPalette.of(context).gold.withValues(alpha: .8)))),
+                child: ValueListenableBuilder<int>(
+                  valueListenable: index,
+                  builder: (context, current, _) {
+                    final safeIndex = current >= pages.length ? pages.length - 1 : current;
+                    ErrorReporter.currentScreen = destinations[safeIndex].role;
+                    return ListView(padding: const EdgeInsets.symmetric(vertical: 12), children: [
+                      for (var value = 0; value < destinations.length; value++) cell(value, safeIndex, side: true),
+                    ]);
+                  },
+                ),
+              ),
+            ),
+          ),
+        // A página fica sempre na mesma posição (chave fixa).
+        Expanded(key: const ValueKey('main-pages'), child: pageView),
+      ]),
+      bottomNavigationBar: desktop ? null : Material(
         color: Theme.of(context).navigationBarTheme.backgroundColor ?? Theme.of(context).colorScheme.surface,
         child: SafeArea(
           top: false,
@@ -290,24 +337,7 @@ class _MainTabsShellState extends State<MainTabsShell> {
                 // 2.0.0: tela atual para o monitoramento de erros (só o papel da aba).
                 ErrorReporter.currentScreen = destinations[safeIndex].role;
                 return Row(
-                  children: List.generate(destinations.length, (value) {
-                    final item = destinations[value];
-                    final selected = value == safeIndex;
-                    return Expanded(
-                      child: InkWell(
-                        onTap: () => _goTo(value, safeIndex, reduceMotion),
-                        child: AbyssTabCell(
-                          selected: selected,
-                          reduceMotion: reduceMotion,
-                          fill: true,
-                          margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 8),
-                          icon: (color, _) => Icon(themedMainIcon(themeId, item.role), size: 24, color: color),
-                          label: item.label,
-                          labelStyle: Theme.of(context).textTheme.labelSmall,
-                        ),
-                      ),
-                    );
-                  }),
+                  children: List.generate(destinations.length, (value) => Expanded(child: cell(value, safeIndex, side: false))),
                 );
               },
             )),

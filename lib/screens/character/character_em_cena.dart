@@ -400,6 +400,12 @@ class _GeneralTab extends StatelessWidget {
     // 2.15.0: no modo NPC não há personagem 2D.
     final npc = SheetSourceScope.isNpc(context);
     final visible = _normalizedGeneralOrder(character).where((id) => !character.hiddenGeneralCards.contains(id) && !(npc && id == 'combatCharacter')).toList();
+    // 2.16.0: a partir do tablet, o personagem 2D e as barras de recursos
+    // (Vida e Energia) ficam lado a lado, no lugar do 2D.
+    return LayoutBuilder(builder: (context, constraints) {
+    final bars = isTabletOrLarger(constraints.maxWidth) && visible.contains('combatCharacter')
+        ? [for (final id in visible) if (id == 'health' || id == 'energy') id]
+        : const <String>[];
     return SingleChildScrollView(
       key: const ValueKey('em-cena-scroll'),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -421,13 +427,32 @@ class _GeneralTab extends StatelessWidget {
             ),
           ),
         for (final id in visible)
-          Padding(
-            key: ValueKey('general-item-$id'),
-            padding: const EdgeInsets.only(bottom: 10),
-            child: _summaryCard(context, id),
-          ),
+          if (bars.isNotEmpty && id == 'combatCharacter')
+            Padding(
+              key: const ValueKey('general-item-combat-row'),
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: KeyedSubtree(key: ValueKey('general-item-$id'), child: _summaryCard(context, id))),
+                const SizedBox(width: 10),
+                Expanded(child: Column(children: [
+                  for (final (i, bar) in bars.indexed)
+                    Padding(
+                      key: ValueKey('general-item-$bar'),
+                      padding: EdgeInsets.only(bottom: i == bars.length - 1 ? 0 : 10),
+                      child: _summaryCard(context, bar),
+                    ),
+                ])),
+              ]),
+            )
+          else if (!bars.contains(id))
+            Padding(
+              key: ValueKey('general-item-$id'),
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _summaryCard(context, id),
+            ),
       ]),
     );
+    });
   }
 }
 

@@ -40,6 +40,7 @@ import '../campaigns/initiative_tools.dart';
 import '../../widgets/attribute_dice.dart';
 import '../../widgets/tap_page_target.dart';
 import '../../widgets/card_spacing.dart';
+import '../../widgets/grid_rows.dart';
 import '../../widgets/dispose_on_removed.dart';
 import '../../widgets/text_growth.dart';
 import '../../widgets/page_ticker_mode.dart';
@@ -333,7 +334,8 @@ class _CharacterScreenState extends _CharacterScreenStateBase with _CharacterScr
     // pode dividir a tela em duas colunas.
     return LayoutBuilder(builder: (context, constraints) {
     final width = constraints.maxWidth;
-    final wide = isWideWidth(width);
+    // 2.16.0: o modo dividido também vale no tablet deitado (≥ 900, deitado).
+    final wide = allowsSplitSheet(width, constraints.hasBoundedHeight ? constraints.maxHeight : MediaQuery.sizeOf(context).height);
     // 1.3.96: só as abas que se aplicam (a ordem salva não muda).
     final visible = _normalizedTabOrder(c).where((id) => characterTabApplies(id, c, system)).toList();
     _lastVisible = visible;

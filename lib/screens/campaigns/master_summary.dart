@@ -5,7 +5,7 @@ part of 'campaigns_screen.dart';
 // locais vieram do antigo Painel do Mestre (MasterToolsScreen, apagado).
 extension _MasterSummary on _MasterScreenState {
   Widget _summary(BuildContext context, AppState state, Campaign c) =>
-      ListView(padding: const EdgeInsets.all(16), children: [
+      ListView(key: const PageStorageKey('master-summary'), padding: const EdgeInsets.all(16), children: [
         _masterStatusCard(context, c),
         if (c.description.isNotEmpty)
           Padding(
@@ -40,7 +40,7 @@ extension _MasterSummary on _MasterScreenState {
                     '${c.initiative.length} na iniciativa • ${c.conditions.length} condições'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
-                  _tabs.animateTo(3);
+                  _showTab('session');
                 })),
         Card(
             key: const ValueKey('summary-scene'),

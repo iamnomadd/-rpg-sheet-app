@@ -54,6 +54,7 @@ class _AttributesResourcesTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final themeId = context.select<AppState, String>((s) => s.themeId);
+    final resources = sheetResourceNames(system, character, npc: SheetSourceScope.isNpc(context));
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -112,9 +113,9 @@ class _AttributesResourcesTab extends StatelessWidget {
         const SizedBox(height: 24),
         const AbyssTabTitle('Recursos'),
         const SizedBox(height: 10),
-        if (system.resources.isEmpty)
+        if (resources.isEmpty)
           const Text('Este sistema não possui recursos configurados.'),
-        ...system.resources.map((name) {
+        ...resources.map((name) {
           final value = character.resourceValues[name] ?? 0;
           final max = character.resourceMaxValues[name] ?? 0;
           final progress = max <= 0 ? 0.0 : (value / max).clamp(0.0, 1.0);
@@ -197,4 +198,19 @@ class _ThemedResourceBar extends StatelessWidget {
       child: AbyssResourceBar(value: value, secondary: secondary, colors: abyssResourceBarColors(resourceName)),
     );
   }
+}
+
+/// 2.16.0: recursos da aba Status. Os do sistema e, no modo NPC, também os
+/// salvos na ficha que não existem no sistema (NPCs antigos), depois deles.
+/// Extras zerados (atual e máximo 0) ficam de fora. O sistema não muda.
+List<String> sheetResourceNames(RpgSystem system, Character c, {required bool npc}) {
+  if (!npc) return system.resources;
+  final extras = <String>[];
+  for (final name in [...c.resourceValues.keys, ...c.resourceMaxValues.keys]) {
+    if (name.trim().isEmpty || system.resources.contains(name) || extras.contains(name)) continue;
+    // Sem a 'Energia' 0/0 que o fromJson cria nas fichas sem esse recurso.
+    if ((c.resourceValues[name] ?? 0) == 0 && (c.resourceMaxValues[name] ?? 0) == 0) continue;
+    extras.add(name);
+  }
+  return [...system.resources, ...extras];
 }
