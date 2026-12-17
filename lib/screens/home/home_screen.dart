@@ -12,6 +12,7 @@ import '../../models/character.dart';
 import '../../models/rpg_system.dart';
 import '../character/character_screen.dart';
 import '../../widgets/card_spacing.dart';
+import '../../widgets/grid_rows.dart';
 import '../../widgets/load_warning_banner.dart';
 import '../../app/wide_layout.dart';
 import '../../widgets/grimorio_notice.dart';
@@ -141,12 +142,17 @@ class HomeScreen extends StatelessWidget {
                       child: Center(child: _EmptyState(onCreate: () => _newCharacter(context), onCreateExample: () => _newExampleCharacter(context), onImport: () => _importCharacter(context))),
                     ),
                   ))
-                : ListView.builder(
+                // 2.16.0: grade de 2 colunas no tablet e 3 no desktop (pela
+                // largura da tela); no celular, a lista de sempre.
+                : Builder(builder: (context) {
+                    final columns = homeGridColumns(MediaQuery.sizeOf(context).width);
+                    final rows = gridRowCount(state.characters.length, columns);
+                    return ListView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
                     // Contador + fichas + bloco de criação no fim da lista.
-                    itemCount: state.characters.length + 2,
+                    itemCount: rows + 2,
                     itemBuilder: (_, index) {
-                      if (index == state.characters.length + 1) {
+                      if (index == rows + 1) {
                         return _EmptyState.more(onCreate: () => _newCharacter(context), onCreateExample: () => _newExampleCharacter(context), onImport: () => _importCharacter(context));
                       }
                       if (index == 0) {
@@ -160,10 +166,16 @@ class HomeScreen extends StatelessWidget {
                           ),
                         );
                       }
-                      final character = state.characters[index - 1];
-                      return _CharacterCard(character: character);
+                      return gridRow(
+                        row: index - 1,
+                        columns: columns,
+                        items: state.characters.length,
+                        gap: cardSpacing,
+                        build: (i) => _CharacterCard(key: ValueKey('home-card-${state.characters[i].id}'), character: state.characters[i]),
+                      );
                     },
-                  )),
+                  );
+                  })),
         ])),
       ),
     );
@@ -394,7 +406,7 @@ class _EmptyState extends StatelessWidget {
 class _CharacterCard extends StatelessWidget {
   final Character character;
 
-  const _CharacterCard({required this.character});
+  const _CharacterCard({super.key, required this.character});
 
   @override
   Widget build(BuildContext context) {

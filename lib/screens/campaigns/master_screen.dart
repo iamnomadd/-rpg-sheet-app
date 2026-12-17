@@ -7,8 +7,20 @@ class MasterScreen extends StatefulWidget {
 }
 
 class _MasterScreenState extends State<MasterScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
+  /// Abas do celular e do tablet (as 5; ver master_layout.dart).
   late final TabController _tabs;
+  /// 2.16.0: abas do painel direito no desktop e do terceiro painel no
+  /// desktop largo.
+  late final TabController _deskTabs;
+  late final TabController _wideTabs;
+  /// 2.16.0: aba aberta (id), guardada entre as faixas, e o número de
+  /// painéis do último build.
+  String _tabId = 'summary';
+  int? _panes;
+  bool _syncingTabs = false;
+  /// 2.16.0: jogador mostrado na HUD, por campanha.
+  final _hudIndex = <String, int>{};
   String? _campaignId;
   Timer? _syncTimer;
   bool _syncBusy = false;
@@ -18,7 +30,9 @@ class _MasterScreenState extends State<MasterScreen>
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 5, vsync: this);
+    _tabs = _trackTabs(TabController(length: _masterTabIds.length, vsync: this), _masterTabIds);
+    _deskTabs = _trackTabs(TabController(length: _deskTabIds.length, vsync: this), _deskTabIds);
+    _wideTabs = _trackTabs(TabController(length: _wideTabIds.length, vsync: this), _wideTabIds);
     _scheduleAutoSync(const Duration(seconds: 1));
   }
 
@@ -33,6 +47,8 @@ class _MasterScreenState extends State<MasterScreen>
   void dispose() {
     _syncTimer?.cancel();
     _tabs.dispose();
+    _deskTabs.dispose();
+    _wideTabs.dispose();
     super.dispose();
   }
 
@@ -169,6 +185,11 @@ class _MasterScreenState extends State<MasterScreen>
         : state.campaigns.first.id;
     _campaignId = id;
     final c = state.campaigns.firstWhere((x) => x.id == id);
+    // 2.16.0: 1 painel (celular e tablet), 2 (desktop) ou 3 (desktop largo).
+    final width = MediaQuery.sizeOf(context).width;
+    final panes = masterPaneCount(width);
+    _syncTabsFor(panes);
+    final header = _campaignHeader(context, state, c);
     return Scaffold(
       appBar: AppBar(title: const Text('Mestre'), actions: [
         IconButton(
@@ -176,61 +197,14 @@ class _MasterScreenState extends State<MasterScreen>
             onPressed: () => _createCampaign(context),
             icon: const Icon(Icons.add))
       ]),
-      body: CenteredContent(child: Column(children: [
-        Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
-            child: InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: () => _selectCampaign(context, state.campaigns),
-                child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 10),
-                    child: Row(children: [
-                      const AbyssArtIcon('assets/icons/action/item_book.webp'),
-                      const SizedBox(width: 10),
-                      Expanded(
-                          child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                            Text(c.name,
-                                style: Theme.of(context).textTheme.titleLarge),
-                            Text('Trocar campanha',
-                                style: Theme.of(context).textTheme.bodySmall)
-                          ])),
-                      const Icon(Icons.keyboard_arrow_down),
-                    ])))),
-        TabBar(
-            controller: _tabs,
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            // 1.3.86: ilustrações nas abas (regras das abas da ficha).
-            tabs: [
-              for (final (i, (label, path, id, icon)) in <(String, String, String, IconData)>[
-                ('Resumo', abyssMasterArt('master_campaigns'), 'master_campaigns', Icons.dashboard_outlined),
-                ('Jogadores', abyssMasterArt('master_players'), 'master_players', Icons.people_outline),
-                ('NPCs', abyssMasterArt('master_npcs'), 'master_npcs', Icons.person_search_outlined),
-                ('Sessão', abyssMasterArt('master_session'), 'master_session', Icons.sports_martial_arts_outlined),
-                ('Notas', abyssSectionArt('sections')!, 'section_sections', Icons.notes_outlined),
-              ].indexed)
-                Tab(
-                    icon: AbyssTabBarArt(
-                        controller: _tabs,
-                        index: i,
-                        path: path,
-                        id: id,
-                        fallbackIcon: icon),
-                    text: label),
-            ]),
-        const Divider(height: 1),
-        Expanded(
-            child: TabBarView(controller: _tabs, children: [
-          _summary(context, state, c),
-          _players(context, state, c),
-          _npcs(context, c),
-          _session(context, state, c),
-          _notes(context, c)
-        ])),
-      ])),
+      body: panes == 1
+          ? CenteredContent(child: Column(children: [
+              header,
+              _tabBar(_tabs, _masterTabIds),
+              const Divider(height: 1),
+              Expanded(child: _tabView(context, state, c, _tabs, _masterTabIds, hudPageSize: playerHudPageSize(width))),
+            ]))
+          : _panesLayout(context, state, c, header, panes),
     );
   }
 }

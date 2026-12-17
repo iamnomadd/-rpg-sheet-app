@@ -2,7 +2,7 @@ part of 'campaigns_screen.dart';
 
 // 2.15.0 — HUD dos jogadores vinculados (antes, a lista "Vínculos remotos").
 //
-// Um card por vez: avatar (retrato, se houver; senão um ícone), nome, status
+// Um card por vez (2.16.0: um par no tablet; todos no desktop): avatar (retrato, se houver; senão um ícone), nome, status
 // da sincronização, menu ⋮ e as barras dos recursos do sistema do personagem
 // (na ordem e nas cores dos recursos da ficha). Losangos embaixo mostram
 // quantos jogadores há e qual está na tela; tocar num losango troca. Arrastar
@@ -20,12 +20,27 @@ class _PlayerHud extends StatefulWidget {
   final void Function(Map<String, dynamic> link) onOpen;
   final void Function(Map<String, dynamic> link) onUnlink;
 
+  /// 2.16.0: jogadores por vez (2 a partir do tablet: um par lado a lado).
+  final int pageSize;
+
+  /// 2.16.0: todos os jogadores empilhados, sem arrastar (Mestre no desktop).
+  final bool showAll;
+
+  /// 2.16.0: jogador mostrado (guardado pelo Mestre, para não se perder ao
+  /// girar ou redimensionar a tela) e o aviso quando ele muda.
+  final int initialIndex;
+  final ValueChanged<int>? onIndexChanged;
+
   const _PlayerHud({
     super.key,
     required this.links,
     required this.systems,
     required this.onOpen,
     required this.onUnlink,
+    this.pageSize = 1,
+    this.showAll = false,
+    this.initialIndex = 0,
+    this.onIndexChanged,
   });
 
   @override
@@ -33,7 +48,8 @@ class _PlayerHud extends StatefulWidget {
 }
 
 class _PlayerHudState extends State<_PlayerHud> with SingleTickerProviderStateMixin {
-  int _index = 0;
+  /// Primeiro jogador mostrado (o par é o que contém este jogador).
+  late int _index = widget.initialIndex;
   double _drag = 0;
   late final FilterSwap _swap = FilterSwap(vsync: this, onChanged: () {
     if (mounted) setState(() {});
@@ -45,16 +61,20 @@ class _PlayerHudState extends State<_PlayerHud> with SingleTickerProviderStateMi
     super.dispose();
   }
 
-  List<String> get _ids => [
-        for (final (i, link) in widget.links.indexed) '${link['shareCode'] ?? ''}#$i',
-      ];
+  int get _size => widget.pageSize < 1 ? 1 : widget.pageSize;
+  int get _pages => gridRowCount(widget.links.length, _size);
+  int get _page => (_index ~/ _size).clamp(0, _pages - 1);
 
-  /// Vai para o jogador [target] (fora da lista: nada muda).
+  List<String> get _ids => [for (var p = 0; p < _pages; p++) 'page-$p'];
+
+  /// Vai para a página (jogador ou par) [target]; fora da lista, nada muda.
   void _go(int target) {
     final ids = _ids;
-    if (target < 0 || target >= ids.length || target == _index) return;
-    _swap.change(from: ids[_index.clamp(0, ids.length - 1)], to: ids[target], order: ids, reduceMotion: surgeReduceMotion(context));
-    setState(() => _index = target);
+    final from = _page;
+    if (target < 0 || target >= ids.length || target == from) return;
+    _swap.change(from: ids[from], to: ids[target], order: ids, reduceMotion: surgeReduceMotion(context));
+    setState(() => _index = target * _size);
+    widget.onIndexChanged?.call(_index);
   }
 
   void _endDrag(DragEndDetails details) {
@@ -63,20 +83,32 @@ class _PlayerHudState extends State<_PlayerHud> with SingleTickerProviderStateMi
     _drag = 0;
     // Arrastar para a esquerda mostra o próximo (a carta sai pela esquerda).
     if (distance <= -playerHudSwipeDistance || velocity <= -playerHudSwipeVelocity) {
-      _go(_index + 1);
+      _go(_page + 1);
     } else if (distance >= playerHudSwipeDistance || velocity >= playerHudSwipeVelocity) {
-      _go(_index - 1);
+      _go(_page - 1);
     }
   }
 
+  Widget _card(Map<String, dynamic> link) => _PlayerHudCard(
+        key: ValueKey('player-hud-card-${link['shareCode']}'),
+        link: link,
+        systems: widget.systems,
+        onOpen: () => widget.onOpen(link),
+        onUnlink: () => widget.onUnlink(link),
+      );
+
   @override
   Widget build(BuildContext context) {
+    final links = widget.links;
+    if (links.isEmpty) return const SizedBox.shrink();
+    if (_index >= links.length) _index = links.length - 1;
+    if (widget.showAll) {
+      return Column(key: const ValueKey('player-hud-all'), mainAxisSize: MainAxisSize.min, children: [for (final link in links) _card(link)]);
+    }
     final ids = _ids;
-    if (ids.isEmpty) return const SizedBox.shrink();
-    if (_index >= ids.length) _index = ids.length - 1;
-    // Durante a saída, o card que sai continua sendo o anterior.
-    final shown = ids.indexOf(_swap.shown(ids[_index]));
-    final link = widget.links[shown < 0 ? _index : shown];
+    // Durante a saída, a página que sai continua sendo a anterior.
+    final shownId = ids.indexOf(_swap.shown(ids[_page]));
+    final page = shownId < 0 ? _page : shownId;
     return Column(mainAxisSize: MainAxisSize.min, children: [
       GestureDetector(
         key: const ValueKey('player-hud-card'),
@@ -86,13 +118,7 @@ class _PlayerHudState extends State<_PlayerHud> with SingleTickerProviderStateMi
         onHorizontalDragEnd: _endDrag,
         child: FilterSwapItem(
           swap: _swap,
-          child: _PlayerHudCard(
-            key: ValueKey('player-hud-card-${link['shareCode']}'),
-            link: link,
-            systems: widget.systems,
-            onOpen: () => widget.onOpen(link),
-            onUnlink: () => widget.onUnlink(link),
-          ),
+          child: gridRow(row: page, columns: _size, items: links.length, gap: cardSpacing, build: (i) => _card(links[i])),
         ),
       ),
       if (ids.length > 1)
@@ -100,7 +126,12 @@ class _PlayerHudState extends State<_PlayerHud> with SingleTickerProviderStateMi
           padding: const EdgeInsets.only(top: 2, bottom: 6),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             for (var i = 0; i < ids.length; i++)
-              _HudDiamond(key: ValueKey('player-hud-dot-$i'), active: i == _index, label: 'Jogador ${i + 1} de ${ids.length}', onTap: () => _go(i)),
+              _HudDiamond(
+                key: ValueKey('player-hud-dot-$i'),
+                active: i == _page,
+                label: _size == 1 ? 'Jogador ${i + 1} de ${ids.length}' : 'Par ${i + 1} de ${ids.length}',
+                onTap: () => _go(i),
+              ),
           ]),
         ),
     ]);

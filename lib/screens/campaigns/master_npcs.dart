@@ -13,7 +13,7 @@ extension _MasterNpcs on _MasterScreenState {
               builder: (_) => CharacterScreen.npc(campaignId: c.id, npcId: npcId)));
 
   Widget _npcs(BuildContext context, Campaign c) {
-    return LazyListView(padding: const EdgeInsets.all(16), children: [
+    return LazyListView(key: const PageStorageKey('master-npcs'), padding: const EdgeInsets.all(16), children: [
       Row(children: [
         Expanded(
             child:

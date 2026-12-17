@@ -240,7 +240,7 @@ void main() {
     });
   }
 
-  testWidgets('tela inicial em 1920: conteúdo e barra inferior com no máximo 820 px', (tester) async {
+  testWidgets('tela inicial em 1920: conteúdo com no máximo 820 px; menu lateral no lugar da barra inferior (2.16.0)', (tester) async {
     final controller = PageController();
     final index = ValueNotifier<int>(0);
     addTearDown(controller.dispose);
@@ -249,12 +249,13 @@ void main() {
     final body = find.descendant(of: find.byType(HomeScreen), matching: find.byType(CenteredContent));
     expect(body, findsWidgets);
     expect(tester.getSize(find.descendant(of: body.first, matching: find.byType(Column)).first).width, lessThanOrEqualTo(kContentMaxWidth));
-    final cells = tester.widgetList(find.byType(AbyssTabCell)).length;
-    expect(cells, greaterThan(0));
-    final first = tester.getTopLeft(find.byType(AbyssTabCell).first).dx;
-    final last = tester.getTopRight(find.byType(AbyssTabCell).last).dx;
-    expect(last - first, lessThanOrEqualTo(kContentMaxWidth));
-    expect(first, greaterThan((1920 - kContentMaxWidth) / 2 - 1), reason: 'centralizada');
+    // 2.16.0: no desktop (1100 px ou mais) os destinos ficam no menu lateral.
+    final side = find.byKey(const ValueKey('main-side-menu'));
+    expect(side, findsOneWidget);
+    expect(tester.widget<Scaffold>(find.byType(Scaffold).first).bottomNavigationBar, isNull);
+    final cells = find.descendant(of: side, matching: find.byType(AbyssTabCell));
+    expect(cells, findsWidgets);
+    expect(tester.widgetList(find.byType(AbyssTabCell)).length, tester.widgetList(cells).length);
     await _finish(tester);
   });
 }

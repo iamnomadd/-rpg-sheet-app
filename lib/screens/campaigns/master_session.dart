@@ -16,7 +16,7 @@ extension _MasterSession on _MasterScreenState {
         c.combatActive && participants.isNotEmpty ? participants[activeIndex] : null;
     final done = participants.where((e) => e['done'] == true).length;
     return ListView(
-        key: const ValueKey('master-session'),
+        key: const PageStorageKey('master-session'),
         padding: const EdgeInsets.all(16),
         children: spacedCards([
           Card(
@@ -463,7 +463,7 @@ extension _MasterSession on _MasterScreenState {
   // 2.15.0: as notas ficam só aqui. O texto das antigas "Notas rápidas da
   // sessão" foi migrado para as notas privadas (Campaign.fromJson).
   Widget _notes(BuildContext context, Campaign c) =>
-      ListView(padding: const EdgeInsets.all(16), children: [
+      ListView(key: const PageStorageKey('master-notes'), padding: const EdgeInsets.all(16), children: [
         Card(
             margin: cardSpacingMargin,
             child: ListTile(

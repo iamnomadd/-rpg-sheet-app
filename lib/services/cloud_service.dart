@@ -8,6 +8,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils/error_message.dart';
 
+part 'cloud_shared_characters.dart';
+
 class CloudRequestException implements Exception {
   final int? statusCode;
   final String message;
@@ -356,7 +358,6 @@ class CloudService {
     return updated;
   }
 
-
   /// Pede o e-mail de recuperação de senha (POST /auth/v1/recover). O link
   /// volta para [authCallbackUrl] (no Web, a origem do próprio site). A
   /// resposta não diz se a conta existe.
@@ -448,7 +449,6 @@ class CloudService {
     return updated;
   }
 
-
   static Future<void> uploadBackup(CloudSession session, Map<String, dynamic> payload, {DateTime? expectedCloudUpdatedAt}) async {
     if (!configured) throw AppMessageException('Supabase ainda não configurado neste site.');
     if (expectedCloudUpdatedAt != null) {
@@ -483,28 +483,19 @@ class CloudService {
     return CloudSnapshot(payload:Map<String,dynamic>.from(payload),updatedAt:DateTime.tryParse(row['updated_at']?.toString()??'')?.toUtc());
   }
 
-
-  static Future<void> publishCharacter(CloudSession session, Map<String, dynamic> snapshot, String shareCode) async {
-    await _request('POST', Uri.parse('$supabaseUrl/rest/v1/rpg_shared_characters?on_conflict=owner_id,character_id'), headers: {
-      'Authorization': 'Bearer ${session.accessToken}',
-      'Prefer': 'resolution=merge-duplicates,return=minimal',
-    }, body: {'owner_id': session.userId, 'character_id': snapshot['id'], 'share_code': shareCode, 'snapshot': snapshot, 'updated_at': DateTime.now().toUtc().toIso8601String()});
-  }
-
-  static Future<Map<String,dynamic>?> lookupSharedCharacter(CloudSession session,String code) async {
-    final decoded=await _rawRequest('POST',Uri.parse('$supabaseUrl/rest/v1/rpc/resolve_rpg_share_code'),headers:{'Authorization':'Bearer ${session.accessToken}'},body:{'p_code':code.trim().toUpperCase()});
-    if(decoded is! List || decoded.isEmpty) return null;
-    return Map<String,dynamic>.from(decoded.first as Map);
-  }
-
+  // 2.16.0: compartilhamento de fichas (rpg_shared_characters) em
+  // cloud_shared_characters.dart; as chamadas continuam por CloudService.
+  static Future<void> publishCharacter(CloudSession session, Map<String, dynamic> snapshot, String shareCode) => _SharedCharacters.publish(session, snapshot, shareCode);
+  static Future<Map<String,dynamic>?> lookupSharedCharacter(CloudSession session,String code) => _SharedCharacters.lookup(session, code);
+  static Future<void> deleteSharedCharacter(CloudSession session, String characterId) => _SharedCharacters.delete(session, characterId);
+  static Future<Map<String,dynamic>?> sharedCharacterByCode(CloudSession session,String code) => _SharedCharacters.byCode(session, code);
+  static Future<void> clearSharedCharacterPatch(CloudSession session, String code) => _SharedCharacters.clearPatch(session, code);
 
   static Future<void> requestCharacterLink(CloudSession session, Map<String, dynamic> shared, String campaignId) async {
     await _request('POST', Uri.parse('$supabaseUrl/rest/v1/rpg_character_link_requests'), headers: {
       'Authorization': 'Bearer ${session.accessToken}', 'Prefer': 'return=minimal',
     }, body: {'share_code': shared['share_code'], 'character_owner_id': shared['owner_id'], 'requester_id': session.userId, 'campaign_id': campaignId, 'status': 'pending'});
   }
-
-
 
   static SupabaseClient createRealtimeClient(CloudSession session) {
     final client = SupabaseClient(supabaseUrl, supabaseAnonKey);
@@ -534,13 +525,11 @@ class CloudService {
     return Map<String,dynamic>.from(decoded.first as Map);
   }
 
-
   static Future<List<Map<String,dynamic>>> incomingLinkRequests(CloudSession session) async {
     final uri=Uri.parse('$supabaseUrl/rest/v1/rpg_character_link_requests?character_owner_id=eq.${Uri.encodeComponent(session.userId)}&status=eq.pending&select=id,share_code,requester_id,campaign_id,status,created_at&order=created_at.desc');
     final decoded=await _rawRequest('GET',uri,headers:{'Authorization':'Bearer ${session.accessToken}'});
     return (decoded as List? ?? []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList();
   }
-
 
   static Future<void> updateLinkStatus(CloudSession session, String requestId, String status) async {
     await _request('PATCH', Uri.parse('$supabaseUrl/rest/v1/rpg_character_link_requests?id=eq.${Uri.encodeComponent(requestId)}'), headers: {
@@ -584,34 +573,10 @@ class CloudService {
     return decoded is List && decoded.isNotEmpty;
   }
 
-  static Future<void> deleteSharedCharacter(CloudSession session, String characterId) async {
-    await _request('DELETE', Uri.parse('$supabaseUrl/rest/v1/rpg_shared_characters?owner_id=eq.${Uri.encodeComponent(session.userId)}&character_id=eq.${Uri.encodeComponent(characterId)}'), headers: {
-      'Authorization': 'Bearer ${session.accessToken}', 'Prefer': 'return=minimal',
-    });
-  }
-
   static Future<List<Map<String,dynamic>>> approvedLinksForCampaign(CloudSession session,String campaignId) async {
     final uri=Uri.parse('$supabaseUrl/rest/v1/rpg_character_link_requests?requester_id=eq.${Uri.encodeComponent(session.userId)}&campaign_id=eq.${Uri.encodeComponent(campaignId)}&status=eq.approved&select=id,share_code,character_owner_id,campaign_id,status');
     final decoded=await _rawRequest('GET',uri,headers:{'Authorization':'Bearer ${session.accessToken}'});
     return (decoded as List? ?? []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList();
-  }
-
-
-  static Future<Map<String,dynamic>?> sharedCharacterByCode(CloudSession session,String code) async {
-    final uri=Uri.parse('$supabaseUrl/rest/v1/rpg_shared_characters?share_code=eq.${Uri.encodeComponent(code)}&select=owner_id,character_id,share_code,snapshot,master_patch,master_patch_updated_at,updated_at&limit=1');
-    final decoded=await _rawRequest('GET',uri,headers:{'Authorization':'Bearer ${session.accessToken}'});
-    if(decoded is! List || decoded.isEmpty) return null;
-    return Map<String,dynamic>.from(decoded.first as Map);
-  }
-
-
-  // 2.15.0: o Mestre não edita mais a ficha do jogador; o app não chama mais
-  // set_rpg_master_patch (a função continua no banco, sem mudança).
-
-  static Future<void> clearSharedCharacterPatch(CloudSession session, String code) async {
-    await _request('PATCH', Uri.parse('$supabaseUrl/rest/v1/rpg_shared_characters?share_code=eq.${Uri.encodeComponent(code)}'), headers: {
-      'Authorization': 'Bearer ${session.accessToken}', 'Prefer':'return=minimal',
-    }, body: {'master_patch': <String,dynamic>{}, 'master_patch_updated_at': null});
   }
 
   static Future<Map<String, dynamic>?> downloadBackup(CloudSession session) async {
@@ -643,7 +608,6 @@ class CloudService {
     return (decoded as List? ?? []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList();
   }
 
-
   static Future<bool> isAppAdmin(CloudSession session) async {
     final decoded=await _rawRequest('POST',Uri.parse('$supabaseUrl/rest/v1/rpc/is_rpg_app_admin'),
       headers:{'Authorization':'Bearer ${session.accessToken}'},body:const {});
@@ -668,6 +632,5 @@ class CloudService {
       headers:{'Authorization':'Bearer ${session.accessToken}'},body:{'p_id':id});
     return decoded==true;
   }
-
 
 }

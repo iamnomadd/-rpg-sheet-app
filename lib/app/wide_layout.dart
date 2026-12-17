@@ -21,6 +21,73 @@ const double kDialogMaxWidth = 560;
 /// A largura disponível é de tela larga.
 bool isWideWidth(double width) => width >= kWideBreakpoint;
 
+// 2.16.0 — faixas de layout por largura e orientação. Abaixo de
+// [kTabletBreakpoint] (celular) nada muda. As telas usam só estas funções,
+// sem números soltos.
+
+/// Largura a partir da qual a tela é de tablet.
+const double kTabletBreakpoint = 600;
+
+/// Largura mínima do tablet deitado (com largura > altura).
+const double kTabletLandscapeBreakpoint = 900;
+
+/// Largura do desktop largo (só o Mestre usa: 3 painéis).
+const double kWideDesktopBreakpoint = 1400;
+
+/// Largura do menu lateral do desktop.
+const double kSideMenuWidth = 104;
+
+/// Faixas de layout.
+enum LayoutBand { phone, tabletPortrait, tabletLandscape, desktop, wideDesktop }
+
+/// Faixa de uma área de [width] × [height].
+/// - celular: largura < 600;
+/// - tablet em pé: largura ≥ 600 e abaixo do desktop (inclui o deitado
+///   estreito, entre 600 e 900, que segue as regras do tablet em pé);
+/// - tablet deitado: largura ≥ 900 e largura > altura, abaixo de 1100;
+/// - desktop: largura ≥ 1100;
+/// - desktop largo: largura ≥ 1400.
+LayoutBand layoutBandFor(double width, double height) {
+  if (width >= kWideDesktopBreakpoint) return LayoutBand.wideDesktop;
+  if (width >= kWideBreakpoint) return LayoutBand.desktop;
+  if (width >= kTabletLandscapeBreakpoint && width > height) return LayoutBand.tabletLandscape;
+  if (width >= kTabletBreakpoint) return LayoutBand.tabletPortrait;
+  return LayoutBand.phone;
+}
+
+/// Celular (largura < 600): o layout de sempre.
+bool isPhoneWidth(double width) => width < kTabletBreakpoint;
+
+/// Tablet ou maior (largura ≥ 600).
+bool isTabletOrLarger(double width) => width >= kTabletBreakpoint;
+
+/// Desktop (largura ≥ 1100): menu lateral, Mestre em painéis.
+bool isDesktopWidth(double width) => width >= kWideBreakpoint;
+
+/// Desktop largo (largura ≥ 1400): Mestre em 3 painéis.
+bool isWideDesktopWidth(double width) => width >= kWideDesktopBreakpoint;
+
+/// A ficha pode usar o modo dividido: desktop, ou tablet deitado.
+bool allowsSplitSheet(double width, double height) =>
+    isDesktopWidth(width) || layoutBandFor(width, height) == LayoutBand.tabletLandscape;
+
+/// Colunas da grade de fichas do Início: 1 no celular, 2 no tablet, 3 no
+/// desktop.
+int homeGridColumns(double width) => isDesktopWidth(width) ? 3 : isTabletOrLarger(width) ? 2 : 1;
+
+/// Colunas das listas de Habilidades e Inventário da ficha: 2 a partir do
+/// tablet (pela largura da área da lista).
+int sheetListColumns(double width) => isTabletOrLarger(width) ? 2 : 1;
+
+/// Painéis do Mestre: 1 (celular e tablet), 2 (desktop) ou 3 (desktop largo).
+int masterPaneCount(double width) => isWideDesktopWidth(width) ? 3 : isDesktopWidth(width) ? 2 : 1;
+
+/// Largura do painel de Jogadores do Mestre no desktop.
+const double kMasterPlayersPaneWidth = 380;
+
+/// Jogadores por vez na HUD do Mestre: 2 a partir do tablet.
+int playerHudPageSize(double width) => isTabletOrLarger(width) ? 2 : 1;
+
 /// Centraliza [child] e limita a largura a [maxWidth]. Com espaço menor ou
 /// igual, devolve o [child] sem mudar nada. O fundo continua ocupando a tela
 /// toda (só o conteúdo fica limitado) e o [child] recebe a altura toda.

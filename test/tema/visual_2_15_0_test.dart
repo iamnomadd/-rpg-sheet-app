@@ -201,7 +201,11 @@ void main() {
 
   group('B/C) HUD dos jogadores e resumo só leitura', () {
     Future<AppState> pumpHud(WidgetTester tester, {bool reduce = false}) async {
-      _tall(tester);
+      // 2.16.0: no celular (abaixo de 600 px) a HUD mostra um jogador por vez;
+      // em 600 px ou mais, um par (visual_2_16_0_test.dart).
+      tester.view.physicalSize = const Size(390, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       final state = await _state(reduce: reduce);
       state.campaigns.add(Campaign(id: 'c1', name: 'Mesa', linkedCharacters: [
         _link('AAA', 'r1', 'Bia'),
@@ -391,10 +395,10 @@ void main() {
     });
   });
 
-  test('versão 2.15.0+236 nos 4 arquivos', () {
-    expect(File('pubspec.yaml').readAsStringSync(), contains('version: 2.15.0+236'));
-    expect(File('lib/core/app_version.dart').readAsStringSync(), allOf(contains("appVersion = '2.15.0'"), contains('appBuildNumber = 236')));
-    expect(File('web/version.json').readAsStringSync(), allOf(contains('"version": "2.15.0"'), contains('"build": 236'), contains('"fullVersion": "2.15.0+236"')));
-    expect(File('web/rpg_service_worker.js').readAsStringSync(), contains("const VERSION='2.15.0+236';"));
+  test('versão 2.16.0+237 nos 4 arquivos', () {
+    expect(File('pubspec.yaml').readAsStringSync(), contains('version: 2.16.0+237'));
+    expect(File('lib/core/app_version.dart').readAsStringSync(), allOf(contains("appVersion = '2.16.0'"), contains('appBuildNumber = 237')));
+    expect(File('web/version.json').readAsStringSync(), allOf(contains('"version": "2.16.0"'), contains('"build": 237'), contains('"fullVersion": "2.16.0+237"')));
+    expect(File('web/rpg_service_worker.js').readAsStringSync(), contains("const VERSION='2.16.0+237';"));
   });
 }

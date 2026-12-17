@@ -5,8 +5,8 @@ part of 'campaigns_screen.dart';
 // 2.15.0: o Mestre não edita mais a ficha do jogador ("Atualizar ficha…" e
 // "Enviar ao jogador" saíram, e o app não chama mais set_rpg_master_patch).
 extension _MasterPlayers on _MasterScreenState {
-  Widget _players(BuildContext context, AppState state, Campaign c) =>
-      LazyListView(padding: const EdgeInsets.all(16), children: [
+  Widget _players(BuildContext context, AppState state, Campaign c, {int hudPageSize = 1, bool hudShowAll = false}) =>
+      LazyListView(key: const PageStorageKey('master-players'), padding: const EdgeInsets.all(16), children: [
         Card(
             child: ListTile(
                 leading: AbyssArtIcon(abyssMasterArt('master_players')),
@@ -32,6 +32,10 @@ extension _MasterPlayers on _MasterScreenState {
             systems: state.systems,
             onOpen: (link) => _showPlayerSummary(context, link),
             onUnlink: (link) => _unlinkRemote(context, c, link),
+            pageSize: hudPageSize,
+            showAll: hudShowAll,
+            initialIndex: _hudIndex[c.id] ?? 0,
+            onIndexChanged: (i) => _hudIndex[c.id] = i,
           ),
         ],
         Row(children: [
