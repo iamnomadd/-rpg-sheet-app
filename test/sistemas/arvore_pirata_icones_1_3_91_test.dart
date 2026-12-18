@@ -73,8 +73,8 @@ void main() {
     for (final entry in _expected.entries) {
       final icon = _cardIcon(tester, entry.key);
       expect(icon.path, skillSilhouettePath(_node(entry.key)), reason: entry.key);
-      // 2.0.6: silhueta de 22 px no compacto (antes 18). 2.17.0: 26.
-      expect(icon.size, 26);
+      // 2.0.6: silhueta de 22 px no compacto (antes 18). 2.17.0: 26. 2.17.1: 24.
+      expect(icon.size, 24);
     }
     await _finish(tester);
   });
@@ -84,7 +84,7 @@ void main() {
     for (final entry in _expected.entries) {
       final icon = _cardIcon(tester, entry.key);
       expect(icon.path, skillSilhouettePath(_node(entry.key)), reason: entry.key);
-      expect(icon.size, 33); // 2.17.0: 33 (antes 28)
+      expect(icon.size, 31); // 2.17.1: 31 (2.17.0: 33; antes 28)
     }
     await _finish(tester);
   });
