@@ -75,6 +75,13 @@ bool allowsSplitSheet(double width, double height) =>
 /// desktop.
 int homeGridColumns(double width) => isDesktopWidth(width) ? 3 : isTabletOrLarger(width) ? 2 : 1;
 
+/// 2.17.0: largura máxima do Início no desktop (a grade de 3 colunas não
+/// cabe bem em [kContentMaxWidth]).
+const double kHomeDesktopMaxWidth = 1200;
+
+/// Largura máxima do conteúdo do Início: 1200 no desktop, 820 nas demais.
+double homeContentMaxWidth(double width) => isDesktopWidth(width) ? kHomeDesktopMaxWidth : kContentMaxWidth;
+
 /// Colunas das listas de Habilidades e Inventário da ficha: 2 a partir do
 /// tablet (pela largura da área da lista).
 int sheetListColumns(double width) => isTabletOrLarger(width) ? 2 : 1;

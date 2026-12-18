@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../app/startup_splash.dart';
 import '../../services/cloud_service.dart';
 import '../../services/password_recovery.dart';
 import '../../utils/error_message.dart';
@@ -162,6 +163,9 @@ class _AccessGateState extends State<AccessGate>{
       }
     }
     if(mounted)setState(()=>_loading=false);
+    // 2.17.0: a primeira checagem acabou; o splash do index.html sai depois
+    // do quadro com a tela inicial ou a de acesso.
+    StartupSplash.gateReady();
   }
 
   Future<void> _signIn() async{
@@ -198,6 +202,7 @@ class _AccessGateState extends State<AccessGate>{
 
   @override Widget build(BuildContext context){
     // 2.15.0: na checagem, só o fundo vazio na cor do tema (sem spinner).
+    // 2.17.0: na abertura, a carta do index.html cobre este fundo.
     if(_loading)return ColoredBox(key:const ValueKey('access-gate-loading'),color:Theme.of(context).scaffoldBackgroundColor,child:const SizedBox.expand());
     if(_recovery!=null)return _newPasswordScreen(context);
     if(_allowed)return widget.child;

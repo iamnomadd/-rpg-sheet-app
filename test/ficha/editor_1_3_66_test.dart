@@ -245,7 +245,8 @@ void main() {
       final reduced = RegExp(r'@media \(prefers-reduced-motion: reduce\)\{\.rpg-tarot-card\{animation:([^}]*)\}\}').firstMatch(html);
       expect(reduced, isNotNull);
       expect(reduced!.group(1), isNot(contains('rpg-flip')));
-      expect(reduced.group(1), contains('rpg-pulse'));
+      // 2.17.0: carta parada (sem o pulso).
+      expect(reduced.group(1), 'none');
     });
 
     test('web/icons/loader.png existe com 192×192; em design/loader/ sobra só o original', () {

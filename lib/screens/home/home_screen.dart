@@ -128,7 +128,8 @@ class HomeScreen extends StatelessWidget {
           ],
         ),
         // 1.3.95: aviso de dados salvos que não puderam ser lidos.
-        body: CenteredContent(child: Column(children: [
+        // 2.17.0: no desktop, até 1200 px (grade de 3 colunas).
+        body: CenteredContent(maxWidth: homeContentMaxWidth(MediaQuery.sizeOf(context).width), child: Column(children: [
           if (state.loaded && state.loadWarning != null && !state.loadWarningDismissed) LoadWarningBanner(warning: state.loadWarning!),
           // 2.14.0: sem a bolinha; até carregar, o splash do index.html cobre a tela.
           Expanded(child: !state.loaded
