@@ -200,10 +200,11 @@ void main() {
     final cards = find.byWidgetPredicate((w) => w.runtimeType.toString() == '_SkillNodeCard');
     final locked = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key as ValueKey<String>).value.startsWith('skill-node-level-lock-'));
 
-    test('tamanhos: altura mínima 65 (compacto 46)', () {
+    // 2.17.1: altura 60 (compacto 43).
+    test('tamanhos: altura mínima 60 (compacto 43)', () {
       expect(skillTreeCardHeight, greaterThanOrEqualTo(60));
-      expect(skillTreeCardHeight, 65);
-      expect(skillTreeCompactCardHeight, 46);
+      expect(skillTreeCardHeight, 60);
+      expect(skillTreeCompactCardHeight, 43);
     });
 
     testWidgets('todos os cards com pelo menos 60 de altura; bloqueados com a mesma altura', (tester) async {
@@ -298,10 +299,10 @@ void main() {
     });
   });
 
-  test('versão 2.17.0+238 nos 4 arquivos', () {
-    expect(File('pubspec.yaml').readAsStringSync(), contains('version: 2.17.0+238'));
-    expect(File('lib/core/app_version.dart').readAsStringSync(), allOf(contains("appVersion = '2.17.0'"), contains('appBuildNumber = 238')));
-    expect(File('web/version.json').readAsStringSync(), allOf(contains('"version": "2.17.0"'), contains('"build": 238'), contains('"fullVersion": "2.17.0+238"')));
-    expect(File('web/rpg_service_worker.js').readAsStringSync(), contains("const VERSION='2.17.0+238';"));
+  test('versão 2.17.1+239 nos 4 arquivos', () {
+    expect(File('pubspec.yaml').readAsStringSync(), contains('version: 2.17.1+239'));
+    expect(File('lib/core/app_version.dart').readAsStringSync(), allOf(contains("appVersion = '2.17.1'"), contains('appBuildNumber = 239')));
+    expect(File('web/version.json').readAsStringSync(), allOf(contains('"version": "2.17.1"'), contains('"build": 239'), contains('"fullVersion": "2.17.1+239"')));
+    expect(File('web/rpg_service_worker.js').readAsStringSync(), contains("const VERSION='2.17.1+239';"));
   });
 }

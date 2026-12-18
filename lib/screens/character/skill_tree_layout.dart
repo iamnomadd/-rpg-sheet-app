@@ -109,9 +109,9 @@ class SkillTreeLayout {
 // Altura mínima do cartão em linha; a medição do texto
 // ([_SkillTreeScreenState._cardGrowth]) faz o cartão crescer quando falta espaço.
 // 2.17.0: cartões um pouco maiores (altura, ícone, nome, "+ Disponível" e
-// espaço lateral), na proporção pedida (52 → 60).
-const skillTreeCardHeight = 65.0;
-const skillTreeCompactCardHeight = 46.0;
+// espaço lateral). 2.17.1: altura 60 (compacto 43), como pedido.
+const skillTreeCardHeight = 60.0;
+const skillTreeCompactCardHeight = 43.0;
 
 /// 2.0.6: a partir desta largura (da área da árvore), tiers em colunas.
 const skillTreeLateralMinWidth = 1100.0;
@@ -130,9 +130,9 @@ const _skillNodeCompactPad = 8.0;
 /// Espaço lateral do cartão (2.17.0: 10 → 14; compacto 8 → 11).
 const _skillNodePadX = 14.0;
 const _skillNodeCompactPadX = 11.0;
-/// 2.17.0: 28 → 33; compacto 22 → 26.
-const _skillNodeIcon = 33.0;
-const _skillNodeCompactIcon = 26.0;
+/// 2.17.0: 28 → 33; compacto 22 → 26. 2.17.1: 31; compacto 24.
+const _skillNodeIcon = 31.0;
+const _skillNodeCompactIcon = 24.0;
 /// Tamanho do "+ Disponível" (2.17.0: 10 → 12).
 const _skillNodeChipFontSize = 12.0;
 const _skillNodeIconGap = 10.0;

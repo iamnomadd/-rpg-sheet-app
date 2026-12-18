@@ -161,11 +161,13 @@ class _AccessGateState extends State<AccessGate>{
           _error = offlineAllowed ? null : e.toString().replaceFirst('Exception: ','');
         });
       }
+    }finally{
+      // 2.17.1: no finally, para valer mesmo se a leitura da sessão no catch
+      // também falhar. 2.17.0: a primeira checagem acabou; o splash do
+      // index.html sai depois do quadro com a tela inicial ou a de acesso.
+      if(mounted)setState(()=>_loading=false);
+      StartupSplash.gateReady();
     }
-    if(mounted)setState(()=>_loading=false);
-    // 2.17.0: a primeira checagem acabou; o splash do index.html sai depois
-    // do quadro com a tela inicial ou a de acesso.
-    StartupSplash.gateReady();
   }
 
   Future<void> _signIn() async{
