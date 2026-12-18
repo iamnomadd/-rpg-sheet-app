@@ -1,4 +1,4 @@
-const VERSION='2.16.0+237';
+const VERSION='2.17.0+238';
 const CACHE='rpg-sheet-'+VERSION;
 const CORE=['/','/index.html','/manifest.json','/icons/Icon-192.png','/icons/Icon-512.png','/icons/apple-touch-icon.png','/icons/apple-touch-icon-167.png','/icons/loader.png','/icons/tarot_back.png','/icons/tarot_front.png','/favicon.ico','/icons/favicon-32.png','/icons/favicon-16.png','/apple-touch-icon.png'];
 

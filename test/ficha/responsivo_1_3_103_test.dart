@@ -240,7 +240,8 @@ void main() {
     });
   }
 
-  testWidgets('tela inicial em 1920: conteúdo com no máximo 820 px; menu lateral no lugar da barra inferior (2.16.0)', (tester) async {
+  // 2.17.0: no desktop, a tela inicial vai até 1200 px (kHomeDesktopMaxWidth).
+  testWidgets('tela inicial em 1920: conteúdo com no máximo 1200 px; menu lateral no lugar da barra inferior (2.16.0)', (tester) async {
     final controller = PageController();
     final index = ValueNotifier<int>(0);
     addTearDown(controller.dispose);
@@ -248,7 +249,7 @@ void main() {
     await _pump(tester, home: MainTabsShell(controller: controller, index: index, pageBuilder: _page));
     final body = find.descendant(of: find.byType(HomeScreen), matching: find.byType(CenteredContent));
     expect(body, findsWidgets);
-    expect(tester.getSize(find.descendant(of: body.first, matching: find.byType(Column)).first).width, lessThanOrEqualTo(kContentMaxWidth));
+    expect(tester.getSize(find.descendant(of: body.first, matching: find.byType(Column)).first).width, lessThanOrEqualTo(kHomeDesktopMaxWidth));
     // 2.16.0: no desktop (1100 px ou mais) os destinos ficam no menu lateral.
     final side = find.byKey(const ValueKey('main-side-menu'));
     expect(side, findsOneWidget);

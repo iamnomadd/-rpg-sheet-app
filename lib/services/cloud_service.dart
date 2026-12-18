@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils/error_message.dart';
 
+part 'cloud_link_requests.dart';
 part 'cloud_shared_characters.dart';
 
 class CloudRequestException implements Exception {
@@ -491,11 +492,17 @@ class CloudService {
   static Future<Map<String,dynamic>?> sharedCharacterByCode(CloudSession session,String code) => _SharedCharacters.byCode(session, code);
   static Future<void> clearSharedCharacterPatch(CloudSession session, String code) => _SharedCharacters.clearPatch(session, code);
 
-  static Future<void> requestCharacterLink(CloudSession session, Map<String, dynamic> shared, String campaignId) async {
-    await _request('POST', Uri.parse('$supabaseUrl/rest/v1/rpg_character_link_requests'), headers: {
-      'Authorization': 'Bearer ${session.accessToken}', 'Prefer': 'return=minimal',
-    }, body: {'share_code': shared['share_code'], 'character_owner_id': shared['owner_id'], 'requester_id': session.userId, 'campaign_id': campaignId, 'status': 'pending'});
-  }
+  // 2.17.0: vínculos (rpg_character_link_requests) em cloud_link_requests.dart;
+  // as chamadas continuam por CloudService.
+  static Future<void> requestCharacterLink(CloudSession session, Map<String, dynamic> shared, String campaignId) => _LinkRequests.requestCharacterLink(session, shared, campaignId);
+  static Future<List<Map<String,dynamic>>> incomingLinkRequests(CloudSession session) => _LinkRequests.incomingLinkRequests(session);
+  static Future<void> updateLinkStatus(CloudSession session, String requestId, String status) => _LinkRequests.updateLinkStatus(session, requestId, status);
+  static Future<bool> deleteLinkRequest(CloudSession session, String requestId) => _LinkRequests.deleteLinkRequest(session, requestId);
+  static Future<bool> deleteOwnLinkRequestByCode(CloudSession session, String campaignId, String shareCode) => _LinkRequests.deleteOwnLinkRequestByCode(session, campaignId, shareCode);
+  static Future<bool> linkRequestExists(CloudSession session, {String requestId = '', required String campaignId, required String shareCode}) => _LinkRequests.linkRequestExists(session, requestId: requestId, campaignId: campaignId, shareCode: shareCode);
+  static Future<bool> deleteLinkRequestsByShareCode(CloudSession session, String shareCode) => _LinkRequests.deleteLinkRequestsByShareCode(session, shareCode);
+  static Future<List<Map<String,dynamic>>> approvedLinksForCampaign(CloudSession session,String campaignId) => _LinkRequests.approvedLinksForCampaign(session, campaignId);
+  static Future<List<Map<String,dynamic>>> approvedPlayerCampaigns(CloudSession session) => _LinkRequests.approvedPlayerCampaigns(session);
 
   static SupabaseClient createRealtimeClient(CloudSession session) {
     final client = SupabaseClient(supabaseUrl, supabaseAnonKey);
@@ -525,60 +532,6 @@ class CloudService {
     return Map<String,dynamic>.from(decoded.first as Map);
   }
 
-  static Future<List<Map<String,dynamic>>> incomingLinkRequests(CloudSession session) async {
-    final uri=Uri.parse('$supabaseUrl/rest/v1/rpg_character_link_requests?character_owner_id=eq.${Uri.encodeComponent(session.userId)}&status=eq.pending&select=id,share_code,requester_id,campaign_id,status,created_at&order=created_at.desc');
-    final decoded=await _rawRequest('GET',uri,headers:{'Authorization':'Bearer ${session.accessToken}'});
-    return (decoded as List? ?? []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList();
-  }
-
-  static Future<void> updateLinkStatus(CloudSession session, String requestId, String status) async {
-    await _request('PATCH', Uri.parse('$supabaseUrl/rest/v1/rpg_character_link_requests?id=eq.${Uri.encodeComponent(requestId)}'), headers: {
-      'Authorization': 'Bearer ${session.accessToken}', 'Prefer': 'return=minimal',
-    }, body: {'status': status, 'updated_at': DateTime.now().toUtc().toIso8601String()});
-  }
-
-  /// DELETE devolve 2xx mesmo quando o RLS não deixa apagar nada; com
-  /// return=representation a resposta lista as linhas realmente apagadas.
-  static Future<bool> deleteLinkRequest(CloudSession session, String requestId) async {
-    final decoded=await _rawRequest('DELETE', Uri.parse('$supabaseUrl/rest/v1/rpg_character_link_requests?id=eq.${Uri.encodeComponent(requestId)}'), headers: {
-      'Authorization': 'Bearer ${session.accessToken}', 'Prefer': 'return=representation',
-    });
-    return decoded is List && decoded.isNotEmpty;
-  }
-
-  /// Vínculo do Mestre localizado pelo código (pedido pendente guarda só
-  /// shareCode/ownerId, sem o id da linha).
-  static Future<bool> deleteOwnLinkRequestByCode(CloudSession session, String campaignId, String shareCode) async {
-    final decoded=await _rawRequest('DELETE', Uri.parse('$supabaseUrl/rest/v1/rpg_character_link_requests?requester_id=eq.${Uri.encodeComponent(session.userId)}&campaign_id=eq.${Uri.encodeComponent(campaignId)}&share_code=eq.${Uri.encodeComponent(shareCode)}'), headers: {
-      'Authorization': 'Bearer ${session.accessToken}', 'Prefer': 'return=representation',
-    });
-    return decoded is List && decoded.isNotEmpty;
-  }
-
-  /// O vínculo do Mestre ainda existe? Por id quando houver; senão pelo
-  /// código (requester_id = usuário + campaign_id + share_code).
-  static Future<bool> linkRequestExists(CloudSession session, {String requestId = '', required String campaignId, required String shareCode}) async {
-    final filter=requestId.isNotEmpty
-        ? 'id=eq.${Uri.encodeComponent(requestId)}'
-        : 'requester_id=eq.${Uri.encodeComponent(session.userId)}&campaign_id=eq.${Uri.encodeComponent(campaignId)}&share_code=eq.${Uri.encodeComponent(shareCode)}';
-    final decoded=await _rawRequest('GET',Uri.parse('$supabaseUrl/rest/v1/rpg_character_link_requests?$filter&select=id&limit=1'),headers:{'Authorization':'Bearer ${session.accessToken}'});
-    return decoded is List && decoded.isNotEmpty;
-  }
-
-  /// Vínculos do próprio jogador para um código (ficha apagada).
-  static Future<bool> deleteLinkRequestsByShareCode(CloudSession session, String shareCode) async {
-    final decoded=await _rawRequest('DELETE', Uri.parse('$supabaseUrl/rest/v1/rpg_character_link_requests?character_owner_id=eq.${Uri.encodeComponent(session.userId)}&share_code=eq.${Uri.encodeComponent(shareCode)}'), headers: {
-      'Authorization': 'Bearer ${session.accessToken}', 'Prefer': 'return=representation',
-    });
-    return decoded is List && decoded.isNotEmpty;
-  }
-
-  static Future<List<Map<String,dynamic>>> approvedLinksForCampaign(CloudSession session,String campaignId) async {
-    final uri=Uri.parse('$supabaseUrl/rest/v1/rpg_character_link_requests?requester_id=eq.${Uri.encodeComponent(session.userId)}&campaign_id=eq.${Uri.encodeComponent(campaignId)}&status=eq.approved&select=id,share_code,character_owner_id,campaign_id,status');
-    final decoded=await _rawRequest('GET',uri,headers:{'Authorization':'Bearer ${session.accessToken}'});
-    return (decoded as List? ?? []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList();
-  }
-
   static Future<Map<String, dynamic>?> downloadBackup(CloudSession session) async {
     final snapshot = await downloadSnapshot(session);
     return snapshot?.payload;
@@ -600,12 +553,6 @@ class CloudService {
   static Future<bool> claimOpenAccess(CloudSession session) async {
     final decoded=await _rawRequest('POST',Uri.parse('$supabaseUrl/rest/v1/rpc/claim_rpg_open_access'),headers:{'Authorization':'Bearer ${session.accessToken}'},body:const {});
     return decoded==true;
-  }
-
-  static Future<List<Map<String,dynamic>>> approvedPlayerCampaigns(CloudSession session) async {
-    final uri=Uri.parse('$supabaseUrl/rest/v1/rpg_character_link_requests?character_owner_id=eq.${Uri.encodeComponent(session.userId)}&status=eq.approved&share_code=not.is.null&select=campaign_id,share_code');
-    final decoded=await _rawRequest('GET',uri,headers:{'Authorization':'Bearer ${session.accessToken}'});
-    return (decoded as List? ?? []).whereType<Map>().map((e)=>Map<String,dynamic>.from(e)).toList();
   }
 
   static Future<bool> isAppAdmin(CloudSession session) async {

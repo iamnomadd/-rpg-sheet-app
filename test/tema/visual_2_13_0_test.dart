@@ -199,11 +199,11 @@ void main() {
     });
   });
 
-  test('versão 2.16.0+237 nos 4 arquivos', () {
-    expect(File('pubspec.yaml').readAsStringSync(), contains('version: 2.16.0+237'));
-    expect(File('lib/core/app_version.dart').readAsStringSync(), allOf(contains("appVersion = '2.16.0'"), contains('appBuildNumber = 237')));
-    expect(File('web/version.json').readAsStringSync(), allOf(contains('"version": "2.16.0"'), contains('"build": 237'), contains('"fullVersion": "2.16.0+237"')));
-    expect(File('web/rpg_service_worker.js').readAsStringSync(), contains("const VERSION='2.16.0+237';"));
+  test('versão 2.17.0+238 nos 4 arquivos', () {
+    expect(File('pubspec.yaml').readAsStringSync(), contains('version: 2.17.0+238'));
+    expect(File('lib/core/app_version.dart').readAsStringSync(), allOf(contains("appVersion = '2.17.0'"), contains('appBuildNumber = 238')));
+    expect(File('web/version.json').readAsStringSync(), allOf(contains('"version": "2.17.0"'), contains('"build": 238'), contains('"fullVersion": "2.17.0+238"')));
+    expect(File('web/rpg_service_worker.js').readAsStringSync(), contains("const VERSION='2.17.0+238';"));
     expect(File('web/_headers').existsSync(), isFalse);
   });
 }

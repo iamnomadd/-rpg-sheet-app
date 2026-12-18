@@ -259,7 +259,8 @@ void main() {
       expect(html, contains('rotateY(180deg)'));
       expect(html, contains('rotateY(360deg)'));
       expect(html, contains('font-size:19px;font-weight:500'));
-      expect(html, contains('@media (prefers-reduced-motion: reduce){.rpg-tarot-card{animation:rpg-pulse'));
+      // 2.17.0: com "reduzir movimento", carta parada (sem o pulso).
+      expect(html, contains('@media (prefers-reduced-motion: reduce){.rpg-tarot-card{animation:none}}'));
       final width = int.parse(RegExp(r'\.rpg-tarot\{width:(\d+)px').firstMatch(html)!.group(1)!);
       expect(width, inInclusiveRange(64, 80));
     });
@@ -274,14 +275,17 @@ void main() {
       }
     });
 
-    test('segurança de 10 s; o primeiro quadro do Flutter não esconde mais o splash', () {
-      expect(html, contains('setTimeout(()=>window.rpgHideSplash(),10000)'));
+    // 2.17.0: a segurança passou para 30 s (a carta fica até a tela estar pronta).
+    test('segurança de 30 s; o primeiro quadro do Flutter não esconde mais o splash', () {
+      expect(html, contains('setTimeout(()=>window.rpgHideSplash(),30000)'));
       expect(html, isNot(contains("addEventListener('flutter-first-frame',()=>window.rpgHideSplash")));
     });
 
     test('Flutter chama rpgHideSplash quando carrega; home sem spinner; artes no precache', () {
       expect(File('lib/services/web_platform_web.dart').readAsStringSync(), contains('rpgHideSplash'));
-      expect(File('lib/app/app.dart').readAsStringSync(), allOf(contains('s.loaded'), contains('hideSplash()')));
+      // 2.17.0: o app avisa StartupSplash (dados + AccessGate); ele chama hideSplash().
+      expect(File('lib/app/app.dart').readAsStringSync(), allOf(contains('s.loaded'), contains('StartupSplash.dataLoaded()')));
+      expect(File('lib/app/startup_splash.dart').readAsStringSync(), contains('hideSplash()'));
       expect(File('lib/screens/home/home_screen.dart').readAsStringSync(), matches(RegExp(r'!state\.loaded\s*\?\s*const SizedBox\.shrink\(\)')));
       final sw = File('web/rpg_service_worker.js').readAsStringSync();
       expect(sw, allOf(contains("'/icons/tarot_back.png'"), contains("'/icons/tarot_front.png'")));
@@ -348,10 +352,10 @@ void main() {
     });
   });
 
-  test('versão 2.16.0+237 nos 4 arquivos', () {
-    expect(File('pubspec.yaml').readAsStringSync(), contains('version: 2.16.0+237'));
-    expect(File('lib/core/app_version.dart').readAsStringSync(), allOf(contains("appVersion = '2.16.0'"), contains('appBuildNumber = 237')));
-    expect(File('web/version.json').readAsStringSync(), allOf(contains('"version": "2.16.0"'), contains('"build": 237'), contains('"fullVersion": "2.16.0+237"')));
-    expect(File('web/rpg_service_worker.js').readAsStringSync(), contains("const VERSION='2.16.0+237';"));
+  test('versão 2.17.0+238 nos 4 arquivos', () {
+    expect(File('pubspec.yaml').readAsStringSync(), contains('version: 2.17.0+238'));
+    expect(File('lib/core/app_version.dart').readAsStringSync(), allOf(contains("appVersion = '2.17.0'"), contains('appBuildNumber = 238')));
+    expect(File('web/version.json').readAsStringSync(), allOf(contains('"version": "2.17.0"'), contains('"build": 238'), contains('"fullVersion": "2.17.0+238"')));
+    expect(File('web/rpg_service_worker.js').readAsStringSync(), contains("const VERSION='2.17.0+238';"));
   });
 }

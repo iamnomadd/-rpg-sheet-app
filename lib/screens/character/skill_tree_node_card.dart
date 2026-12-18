@@ -126,6 +126,7 @@ class _SkillNodeCard extends StatelessWidget {
       if (ranks) 'aprimoramento $rank de $maxRank',
     ].join(', ');
     final pad = compact ? _skillNodeCompactPad : _skillNodePad;
+    final padX = compact ? _skillNodeCompactPadX : _skillNodePadX;
     final iconSize = compact ? _skillNodeCompactIcon : _skillNodeIcon;
     final smallStyle = textTheme.labelSmall?.copyWith(fontSize: 10);
 
@@ -186,7 +187,7 @@ class _SkillNodeCard extends StatelessWidget {
                   // Uma linha só; em cartão estreito com texto grande, encolhe.
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text('+ Disponível', maxLines: 1, style: smallStyle?.copyWith(color: branchColor, fontWeight: FontWeight.w700)),
+                    child: Text('+ Disponível', maxLines: 1, style: smallStyle?.copyWith(fontSize: _skillNodeChipFontSize, color: branchColor, fontWeight: FontWeight.w700)),
                   ),
                 ),
               ),
@@ -265,7 +266,7 @@ class _SkillNodeCard extends StatelessWidget {
           width: skillTreeStripeWidth,
           color: stripeColor,
         ),
-        SizedBox(width: pad),
+        SizedBox(width: padX),
         Center(child: ExcludeSemantics(child: iconWidget)),
         const SizedBox(width: _skillNodeIconGap),
         Expanded(child: Padding(padding: EdgeInsets.symmetric(vertical: pad), child: Align(alignment: Alignment.centerLeft, child: texts))),
@@ -273,7 +274,7 @@ class _SkillNodeCard extends StatelessWidget {
           const SizedBox(width: 6),
           Center(child: ConstrainedBox(constraints: BoxConstraints(maxWidth: _skillNodeTrailingMax), child: trailing)),
         ],
-        SizedBox(width: pad),
+        SizedBox(width: padX),
       ],
     );
 
@@ -329,7 +330,7 @@ const _skillNodeTrailingMax = 110.0;
 
 /// Estilo do nome no cartão (2.0.7: peso 500; o mesmo para a medição).
 TextStyle _skillNodeNameStyle(bool compact) =>
-    compact ? const TextStyle(fontWeight: FontWeight.w500, fontSize: 13, height: 1.2) : const TextStyle(fontWeight: FontWeight.w500, fontSize: 14, height: 1.2);
+    compact ? const TextStyle(fontWeight: FontWeight.w500, fontSize: 14, height: 1.2) : const TextStyle(fontWeight: FontWeight.w500, fontSize: 15, height: 1.2);
 
 /// Rótulo do ramo no cartão (pequeno, em maiúsculas).
 TextStyle _skillNodeBranchStyle(TextStyle? small) => (small ?? const TextStyle(fontSize: 10)).copyWith(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: .8);

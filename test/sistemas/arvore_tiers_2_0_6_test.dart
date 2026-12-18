@@ -159,7 +159,7 @@ void main() {
     expect(_key('skill-node-desc-b'), findsNothing);
     // Ícone de traço, ~28 px, sem medalhão.
     // 2.14.0: silhueta (imagem) no lugar do ícone Material, no mesmo tamanho.
-    expect(tester.widget<SkillSilhouette>(find.descendant(of: _key('skill-node-icon-a'), matching: find.byType(SkillSilhouette))).size, 28);
+    expect(tester.widget<SkillSilhouette>(find.descendant(of: _key('skill-node-icon-a'), matching: find.byType(SkillSilhouette))).size, 33); // 2.17.0: 33 (antes 28)
     expect(find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('skill-node-medallion-')), findsNothing);
     await _finish(tester);
   });

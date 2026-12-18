@@ -253,14 +253,15 @@ void main() {
       await _finish(tester);
     });
 
-    testWidgets('desktop: grade de 3 colunas, dentro de 820', (tester) async {
+    // 2.17.0: no desktop, a Home vai até 1200 px (visual_2_17_0_test.dart).
+    testWidgets('desktop: grade de 3 colunas, dentro de 1200', (tester) async {
       await pumpHome(tester, _desktop);
       expect(top(tester, 'a'), top(tester, 'b'));
       expect(top(tester, 'b'), top(tester, 'c'));
       expect(top(tester, 'd'), greaterThan(top(tester, 'a')));
       final left = tester.getTopLeft(find.byKey(const ValueKey('home-card-a'))).dx;
       final right = tester.getTopRight(find.byKey(const ValueKey('home-card-c'))).dx;
-      expect(right - left, lessThanOrEqualTo(kContentMaxWidth));
+      expect(right - left, lessThanOrEqualTo(kHomeDesktopMaxWidth));
       await _finish(tester);
     });
   });
@@ -515,10 +516,10 @@ void main() {
     });
   });
 
-  test('versão 2.16.0+237 nos 4 arquivos', () {
-    expect(File('pubspec.yaml').readAsStringSync(), contains('version: 2.16.0+237'));
-    expect(File('lib/core/app_version.dart').readAsStringSync(), allOf(contains("appVersion = '2.16.0'"), contains('appBuildNumber = 237')));
-    expect(File('web/version.json').readAsStringSync(), allOf(contains('"version": "2.16.0"'), contains('"build": 237'), contains('"fullVersion": "2.16.0+237"')));
-    expect(File('web/rpg_service_worker.js').readAsStringSync(), contains("const VERSION='2.16.0+237';"));
+  test('versão 2.17.0+238 nos 4 arquivos', () {
+    expect(File('pubspec.yaml').readAsStringSync(), contains('version: 2.17.0+238'));
+    expect(File('lib/core/app_version.dart').readAsStringSync(), allOf(contains("appVersion = '2.17.0'"), contains('appBuildNumber = 238')));
+    expect(File('web/version.json').readAsStringSync(), allOf(contains('"version": "2.17.0"'), contains('"build": 238'), contains('"fullVersion": "2.17.0+238"')));
+    expect(File('web/rpg_service_worker.js').readAsStringSync(), contains("const VERSION='2.17.0+238';"));
   });
 }

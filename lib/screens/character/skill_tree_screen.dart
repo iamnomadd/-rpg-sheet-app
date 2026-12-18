@@ -270,6 +270,7 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
     final usesRanks = nodeUsesRanks(node, features);
     final tier = usesRanks ? nodeTier(node) : 'talento';
     final pad = compact ? _skillNodeCompactPad : _skillNodePad;
+    final padX = compact ? _skillNodeCompactPadX : _skillNodePadX;
     final icon = compact ? _skillNodeCompactIcon : _skillNodeIcon;
     double textWidth(String value, TextStyle? style) {
       final painter = TextPainter(text: TextSpan(text: value, style: DefaultTextStyle.of(context).style.merge(style)), textDirection: TextDirection.ltr, textScaler: scaler, maxLines: 1)..layout();
@@ -278,10 +279,10 @@ class _SkillTreeScreenState extends State<SkillTreeScreen> {
       return w;
     }
 
-    final chipStyle = smallStyle?.copyWith(fontWeight: FontWeight.w700);
+    final chipStyle = smallStyle?.copyWith(fontSize: _skillNodeChipFontSize, fontWeight: FontWeight.w700);
     final shut = state == _NodeState.closed || state == _NodeState.locked;
     final trailingWidth = state == _NodeState.available ? math.min(_skillNodeTrailingMax, textWidth('+ Disponível', chipStyle) + 12) : shut ? (compact ? 14.0 : 16.0) : null;
-    final width = math.max(1.0, layout.nodeWidth - skillTreeStripeWidth - 2 * pad - icon - _skillNodeIconGap - (trailingWidth == null ? 0 : 6 + trailingWidth));
+    final width = math.max(1.0, layout.nodeWidth - skillTreeStripeWidth - 2 * padX - icon - _skillNodeIconGap - (trailingWidth == null ? 0 : 6 + trailingWidth));
     double text(String value, TextStyle? style, {int? maxLines}) => measuredTextHeight(context, value, style, scaler: scaler, maxWidth: width, maxLines: maxLines);
     final trailingHeight = state == _NodeState.available ? text('+ Disponível', chipStyle, maxLines: 1) + 8 : 0.0;
     double texts;

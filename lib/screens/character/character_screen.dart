@@ -59,6 +59,7 @@ import '../../services/sheet_source.dart';
 
 part 'character_status_tab.dart';
 part 'character_em_cena.dart';
+part 'character_em_cena_combat_row.dart';
 part 'character_skills_sections_tab.dart';
 part 'character_2d.dart';
 part 'character_actions_tab.dart';
