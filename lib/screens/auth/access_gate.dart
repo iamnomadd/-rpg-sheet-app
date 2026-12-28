@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../../app/startup_splash.dart';
 import '../../services/cloud_service.dart';
@@ -21,6 +23,9 @@ String createAccountErrorMessage(Object error) {
   }
   return appErrorMessage(error) ?? genericErrorMessage;
 }
+
+/// 2.18.0: mensagem da sessão que expirou (a mesma do ensureSession).
+const sessionExpiredMessage = 'Sua sessão expirou. Entre novamente.';
 
 class AccessGate extends StatefulWidget {
   final Widget child;
@@ -147,6 +152,12 @@ class _AccessGateState extends State<AccessGate>{
       final stored=await CloudService.loadSession();
       if(stored==null){
         if(mounted)setState(()=>_allowed=false);
+      }else if(await CloudService.hasRecentValidatedAccess(stored)){
+        // 2.18.0: sessão salva e acesso validado há menos de 7 dias: abre na
+        // hora (internet fraca não segura a abertura) e confirma com o
+        // servidor em segundo plano.
+        if(mounted)setState(()=>_allowed=true);
+        unawaited(_confirmInBackground());
       }else{
         final session=await CloudService.ensureSession();
         final ok=await CloudService.hasAppAccess(session);
@@ -167,6 +178,24 @@ class _AccessGateState extends State<AccessGate>{
       // index.html sai depois do quadro com a tela inicial ou a de acesso.
       if(mounted)setState(()=>_loading=false);
       StartupSplash.gateReady();
+    }
+  }
+
+  /// 2.18.0: confirmação do acesso depois de abrir na hora. O servidor diz
+  /// que não há acesso, ou a sessão expirou: volta para a tela de acesso.
+  /// Falha de rede (ou outro erro): continua no app.
+  Future<void> _confirmInBackground() async{
+    try{
+      final session=await CloudService.ensureSession();
+      final ok=await CloudService.hasAppAccess(session);
+      if(!ok&&mounted)setState((){_allowed=false;_error=null;});
+    }catch(e){
+      if(CloudService.isConnectionError(e))return;
+      final unauthorized=e is CloudRequestException&&e.isUnauthorized;
+      if(unauthorized)await CloudService.signOut();
+      // ensureSession já apaga a sessão quando ela expirou.
+      final expired=unauthorized||await CloudService.loadSession()==null;
+      if(expired&&mounted)setState((){_allowed=false;_error=sessionExpiredMessage;});
     }
   }
 
