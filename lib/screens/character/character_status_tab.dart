@@ -115,61 +115,20 @@ class _AttributesResourcesTab extends StatelessWidget {
         const SizedBox(height: 10),
         if (resources.isEmpty)
           const Text('Este sistema não possui recursos configurados.'),
-        ...resources.map((name) {
-          final value = character.resourceValues[name] ?? 0;
-          final max = character.resourceMaxValues[name] ?? 0;
-          final progress = max <= 0 ? 0.0 : (value / max).clamp(0.0, 1.0);
-          return Card(
-            margin: cardSpacingMargin,
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                children: [
-                  // 1.3.94: sem estouro com texto grande em tela estreita. O
-                  // nome encolhe com reticências e o "atual / máximo" reduz
-                  // (scaleDown) só quando não cabe; os botões −/+ ficam como
-                  // antes (área de toque de 48 px).
-                  LayoutBuilder(builder: (context, constraints) => Row(
-                    children: [
-                      ThemedResourceIcon(themeId, name, fallbackIcon: name.toLowerCase() == 'vida'
-                          ? themedIcon(themeId, 'resources')
-                          : Icons.bolt),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold)),
-                      ),
-                      IconButton(
-                        onPressed: () => onChangeResource(character, name, -1),
-                        icon: const Icon(Icons.remove),
-                      ),
-                      ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: constraints.maxWidth * .4),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text('$value / $max', key: ValueKey('resource-value-$name'), maxLines: 1, softWrap: false),
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () => onChangeResource(character, name, 1),
-                        icon: const Icon(Icons.add),
-                      ),
-                    ],
-                  )),
-                  ResourceBarTapTarget(
-                    label: name,
-                    onTap: () => onEditResource(character, name),
-                    child: _ThemedResourceBar(
-                      value: progress,
-                      themeId: themeId,
-                      secondary: name.toLowerCase() != 'vida',
-                      resourceName: name,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        }),
+        // 2.18.0: o card único de recurso (o mesmo do Em Cena).
+        ...resources.map((name) => ResourceCard(
+              key: ValueKey('status-resource-$name'),
+              themeId: themeId,
+              name: name,
+              value: character.resourceValues[name] ?? 0,
+              max: character.resourceMaxValues[name] ?? 0,
+              secondary: name.toLowerCase() != 'vida',
+              margin: cardSpacingMargin,
+              valueKey: ValueKey('resource-value-$name'),
+              onDecrease: () => onChangeResource(character, name, -1),
+              onIncrease: () => onChangeResource(character, name, 1),
+              onEdit: () => onEditResource(character, name),
+            )),
       ],
     );
   }

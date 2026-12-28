@@ -104,13 +104,20 @@ mixin _AppStateLoad on _AppStateBase {
   }
 
   /// Mantém fichas/sistemas personalizados existentes e garante os cinco
-  /// presets oficiais do app. O preset genérico antigo é atualizado para
+  /// presets oficiais do app (2.18.0: menos os que o usuário excluiu). O preset genérico antigo é atualizado para
   /// "Sistema Padrão" sem trocar seu id, preservando todas as fichas já
   /// vinculadas a "generic".
   void _ensureBuiltInSystems() {
+    // 2.18.0: sistema padrão excluído pelo usuário (menos o Sistema Padrão)
+    // não volta.
+    final deletedSystems = {
+      for (final entry in deletedItems)
+        if (entry['kind'] == 'system') entry['id']?.toString(),
+    };
     for (final preset in AppState._builtInSystems().reversed) {
       final index = systems.indexWhere((item) => item.id == preset.id);
       if (index < 0) {
+        if (preset.id != 'generic' && deletedSystems.contains(preset.id)) continue;
         systems.insert(0, preset);
       } else if (preset.id == 'generic') {
         final current = systems[index];

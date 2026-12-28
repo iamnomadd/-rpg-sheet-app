@@ -79,6 +79,19 @@ class _FakeCloud {
             final body = payload == null ? <Object>[] : [{'payload': payload, 'updated_at': updatedAt?.toIso8601String()}];
             return http.Response(jsonEncode(body), 200, headers: json);
           }
+          // 2.18.0: envio condicional (PATCH com user_id e updated_at iguais ao
+          // esperado). Sem a linha igual, nenhuma linha muda (conflito).
+          if (request.method == 'PATCH') {
+            const headers = {'content-type': 'application/json; charset=utf-8'};
+            if (payload == null || request.url.queryParameters['updated_at'] != 'eq.${updatedAt?.toIso8601String()}') {
+              return http.Response('[]', 200, headers: headers);
+            }
+            final body = jsonDecode(request.body) as Map<String, dynamic>;
+            payload = Map<String, dynamic>.from(body['payload'] as Map);
+            uploaded.add(payload!);
+            updatedAt = DateTime.parse(body['updated_at'] as String);
+            return http.Response(jsonEncode([{'updated_at': updatedAt!.toIso8601String()}]), 200, headers: headers);
+          }
           if (request.method == 'POST') {
             final body = jsonDecode(request.body) as Map<String, dynamic>;
             payload = Map<String, dynamic>.from(body['payload'] as Map);

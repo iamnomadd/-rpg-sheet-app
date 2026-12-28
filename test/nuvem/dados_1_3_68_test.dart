@@ -47,6 +47,22 @@ class _FakeCloud {
             final body = payload == null ? <Object>[] : [{'payload': payload, 'updated_at': updatedAt?.toIso8601String()}];
             return http.Response(jsonEncode(body), 200, headers: json);
           }
+          // 2.18.0: envio condicional (PATCH com user_id e updated_at iguais ao
+          // esperado). Sem a linha igual, nenhuma linha muda (conflito).
+          if (request.method == 'PATCH') {
+            // A conferência antes do envio agora é o próprio PATCH.
+            gets++;
+            beforeGet?.call(gets);
+            const headers = {'content-type': 'application/json; charset=utf-8'};
+            if (payload == null || request.url.queryParameters['updated_at'] != 'eq.${updatedAt?.toIso8601String()}') {
+              return http.Response('[]', 200, headers: headers);
+            }
+            uploads++;
+            final body = jsonDecode(request.body) as Map<String, dynamic>;
+            payload = Map<String, dynamic>.from(body['payload'] as Map);
+            updatedAt = DateTime.parse(body['updated_at'] as String);
+            return http.Response(jsonEncode([{'updated_at': updatedAt!.toIso8601String()}]), 200, headers: headers);
+          }
           if (request.method == 'POST') {
             uploads++;
             final body = jsonDecode(request.body) as Map<String, dynamic>;
@@ -463,6 +479,7 @@ void main() {
     test('conflito no envio: refaz o ciclo uma vez e junta o que chegou no meio', () async {
       final cloud = _FakeCloud(payload: _pkg(characters: [_ch('a', 'Ana', at: _t0)], changedAt: _t0), updatedAt: _t0);
       // No 2º GET (a conferência antes do envio), outro aparelho já enviou.
+      // 2.18.0: a conferência é o PATCH condicional (conta como o 2º).
       cloud.beforeGet = (get) {
         if (get == 2) {
           cloud.payload = _pkg(characters: [_ch('a', 'Ana', at: _t0), _ch('o', 'Outro', at: _t0.add(const Duration(hours: 1)))], changedAt: _t0);
@@ -491,7 +508,7 @@ void main() {
         await device.addCharacter(name: 'Nova');
         expect(await device.syncNow(silent: true), 'Falha na sincronização');
         expect(cloud.uploads, 0);
-        expect(cloud.gets, 4, reason: 'duas tentativas (download + conferência cada)');
+        expect(cloud.gets, 4, reason: 'duas tentativas (download + conferência cada; 2.18.0: a conferência é o envio condicional)');
       }, cloud.client);
     });
 

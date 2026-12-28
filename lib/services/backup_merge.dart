@@ -18,6 +18,12 @@
 /// Validade de uma exclusão registrada.
 const deletedItemsMaxAge = Duration(days: 90);
 
+/// 2.18.0: sistemas que vêm com o app (menos o Sistema Padrão). Excluídos
+/// pelo usuário, não voltam ao abrir o app, e a exclusão não vence nos 90 dias.
+const removableBuiltInSystemIds = {'dnd5e', 'tormenta20', 'ordem_paranormal', 'shadowdark'};
+
+bool _permanentDeletion(Map<String, dynamic> entry) => entry['kind'] == 'system' && removableBuiltInSystemIds.contains(entry['id']?.toString());
+
 /// Lista de cada tipo de item no pacote e o `kind` da exclusão.
 const _kinds = <String, String>{
   'characters': 'character',
@@ -40,7 +46,8 @@ List<Map<String, dynamic>> cleanDeletedItems(Object? raw, {DateTime? now}) {
     for (final entry in _items(raw))
       if (_kinds.containsValue(entry['kind']) &&
           (entry['id']?.toString() ?? '').isNotEmpty &&
-          (_date(entry['deletedAt'])?.isAfter(limit) ?? false))
+          _date(entry['deletedAt']) != null &&
+          (_permanentDeletion(entry) || _date(entry['deletedAt'])!.isAfter(limit)))
         {'kind': entry['kind'], 'id': entry['id'].toString(), 'deletedAt': _date(entry['deletedAt'])!.toIso8601String()},
   ];
 }

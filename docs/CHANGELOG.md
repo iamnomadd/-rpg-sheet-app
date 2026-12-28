@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.18.0
+
+- Rolagem e animações mais fluidas no navegador (fluidez nativa, com desligamento automático após uma falha) e animações paradas a 30 quadros por segundo
+- Salvamento mais leve: imagens próprias guardadas à parte e envio à nuvem só do que mudou, agrupado
+- Renomear atributos e recursos no editor de sistema atualiza habilidades, itens, árvore e fichas de NPC
+- Com internet fraca, o app abre na hora quando o acesso foi confirmado nos últimos 7 dias
+- Sistemas que vêm com o app, quando excluídos, não voltam mais
+- Barras de vida e recursos mais compactas no Em Cena e no Status
+- Tela de temas em grade, com miniaturas de cada tema
+
 ## 2.2.0
 
 - Novo personagem do tema Pirata: o pirata esqueleto, em arte pintada

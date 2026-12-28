@@ -314,7 +314,9 @@ void main() {
       expect(html, isNot(contains('src="flutter_bootstrap.js"')));
       expect(html, contains('{{flutter_js}}'));
       expect(html, contains('{{flutter_build_config}}'));
-      expect(RegExp(r'_flutter\.loader\.load\(\);').hasMatch(html), isTrue);
+      // 2.18.0: a chamada leva o skwasm em uma thread (forceSingleThreadedSkwasm)
+      // e passa pelo rpg_fluidez.js; continua sem serviceWorkerSettings.
+      expect(RegExp(r'_flutter\.loader\.load\(\{config: \{forceSingleThreadedSkwasm: true\}\}\);').hasMatch(html), isTrue);
       expect(RegExp(r'serviceWorkerSettings\s*:').hasMatch(html), isFalse);
       expect(html, contains("navigator.serviceWorker.register('/rpg_service_worker.js'"));
     });

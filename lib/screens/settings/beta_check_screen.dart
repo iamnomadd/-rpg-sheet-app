@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../services/app_state.dart';
 import '../../services/app_state_select.dart';
+import '../../services/fluidez_service.dart';
 import '../../app/wide_layout.dart';
 import '../../widgets/grimorio_notice.dart';
 import '../../widgets/wide_button.dart';
@@ -107,6 +108,14 @@ class _BetaCheckScreenState extends State<BetaCheckScreen> {
                   leading: const Icon(Icons.groups_outlined),
                   title: const Text('Campanhas'),
                   trailing: Text('${state.campaigns.length}'),
+                ),
+                const Divider(height: 1),
+                // 2.18.0: só leitura; a fluidez nativa não tem opção.
+                ListTile(
+                  key: const ValueKey('integrity-fluidez'),
+                  leading: const Icon(Icons.speed_outlined),
+                  title: const Text('Fluidez'),
+                  trailing: Text(fluidezLabel(FluidezService.status())),
                 ),
               ],
             ),

@@ -30,6 +30,7 @@ import '../../utils/weapon_ammo.dart';
 import 'character_sprites.dart';
 import 'character_painted_breath.dart';
 import 'resource_delta.dart';
+import 'resource_card.dart';
 import 'character_share_image.dart';
 import 'resource_quick_adjust.dart';
 import '../../widgets/confirm_delete_dialog.dart';
@@ -56,6 +57,7 @@ import '../../app/app_precache.dart';
 import '../../widgets/surge_dialog.dart';
 import '../../widgets/filter_swap.dart';
 import '../../services/sheet_source.dart';
+import '../../widgets/low_rate_ticker.dart';
 
 part 'character_status_tab.dart';
 part 'character_em_cena.dart';

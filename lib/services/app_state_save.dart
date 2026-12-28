@@ -11,7 +11,8 @@ mixin _AppStateSave on _AppStateBase {
   }
 
   String _dataKeyValue(String key) => switch (key) {
-        'characters' => jsonEncode(characters.map((e) => e.toJson()).toList()),
+        // 2.18.0: sem as imagens (ficam na chave própria de cada ficha).
+        'characters' => jsonEncode([for (final c in characters) _localCharacterJson(c, withImages: _inlineImages.contains(c.id))]),
         'systems' => jsonEncode(systems.map((e) => e.toJson()).toList()),
         'campaigns' => jsonEncode(campaigns.map((e) => e.toJson()).toList()),
         _ => jsonEncode(deletedItems),
@@ -21,12 +22,23 @@ mixin _AppStateSave on _AppStateBase {
   /// agora (antes de salvar), para recusar mudanças que não cabem.
   Future<int> projectedStorageUsage() async {
     final prefs = await SharedPreferences.getInstance();
+    // 2.18.0: as chaves de imagens das fichas na memória vêm da memória; as
+    // outras (de fichas que não abriram) ficam como estão.
+    final imageKeys = {for (final c in characters) characterImagesKey(c.id): c};
     var total = 0;
     for (final key in prefs.getKeys()) {
-      if (!AppState._dataKeys.contains(key) && !AppState._legacyDiceKeys.contains(key)) total += AppState._entrySize(key, prefs.get(key));
+      if (AppState._dataKeys.contains(key) || AppState._legacyDiceKeys.contains(key)) continue;
+      final owner = imageKeys[key];
+      if (owner != null && !_unreadableImages.contains(owner.id)) continue;
+      total += AppState._entrySize(key, prefs.get(key));
     }
     for (final key in AppState._dataKeys) {
       total += AppState._entrySize(key, _dataKeyValue(key));
+    }
+    for (final MapEntry(:key, value: c) in imageKeys.entries) {
+      // Imagens dentro da lista já contam nela.
+      if (c.customSpriteImages.isEmpty || _inlineImages.contains(c.id)) continue;
+      total += AppState._entrySize(key, jsonEncode(c.customSpriteImages));
     }
     return total;
   }
@@ -109,15 +121,27 @@ mixin _AppStateSave on _AppStateBase {
     notifyListeners();
   }
 
+  /// Republica as fichas compartilhadas. 2.18.0: no máximo uma vez por
+  /// abertura do app e com o limite de tamanho da ficha compartilhada
+  /// ([sharedSnapshotFor]).
   Future<void> publishExistingShareCodes() async {
-    if (!CloudService.configured) return;
+    if (_publishedExistingShareCodes) return;
+    if (!CloudService.configured && sharedCharacterPublisherOverride == null) return;
     try {
-      final session = await CloudService.ensureSession();
+      final override = sharedCharacterPublisherOverride;
+      final session = override == null ? await CloudService.ensureSession() : null;
       for (final character in characters) {
-        if (character.shareCode.isNotEmpty) {
-          await CloudService.publishCharacter(session, character.toJson(), character.shareCode);
+        if (character.shareCode.isEmpty) continue;
+        final snapshot = sharedSnapshotFor(character.toJson());
+        if (override != null) {
+          await override(snapshot, character.shareCode);
+        } else {
+          await CloudService.publishCharacter(session!, snapshot, character.shareCode);
         }
       }
+      // Rodada 1: só marca depois de dar certo (falha de rede tenta de novo
+      // na próxima chamada, não só na próxima abertura).
+      _publishedExistingShareCodes = true;
     } catch (_) {}
   }
 
@@ -127,8 +151,11 @@ mixin _AppStateSave on _AppStateBase {
       character.updatedAt = AppState._nowIso();
       characters[index] = character;
     }
-    await save();
+    // 2.18.0: a tela muda na hora; a gravação segue sem segurar a tela (o
+    // aviso de falha ao salvar continua vindo do save).
+    final saving = save();
     notifyListeners();
+    await saving;
     // Ficha que não existe mais localmente (apagada) não é republicada. O envio
     // é agrupado: toques seguidos geram uma publicação do estado mais recente.
     if (index >= 0 && character.shareCode.isNotEmpty && (CloudService.configured || sharedCharacterPublisherOverride != null)) {
@@ -170,55 +197,36 @@ mixin _AppStateSave on _AppStateBase {
     if (index < 0) return;
 
     final now = AppState._nowIso();
+    // 2.18.0: as renomeações valem de uma vez (trocar dois nomes não perde
+    // valores) e também nos recursos de habilidades, itens e da árvore.
     for (final character in characters.where((c) => c.systemId == system.id)) {
       // As fichas do sistema podem mudar (renomeações e campos novos).
       character.updatedAt = now;
-      for (final entry in attributeRenames.entries) {
-        if (character.attributes.containsKey(entry.key)) {
-          final value = character.attributes.remove(entry.key)!;
-          character.attributes.putIfAbsent(entry.value, () => value);
-        }
-        // Requisito de atributo da árvore acompanha o nome novo (1.3.76).
-        for (final node in character.skillTree) {
-          if (node['reqAttribute'] == entry.key) node['reqAttribute'] = entry.value;
-        }
-      }
-
-      for (final entry in resourceRenames.entries) {
-        if (character.resourceValues.containsKey(entry.key)) {
-          final value = character.resourceValues.remove(entry.key)!;
-          character.resourceValues.putIfAbsent(entry.value, () => value);
-        }
-        if (character.resourceMaxValues.containsKey(entry.key)) {
-          final value = character.resourceMaxValues.remove(entry.key)!;
-          character.resourceMaxValues.putIfAbsent(entry.value, () => value);
-        }
-      }
-
-      for (final entry in sectionRenames.entries) {
-        if (character.sectionNotes.containsKey(entry.key)) {
-          final value = character.sectionNotes.remove(entry.key)!;
-          character.sectionNotes.putIfAbsent(entry.value, () => value);
+      applySystemToSheet(character, system,
+          attributeRenames: attributeRenames, skillRenames: skillRenames, resourceRenames: resourceRenames, sectionRenames: sectionRenames);
+    }
+    // 2.18.0: as fichas de NPC das campanhas que usam o sistema seguem as
+    // mesmas regras. Uma ficha de NPC ilegível fica como está.
+    for (final campaign in campaigns) {
+      var changed = false;
+      for (var i = 0; i < campaign.npcSheets.length; i++) {
+        // Cada NPC é {id, name, kind, source, sheet: {...}}: a ficha (com o
+        // systemId) fica em 'sheet'.
+        final npc = campaign.npcSheets[i];
+        final raw = npc['sheet'];
+        if (raw is! Map || raw['systemId'] != system.id) continue;
+        try {
+          final sheet = applySystemToSheet(Character.fromJson(Map<String, dynamic>.from(raw)), system,
+              attributeRenames: attributeRenames, skillRenames: skillRenames, resourceRenames: resourceRenames, sectionRenames: sectionRenames);
+          sheet.updatedAt = now;
+          // Mapa novo no item (os outros campos do item ficam).
+          campaign.npcSheets[i] = {...npc, 'sheet': {...Map<String, dynamic>.from(raw), ...sheet.toJson()}};
+          changed = true;
+        } catch (_) {
+          // Ilegível: não quebra as outras.
         }
       }
-
-      for (final entry in skillRenames.entries) {
-        character.skills = character.skills
-            .map((skill) => skill == entry.key ? entry.value : skill)
-            .toSet()
-            .toList();
-      }
-
-      for (final attribute in system.attributes) {
-        character.attributes.putIfAbsent(attribute, () => system.initialAttributeValue);
-      }
-      for (final resource in system.resources) {
-        character.resourceValues.putIfAbsent(resource, () => resource.toLowerCase() == 'vida' ? 10 : 0);
-        character.resourceMaxValues.putIfAbsent(resource, () => resource.toLowerCase() == 'vida' ? 10 : 0);
-      }
-      for (final section in system.sections) {
-        character.sectionNotes.putIfAbsent(section, () => '');
-      }
+      if (changed) campaign.updatedAt = now;
     }
 
     system.updatedAt = now;
@@ -251,6 +259,8 @@ mixin _AppStateSave on _AppStateBase {
   Future<bool> deleteSystem(String id) async {
     if (id == 'generic') return false;
     if (characters.any((c) => c.systemId == id)) return false;
+    // 2.18.0: sistema usado por uma ficha de NPC também não sai.
+    if (campaigns.any((k) => k.npcSheets.any((npc) => npc['sheet'] is Map && (npc['sheet'] as Map)['systemId'] == id))) return false;
     if (systems.any((s) => s.id == id)) _recordDeletion('system', id);
     systems.removeWhere((s) => s.id == id);
     await save();
@@ -270,8 +280,10 @@ mixin _AppStateSave on _AppStateBase {
     if (index >= 0) {
       campaign.updatedAt = AppState._nowIso();
       campaigns[index] = campaign;
-      await save();
+      // 2.18.0: a tela muda na hora; a gravação segue sem segurar a tela.
+      final saving = save();
       notifyListeners();
+      await saving;
     }
   }
 

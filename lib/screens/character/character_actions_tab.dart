@@ -22,14 +22,21 @@ class _ActionsTab extends StatefulWidget {
   @override State<_ActionsTab> createState() => _ActionsTabState();
 }
 
-class _ActionsTabState extends State<_ActionsTab> with SingleTickerProviderStateMixin {
+// 2.18.0: o movimento do personagem parado (respiração) a ~30 quadros por
+// segundo (LowRateTicker), sem mudar amplitude, duração nem curvas.
+class _ActionsTabState extends State<_ActionsTab> with LowRateTickerProviderStateMixin {
   late final AnimationController _idle;
   static const _groups = ['weapons', 'spells', 'abilities', 'consumables'];
   static const _labels = {'weapons':'Armas','spells':'Magias','abilities':'Habilidades','consumables':'Consumíveis'};
   // 2.0.0: o movimento do personagem 2D só roda quando ele aparece
   // ([showCombat]); sem o personagem, o controlador fica parado.
-  @override void initState(){super.initState();_idle=AnimationController(vsync:this,duration:const Duration(milliseconds:2600));if(widget.showCombat)_idle.repeat(reverse:true);}
-  @override void didUpdateWidget(covariant _ActionsTab oldWidget){super.didUpdateWidget(oldWidget);if(widget.showCombat==oldWidget.showCombat)return;if(widget.showCombat){_idle.repeat(reverse:true);}else{_idle.stop();}}
+  // 2.18.0: com "reduzir movimento", o controlador também fica parado (antes
+  // ele rodava e o personagem só ignorava o valor).
+  bool _reduceMotion=false;
+  bool get _idleRuns=>widget.showCombat&&!_reduceMotion;
+  void _syncIdle(){if(_idleRuns){if(!_idle.isAnimating)_idle.repeat(reverse:true);}else if(_idle.isAnimating){_idle.stop();}}
+  @override void initState(){super.initState();_idle=AnimationController(vsync:this,duration:const Duration(milliseconds:2600));_syncIdle();}
+  @override void didUpdateWidget(covariant _ActionsTab oldWidget){super.didUpdateWidget(oldWidget);_syncIdle();}
   @override void dispose(){_idle.dispose();super.dispose();}
   /// Salva; com [before] (os recursos antes da ação do jogador), mostra o
   /// número flutuante de cada recurso que mudou.
@@ -367,6 +374,11 @@ class _ActionsTabState extends State<_ActionsTab> with SingleTickerProviderState
   Widget build(BuildContext context) {
     final c = widget.character;
     final compact = context.select<AppState, bool>((s) => s.compactMode);
+    final reduce = context.select<AppState, bool>((s) => s.reduceAnimations) || MediaQuery.maybeDisableAnimationsOf(context) == true;
+    if (reduce != _reduceMotion) {
+      _reduceMotion = reduce;
+      _syncIdle();
+    }
     final order = [
       ...c.actionOrder.where(_groups.contains),
       ..._groups.where((g) => !c.actionOrder.contains(g)),
