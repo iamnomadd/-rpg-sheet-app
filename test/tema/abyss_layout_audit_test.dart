@@ -18,6 +18,7 @@ import 'package:rpg_sheet_app/models/character.dart';
 import 'package:rpg_sheet_app/models/rpg_system.dart';
 import 'package:rpg_sheet_app/screens/campaigns/campaigns_screen.dart';
 import 'package:rpg_sheet_app/screens/character/character_screen.dart';
+import 'package:rpg_sheet_app/screens/character/resource_card.dart';
 import 'package:rpg_sheet_app/screens/character/skill_tree_screen.dart';
 import 'package:rpg_sheet_app/screens/home/home_screen.dart';
 import 'package:rpg_sheet_app/screens/settings/account_screen.dart';
@@ -176,7 +177,11 @@ List<String> _auditCards(WidgetTester tester, String where, double scale) {
     final shape = widget is Card ? (widget.shape ?? Theme.of(cardElement).cardTheme.shape) : null;
     final ornamented = shape is AbyssFrameBorder && shape.ornaments;
     final kind = widget is Card ? 'card' : widget is RawChip ? 'chip' : widget is Dialog ? 'diálogo' : 'folha';
-    final minVertical = ornamented ? _verticalOrnamented : _vertical;
+    // 2.18.0: o card de recurso (ResourceCard) tem 8 px em cima e 9 embaixo
+    // pelo pedido da 2.18.0 (card de ~52 px); segue a regra dos cards sem
+    // ornamento (>= 8).
+    final resourceCard = cardElement.findAncestorWidgetOfExactType<ResourceCard>() != null;
+    final minVertical = ornamented && !resourceCard ? _verticalOrnamented : _vertical;
     void visit(Element element) {
       if (element.widget is Card || element.widget is RawChip) return; // auditados à parte
       // Conteúdo em rolagem horizontal é recortado de propósito.

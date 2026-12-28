@@ -18,6 +18,7 @@ import 'package:rpg_sheet_app/models/character.dart';
 import 'package:rpg_sheet_app/models/rpg_system.dart';
 import 'package:rpg_sheet_app/screens/campaigns/campaigns_screen.dart';
 import 'package:rpg_sheet_app/screens/character/character_screen.dart';
+import 'package:rpg_sheet_app/screens/character/resource_card.dart';
 import 'package:rpg_sheet_app/screens/home/home_screen.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -467,7 +468,7 @@ void main() {
       expect(furia, findsOneWidget);
       expect(find.byKey(const ValueKey('resource-value-Vazio')), findsNothing, reason: 'zerado fica oculto');
       expect(tester.getTopLeft(furia).dy, greaterThan(tester.getTopLeft(energia).dy));
-      final plus = find.descendant(of: find.ancestor(of: furia, matching: find.byType(Row)).first, matching: find.byIcon(Icons.add));
+      final plus = find.descendant(of: find.ancestor(of: furia, matching: find.byType(ResourceCard)).first, matching: find.byIcon(Icons.add));
       await tester.ensureVisible(plus);
       await tester.tap(plus);
       await _settle(tester);

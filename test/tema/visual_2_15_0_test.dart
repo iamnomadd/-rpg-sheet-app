@@ -14,6 +14,7 @@ import 'package:rpg_sheet_app/models/rpg_system.dart';
 import 'package:rpg_sheet_app/screens/campaigns/campaigns_screen.dart';
 import 'package:rpg_sheet_app/screens/campaigns/condition_rounds.dart';
 import 'package:rpg_sheet_app/screens/character/character_screen.dart';
+import 'package:rpg_sheet_app/screens/character/resource_card.dart';
 import 'package:rpg_sheet_app/screens/character/player_turn_banner.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:rpg_sheet_app/services/sheet_source.dart';
@@ -96,7 +97,7 @@ void main() {
       // + na vida (aba Status) grava na ficha guardada na campanha.
       await tester.tap(find.text('Status').first);
       await _settle(tester);
-      final plus = find.descendant(of: find.ancestor(of: find.byKey(const ValueKey('resource-value-Vida')), matching: find.byType(Row)).first, matching: find.byIcon(Icons.add));
+      final plus = find.descendant(of: find.ancestor(of: find.byKey(const ValueKey('resource-value-Vida')), matching: find.byType(ResourceCard)).first, matching: find.byIcon(Icons.add));
       await tester.tap(plus);
       await _settle(tester);
       final sheet = Character.fromJson(Map<String, dynamic>.from(state.campaigns.single.npcSheets.single['sheet'] as Map));
