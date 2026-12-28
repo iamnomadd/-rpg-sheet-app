@@ -62,10 +62,10 @@ void main() {
     expect(check.indexOf('StartupSplash.gateReady();'), greaterThan(fin));
   });
 
-  test('versão 2.18.0+240 nos 4 arquivos', () {
-    expect(File('pubspec.yaml').readAsStringSync(), contains('version: 2.18.0+240'));
-    expect(File('lib/core/app_version.dart').readAsStringSync(), allOf(contains("appVersion = '2.18.0'"), contains('appBuildNumber = 240')));
-    expect(File('web/version.json').readAsStringSync(), allOf(contains('"version": "2.18.0"'), contains('"build": 240'), contains('"fullVersion": "2.18.0+240"')));
-    expect(File('web/rpg_service_worker.js').readAsStringSync(), contains("const VERSION='2.18.0+240';"));
+  test('versão 2.18.1+241 nos 4 arquivos', () {
+    expect(File('pubspec.yaml').readAsStringSync(), contains('version: 2.18.1+241'));
+    expect(File('lib/core/app_version.dart').readAsStringSync(), allOf(contains("appVersion = '2.18.1'"), contains('appBuildNumber = 241')));
+    expect(File('web/version.json').readAsStringSync(), allOf(contains('"version": "2.18.1"'), contains('"build": 241'), contains('"fullVersion": "2.18.1+241"')));
+    expect(File('web/rpg_service_worker.js').readAsStringSync(), contains("const VERSION='2.18.1+241';"));
   });
 }

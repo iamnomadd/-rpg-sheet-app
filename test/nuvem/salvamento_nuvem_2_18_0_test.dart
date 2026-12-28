@@ -525,6 +525,29 @@ void main() {
       }
     });
 
+    // 2.18.1: a marca de "não coube" não pode fazer a imagem sumir.
+    test('imagem que não coube, removida e escolhida de novo: continua lá depois de reabrir', () async {
+      final state = await _open({'characters': jsonEncode([_sheet('p1', 'Ana', withField: false)])});
+      final prefs = await SharedPreferences.getInstance();
+      final chosen = big('x', 200000);
+      // A chave própria não cabe; a lista (com a imagem dentro) cabe.
+      state.writeStringOverride = (key, value) async {
+        if (key.startsWith(characterImagesKeyPrefix)) throw Exception('QuotaExceededError');
+        return prefs.setString(key, value);
+      };
+      state.characters.single.customSpriteImages = Map.of(chosen);
+      await state.updateCharacter(state.characters.single);
+      state.characters.single.customSpriteImages = {};
+      await state.updateCharacter(state.characters.single);
+      state.characters.single.customSpriteImages = Map.of(chosen);
+      await state.updateCharacter(state.characters.single);
+      expect(state.lastSaveFailed, isFalse);
+      state.writeStringOverride = null;
+      final reopened = AppState();
+      await reopened.load();
+      expect(reopened.characters.single.customSpriteImages, chosen);
+    });
+
     test('sem mudança nas imagens, gravar de novo não regrava a chave nem monta o JSON das imagens', () async {
       final state = await _open({
         'characters': jsonEncode([_sheet('p1', 'Ana', images: _images(), withField: false)]),

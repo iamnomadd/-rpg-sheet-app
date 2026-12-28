@@ -149,7 +149,6 @@
       }
     };
   </script>
-  <script src="rpg_fluidez.js"></script>
   <script>
     // 2.10.0: inicialização do Flutter sem o service worker dele
     // (serviceWorkerSettings). O flutter_service_worker.js, que o
@@ -157,20 +156,9 @@
     // rpg_service_worker.js, se desregistra e recarrega a página: com ele, o
     // main.dart.js e o CanvasKit nunca entravam no cache e o app instalado
     // não abria sem internet. O único service worker é o rpg_service_worker.js.
-    //
-    // 2.18.0: a abertura passa pelo rpg_fluidez.js (fluidez nativa no Chrome
-    // do Android, com a vigia). O skwasm roda sempre em uma thread
-    // (forceSingleThreadedSkwasm). Se o rpg_fluidez.js não carregar, o app
-    // abre direto, como antes.
     {{flutter_js}}
     {{flutter_build_config}}
-    (function () {
-      var load = function () { _flutter.loader.load({config: {forceSingleThreadedSkwasm: true}}); };
-      try {
-        if (typeof window.rpgFluidezStart === 'function') { window.rpgFluidezStart(load); return; }
-      } catch (_) {}
-      load();
-    })();
+    _flutter.loader.load();
   </script>
   <script>
     // Keep startup independent from update checks. Never reload the page from

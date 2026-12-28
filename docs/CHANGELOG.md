@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.18.1
+
+- O app volta a desenhar no ritmo do navegador, como na 2.17.1: a fluidez nativa da 2.18.0 saiu por causa de travamentos no celular
+- Cards de vida e recursos do Em Cena e do Status de volta ao desenho anterior
+- Correção: uma imagem própria que não coube na memória, removida e escolhida de novo, não some mais
+
 ## 2.18.0
 
 - Rolagem e animações mais fluidas no navegador (fluidez nativa, com desligamento automático após uma falha) e animações paradas a 30 quadros por segundo

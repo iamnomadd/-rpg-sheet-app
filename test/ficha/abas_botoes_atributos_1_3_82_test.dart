@@ -11,7 +11,6 @@ import 'package:rpg_sheet_app/app/app.dart';
 import 'package:rpg_sheet_app/models/character.dart';
 import 'package:rpg_sheet_app/models/rpg_system.dart';
 import 'package:rpg_sheet_app/screens/character/character_screen.dart';
-import 'package:rpg_sheet_app/screens/character/resource_quick_adjust.dart';
 import 'package:rpg_sheet_app/screens/home/home_screen.dart';
 import 'package:rpg_sheet_app/screens/systems/system_editor_screen.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
@@ -193,7 +192,7 @@ void main() {
 
     testWidgets('editor de recurso: nenhum TextButton', (tester) async {
       await pumpSheet(tester, width: 800);
-      await tester.tap(find.descendant(of: find.byKey(const ValueKey('general-health')), matching: find.byType(ResourceBarTapTarget)).last);
+      await tester.tap(find.descendant(of: find.byKey(const ValueKey('general-health')), matching: find.byType(InkWell)).last);
       await settle(tester);
       expect(find.text('Valor atual'), findsOneWidget);
       // Só dentro da folha do editor (o "Alterar" das condições fica atrás, de propósito).

@@ -90,6 +90,9 @@ mixin _AppStateImages on _AppStateBase {
       // Estas mesmas imagens já não couberam nesta abertura: continuam na
       // lista, sem tentar de novo a cada gravação (tenta se mudarem).
       if (_sameImages(_failedImages[c.id], images)) {
+        // 2.18.1: garante que elas vão dentro da lista (a ficha pode ter
+        // saído de _inlineImages se as imagens foram removidas no meio).
+        _inlineImages.add(c.id);
         imagesOk = false;
         continue;
       }
@@ -103,6 +106,9 @@ mixin _AppStateImages on _AppStateBase {
         }
         _writtenImages[c.id] = const {};
         _inlineImages.remove(c.id);
+        // 2.18.1: a marca de "não coube" sai junto (se as mesmas imagens
+        // voltarem, tenta a chave de novo).
+        _failedImages.remove(c.id);
         _unreadableImages.remove(c.id);
         continue;
       }
