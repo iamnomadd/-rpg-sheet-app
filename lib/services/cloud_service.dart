@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils/error_message.dart';
 
+part 'cloud_backup_sync.dart';
 part 'cloud_link_requests.dart';
 part 'cloud_shared_characters.dart';
 
@@ -47,7 +48,10 @@ class CloudSnapshot {
   final Map<String, dynamic> payload;
   final DateTime? updatedAt;
 
-  const CloudSnapshot({required this.payload, required this.updatedAt});
+  /// 2.18.0: o texto exato do updated_at (para o envio condicional).
+  final String? updatedAtText;
+
+  const CloudSnapshot({required this.payload, required this.updatedAt, this.updatedAtText});
 }
 
 class CloudService {
@@ -481,8 +485,15 @@ class CloudService {
     if(decoded is! List || decoded.isEmpty) return null;
     final row=Map<String,dynamic>.from(decoded.first as Map);
     final payload=row['payload']; if(payload is! Map) return null;
-    return CloudSnapshot(payload:Map<String,dynamic>.from(payload),updatedAt:DateTime.tryParse(row['updated_at']?.toString()??'')?.toUtc());
+    return CloudSnapshot(payload:Map<String,dynamic>.from(payload),updatedAt:DateTime.tryParse(row['updated_at']?.toString()??'')?.toUtc(),updatedAtText:row['updated_at']?.toString());
   }
+
+  // 2.18.0: sincronização leve do backup em cloud_backup_sync.dart.
+  static Future<String?> savedBackupStamp(String userId) => _BackupSync.savedStamp(userId);
+  static Future<void> saveBackupStamp(String userId, String? text) => _BackupSync.saveStamp(userId, text);
+  static Future<({bool exists, String? stamp})> backupStamp(CloudSession session) => _BackupSync.remoteStamp(session);
+  static Future<String?> uploadBackupIfUnchanged(CloudSession session, Map<String, dynamic> payload, String expected) => _BackupSync.patchIfUnchanged(session, payload, expected);
+  static Future<String?> insertBackup(CloudSession session, Map<String, dynamic> payload) => _BackupSync.insert(session, payload);
 
   // 2.16.0: compartilhamento de fichas (rpg_shared_characters) em
   // cloud_shared_characters.dart; as chamadas continuam por CloudService.

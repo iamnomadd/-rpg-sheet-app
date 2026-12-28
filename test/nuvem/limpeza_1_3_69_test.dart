@@ -42,6 +42,19 @@ class _FakeCloud {
             final body = payload == null ? <Object>[] : [{'payload': payload, 'updated_at': updatedAt?.toIso8601String()}];
             return http.Response(jsonEncode(body), 200, headers: json);
           }
+          // 2.18.0: envio condicional (PATCH com user_id e updated_at iguais ao
+          // esperado). Sem a linha igual, nenhuma linha muda (conflito).
+          if (request.method == 'PATCH') {
+            const headers = {'content-type': 'application/json; charset=utf-8'};
+            if (payload == null || request.url.queryParameters['updated_at'] != 'eq.${updatedAt?.toIso8601String()}') {
+              return http.Response('[]', 200, headers: headers);
+            }
+            uploads++;
+            final body = jsonDecode(request.body) as Map<String, dynamic>;
+            payload = Map<String, dynamic>.from(body['payload'] as Map);
+            updatedAt = DateTime.parse(body['updated_at'] as String);
+            return http.Response(jsonEncode([{'updated_at': updatedAt!.toIso8601String()}]), 200, headers: headers);
+          }
           if (request.method == 'POST') {
             uploads++;
             final body = jsonDecode(request.body) as Map<String, dynamic>;
@@ -272,8 +285,14 @@ void main() {
     });
 
     test('só a inicialização e o salvamento usam o modo automático', () {
-      final source = File('lib/services/app_state.dart').readAsStringSync();
-      expect('syncNow(silent:true, automatic:true)'.allMatches(source).length, 2);
+      // 2.18.0: a do salvamento está em app_state_sync.dart (espera de 4 s /
+      // 20 s), junto da nova tentativa ao voltar para o app depois de uma
+      // falha (que também é automática).
+      final source = [
+        File('lib/services/app_state.dart').readAsStringSync(),
+        File('lib/services/app_state_sync.dart').readAsStringSync(),
+      ].join('\n').replaceAll(' ', '');
+      expect('syncNow(silent:true,automatic:true)'.allMatches(source).length, 3);
       final sync = File('lib/screens/settings/sync_screen.dart').readAsStringSync();
       expect(sync, isNot(contains('automatic')));
     });
@@ -365,6 +384,13 @@ void main() {
           cloud.gets++;
           if (cloud.gets.isEven) cloud.updatedAt = cloud.updatedAt!.add(const Duration(hours: 1));
           return http.Response(jsonEncode([{'payload': cloud.payload, 'updated_at': cloud.updatedAt!.toIso8601String()}]), 200, headers: {'content-type': 'application/json; charset=utf-8'});
+        }
+        // 2.18.0: a conferência é o próprio envio condicional (PATCH): conta
+        // como o GET par de antes e, com a nuvem mais nova, não muda nada.
+        if (request.method == 'PATCH') {
+          cloud.gets++;
+          if (cloud.gets.isEven) cloud.updatedAt = cloud.updatedAt!.add(const Duration(hours: 1));
+          return http.Response('[]', 200, headers: {'content-type': 'application/json; charset=utf-8'});
         }
         cloud.uploads++;
         return http.Response('', 201);

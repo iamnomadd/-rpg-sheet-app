@@ -22,6 +22,7 @@ part 'app_state_save.dart';
 part 'app_state_sync.dart';
 part 'app_state_backup.dart';
 part 'app_state_prefs.dart';
+part 'app_state_images.dart';
 
 /// Espaço de referência do armazenamento do navegador (~5 MB por site).
 const storageQuotaBytes = 5 * 1024 * 1024;
@@ -47,7 +48,7 @@ String loadWarningReport(LoadWarning warning) {
 /// Mensagem do aviso de salvamento que falhou.
 const saveFailedMessage = 'Não foi possível salvar neste aparelho: o espaço está cheio. Remova personagens 2D personalizados ou exporte um backup em Dados e sincronização.';
 
-class AppState extends _AppStateBase with _AppStateLoad, _AppStateSave, _AppStateSync, _AppStateBackup, _AppStatePrefs {
+class AppState extends _AppStateBase with _AppStateLoad, _AppStateSave, _AppStateSync, _AppStateBackup, _AppStatePrefs, _AppStateImages {
   static List<RpgSystem> _builtInSystems() => [
         RpgSystem(
           id: 'generic',
@@ -126,6 +127,8 @@ class AppState extends _AppStateBase with _AppStateLoad, _AppStateSave, _AppStat
         lastLocalChangeUtc = DateTime.tryParse(prefs.getString('last_local_change_utc') ?? '')?.toUtc();
         cloudRestorePending = prefs.getBool('cloud_restore_pending') ?? false;
         lastSyncUtc = DateTime.tryParse(prefs.getString('last_sync_utc') ?? '')?.toUtc();
+        // 2.18.0: o updated_at da nuvem que esta abertura conhece.
+        _knownCloudStamp = prefs.getString('cloud_backup_synced_at');
       } catch (e) {
         warning.errors.add('Preferências: $e');
       }
@@ -140,9 +143,17 @@ class AppState extends _AppStateBase with _AppStateLoad, _AppStateSave, _AppStat
           if (isUnreadableCopyKey(key) && prefs.get(key) is String) key: prefs.get(key) as String,
       };
 
-      characters = await _loadList(prefs, 'characters', Character.fromJson, warning);
+      // 2.18.0: as imagens do personagem 2D vêm da chave própria de cada
+      // ficha (ou do campo, no formato antigo).
+      final store = prefs;
+      characters = await _loadList(prefs, 'characters', (json) => _parseLocalCharacter(store, json), warning);
       systems = await _loadList(prefs, 'systems', RpgSystem.fromJson, warning);
       campaigns = await _loadList(prefs, 'campaigns', Campaign.fromJson, warning);
+      // 2.18.0: o texto que está salvo, para gravar só as listas que mudarem.
+      for (final key in AppState._dataKeys) {
+        final saved = prefs.get(key);
+        if (saved is String) _writtenLists[key] = saved;
+      }
     } catch (e) {
       warning.errors.add('$e');
     }
@@ -188,21 +199,30 @@ class AppState extends _AppStateBase with _AppStateLoad, _AppStateSave, _AppStat
     SharedPreferences? prefs;
     try {
       prefs = await SharedPreferences.getInstance();
+      // 2.18.0: primeiro as imagens (só as que mudaram), depois a lista. Se
+      // alguma imagem não couber, a lista antiga continua valendo.
+      final charactersBlocked = _saveBlocked.contains('characters');
+      final imagesOk = charactersBlocked || await _writeChangedImages(prefs);
+      final charactersOk = charactersBlocked || (imagesOk && await _writeDataKey(prefs, 'characters'));
       final results = <bool>[
+        imagesOk,
+        charactersOk,
         // 1.3.95: uma lista cuja cópia de segurança não pôde ser guardada no
         // load não é gravada (gravar apagaria os dados originais).
-        for (final key in const ['characters', 'systems', 'campaigns'])
-          if (!_saveBlocked.contains(key)) await _setString(prefs, key, _dataKeyValue(key)),
-        await _setString(prefs, 'deleted_items', jsonEncode(deletedItems)),
-        await prefs.setString('theme_id', themeId),
-        await prefs.setBool('large_text', largeText),
-        await prefs.setBool('compact_mode', compactMode),
-        await prefs.setBool('reduce_animations', reduceAnimations),
-        await prefs.setBool('oled_background', oledBackground),
-        await prefs.setBool('master_tools_enabled', masterToolsEnabled),
-        await prefs.setBool('auto_sync', autoSync),
+        for (final key in const ['systems', 'campaigns'])
+          if (!_saveBlocked.contains(key)) await _writeDataKey(prefs, key),
+        await _writeDataKey(prefs, 'deleted_items'),
+        prefs.getString('theme_id') == themeId || await prefs.setString('theme_id', themeId),
+        await _setBoolIfChanged(prefs, 'large_text', largeText),
+        await _setBoolIfChanged(prefs, 'compact_mode', compactMode),
+        await _setBoolIfChanged(prefs, 'reduce_animations', reduceAnimations),
+        await _setBoolIfChanged(prefs, 'oled_background', oledBackground),
+        await _setBoolIfChanged(prefs, 'master_tools_enabled', masterToolsEnabled),
+        await _setBoolIfChanged(prefs, 'auto_sync', autoSync),
       ];
       if (results.contains(false)) failure = 'O armazenamento recusou a gravação.';
+      // A lista nova já não tem as fichas que saíram: as imagens delas saem.
+      if (!charactersBlocked && charactersOk) await _removeOrphanImages(prefs);
       // 1.3.95: o histórico de dados saiu do app; as chaves antigas somem.
       for (final key in _legacyDiceKeys) {
         if (prefs.containsKey(key)) await prefs.remove(key);
@@ -236,13 +256,33 @@ class AppState extends _AppStateBase with _AppStateLoad, _AppStateSave, _AppStat
       lastSaveError = failed ? failure.toString() : null;
       notifyListeners();
     }
-    if (!_applyingCloud && markLocalChange && autoSync && loaded) {
-      _autoSyncDebounce?.cancel();
-      _autoSyncDebounce=Timer(const Duration(milliseconds:700),(){
-        syncNow(silent:true, automatic:true);
-      });
-    }
+    if (!_applyingCloud && markLocalChange && autoSync && loaded) _scheduleAutoSync();
   }
+
+  /// 2.18.0: grava a lista [key] só se ela mudou desde a última gravação.
+  Future<bool> _writeDataKey(SharedPreferences prefs, String key) async {
+    final value = _dataKeyValue(key);
+    if (_writtenLists[key] == value && prefs.get(key) == value) return true;
+    final ok = await _setString(prefs, key, value);
+    if (ok) {
+      _writtenLists[key] = value;
+    } else {
+      _writtenLists.remove(key);
+    }
+    return ok;
+  }
+
+  static Future<bool> _setBoolIfChanged(SharedPreferences prefs, String key, bool value) async =>
+      prefs.getBool(key) == value || await prefs.setBool(key, value);
+
+  /// 2.18.0: espera da sincronização automática depois de um salvamento.
+  static const autoSyncIdle = Duration(seconds: 4);
+  static const autoSyncMaxWait = Duration(seconds: 20);
+
+  /// 2.18.0: resumo dos dados que estavam na nuvem na última sincronização.
+  static const syncedDigestKey = 'cloud_backup_synced_digest';
+
+  static const localChangesKeptStatus = 'Alterações locais preservadas';
 
   /// Chaves de dados que o [save] grava a partir da memória.
   static const _dataKeys = ['characters', 'systems', 'campaigns', 'deleted_items'];
@@ -376,12 +416,16 @@ class AppState extends _AppStateBase with _AppStateLoad, _AppStateSave, _AppStat
   Future<void> clearAll() async {
     _autoSyncDebounce?.cancel();
     _autoSyncDebounce = null;
+    _autoSyncMaxTimer?.cancel();
+    _autoSyncMaxTimer = null;
     final prefs = await SharedPreferences.getInstance();
     autoSync = false;
     await prefs.setBool('auto_sync', false);
     characters.clear();
     systems = [_builtInSystems().first];
     campaigns.clear();
+    // 2.18.0: as imagens dos personagens 2D (chaves próprias) também.
+    await _removeAllImages(prefs);
     // Uma sincronização em andamento não aplica a nuvem por cima do apagar.
     _localRevision++;
     lastLocalChangeUtc = null;
@@ -477,6 +521,29 @@ abstract class _AppStateBase extends ChangeNotifier {
   bool _applyingCloud = false;
   bool _syncing = false;
   Timer? _autoSyncDebounce;
+
+  /// 2.18.0: texto de cada lista na última gravação (só grava o que mudou).
+  final Map<String, String> _writtenLists = {};
+
+  /// 2.18.0: texto das imagens de cada ficha na chave própria (lido ou
+  /// gravado nesta sessão).
+  final Map<String, String> _writtenImages = {};
+
+  /// 2.18.0: fichas com a chave de imagens ilegível (abrem com o personagem
+  /// do tema; a chave fica como está).
+  final Set<String> _unreadableImages = {};
+
+  /// 2.18.0: pedido de sincronização feito durante outra (roda no fim).
+  bool _syncAgain = false;
+
+  /// 2.18.0: publishExistingShareCodes já rodou nesta abertura do app.
+  bool _publishedExistingShareCodes = false;
+  bool _lastSyncSucceeded = false;
+
+  /// 2.18.0: updated_at da nuvem que esta instância leu ou enviou (outra aba
+  /// que sincronizou depois muda o guardado, e aí vale o caminho completo).
+  String? _knownCloudStamp;
+  Timer? _autoSyncMaxTimer;
   int _localRevision = 0;
 
   /// Limpeza na nuvem ao apagar uma ficha compartilhada (vínculos com o
@@ -498,4 +565,5 @@ abstract class _AppStateBase extends ChangeNotifier {
   Future<String?> _keepUnreadableCopy(SharedPreferences prefs, String list, String content);
   Future<String> syncNow({bool silent, bool automatic});
   Future<int> replaceFromBackup(Map<String, dynamic> data);
+  Map<String, dynamic> _keepCloudImagesOfUnreadable(Map<String, dynamic> local, Map<String, dynamic>? cloud);
 }

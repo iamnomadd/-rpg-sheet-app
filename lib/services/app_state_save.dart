@@ -11,7 +11,8 @@ mixin _AppStateSave on _AppStateBase {
   }
 
   String _dataKeyValue(String key) => switch (key) {
-        'characters' => jsonEncode(characters.map((e) => e.toJson()).toList()),
+        // 2.18.0: sem as imagens (ficam na chave própria de cada ficha).
+        'characters' => jsonEncode(characters.map(_localCharacterJson).toList()),
         'systems' => jsonEncode(systems.map((e) => e.toJson()).toList()),
         'campaigns' => jsonEncode(campaigns.map((e) => e.toJson()).toList()),
         _ => jsonEncode(deletedItems),
@@ -21,12 +22,22 @@ mixin _AppStateSave on _AppStateBase {
   /// agora (antes de salvar), para recusar mudanças que não cabem.
   Future<int> projectedStorageUsage() async {
     final prefs = await SharedPreferences.getInstance();
+    // 2.18.0: as chaves de imagens das fichas na memória vêm da memória; as
+    // outras (de fichas que não abriram) ficam como estão.
+    final imageKeys = {for (final c in characters) characterImagesKey(c.id): c};
     var total = 0;
     for (final key in prefs.getKeys()) {
-      if (!AppState._dataKeys.contains(key) && !AppState._legacyDiceKeys.contains(key)) total += AppState._entrySize(key, prefs.get(key));
+      if (AppState._dataKeys.contains(key) || AppState._legacyDiceKeys.contains(key)) continue;
+      final owner = imageKeys[key];
+      if (owner != null && !_unreadableImages.contains(owner.id)) continue;
+      total += AppState._entrySize(key, prefs.get(key));
     }
     for (final key in AppState._dataKeys) {
       total += AppState._entrySize(key, _dataKeyValue(key));
+    }
+    for (final MapEntry(:key, value: c) in imageKeys.entries) {
+      if (c.customSpriteImages.isEmpty) continue;
+      total += AppState._entrySize(key, jsonEncode(c.customSpriteImages));
     }
     return total;
   }
@@ -109,13 +120,23 @@ mixin _AppStateSave on _AppStateBase {
     notifyListeners();
   }
 
+  /// Republica as fichas compartilhadas. 2.18.0: no máximo uma vez por
+  /// abertura do app e com o limite de tamanho da ficha compartilhada
+  /// ([sharedSnapshotFor]).
   Future<void> publishExistingShareCodes() async {
-    if (!CloudService.configured) return;
+    if (_publishedExistingShareCodes) return;
+    if (!CloudService.configured && sharedCharacterPublisherOverride == null) return;
+    _publishedExistingShareCodes = true;
     try {
-      final session = await CloudService.ensureSession();
+      final override = sharedCharacterPublisherOverride;
+      final session = override == null ? await CloudService.ensureSession() : null;
       for (final character in characters) {
-        if (character.shareCode.isNotEmpty) {
-          await CloudService.publishCharacter(session, character.toJson(), character.shareCode);
+        if (character.shareCode.isEmpty) continue;
+        final snapshot = sharedSnapshotFor(character.toJson());
+        if (override != null) {
+          await override(snapshot, character.shareCode);
+        } else {
+          await CloudService.publishCharacter(session!, snapshot, character.shareCode);
         }
       }
     } catch (_) {}
@@ -127,8 +148,11 @@ mixin _AppStateSave on _AppStateBase {
       character.updatedAt = AppState._nowIso();
       characters[index] = character;
     }
-    await save();
+    // 2.18.0: a tela muda na hora; a gravação segue sem segurar a tela (o
+    // aviso de falha ao salvar continua vindo do save).
+    final saving = save();
     notifyListeners();
+    await saving;
     // Ficha que não existe mais localmente (apagada) não é republicada. O envio
     // é agrupado: toques seguidos geram uma publicação do estado mais recente.
     if (index >= 0 && character.shareCode.isNotEmpty && (CloudService.configured || sharedCharacterPublisherOverride != null)) {
@@ -270,8 +294,10 @@ mixin _AppStateSave on _AppStateBase {
     if (index >= 0) {
       campaign.updatedAt = AppState._nowIso();
       campaigns[index] = campaign;
-      await save();
+      // 2.18.0: a tela muda na hora; a gravação segue sem segurar a tela.
+      final saving = save();
       notifyListeners();
+      await saving;
     }
   }
 
