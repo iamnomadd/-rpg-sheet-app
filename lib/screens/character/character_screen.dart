@@ -30,7 +30,6 @@ import '../../utils/weapon_ammo.dart';
 import 'character_sprites.dart';
 import 'character_painted_breath.dart';
 import 'resource_delta.dart';
-import 'resource_card.dart';
 import 'character_share_image.dart';
 import 'resource_quick_adjust.dart';
 import '../../widgets/confirm_delete_dialog.dart';

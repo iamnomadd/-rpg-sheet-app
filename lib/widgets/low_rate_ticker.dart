@@ -1,7 +1,7 @@
 // 2.18.0 — movimento contínuo do personagem parado (respiração e vento) a
-// cerca de 30 quadros por segundo. Com o app desenhando na taxa da tela
-// (90 ou 120 Hz no Android), um AnimationController comum pede um quadro novo
-// a cada atualização da tela e esquenta o celular à toa. Este ticker espera
+// cerca de 30 quadros por segundo. Um AnimationController comum pede um
+// quadro novo a cada atualização da tela (60 Hz ou mais, conforme o
+// navegador) e gasta bateria à toa num movimento lento. Este ticker espera
 // ~33 ms entre um quadro e o pedido do próximo; o valor da animação continua
 // vindo do tempo do quadro, então amplitude, duração, curvas e poses não
 // mudam (só há menos quadros por segundo).

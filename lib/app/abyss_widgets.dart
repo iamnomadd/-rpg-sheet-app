@@ -14,12 +14,7 @@ class AbyssResourceBar extends StatelessWidget {
   /// sempre (secondary ? energia : vida).
   final List<Color>? colors;
 
-  /// 2.18.0: o card de recurso da ficha usa a barra sem o ponto lateral e
-  /// mais fina; o Mestre e a imagem da ficha seguem com o padrão.
-  final bool showDot;
-  final double height;
-
-  const AbyssResourceBar({super.key, required this.value, this.secondary = false, this.colors, this.showDot = true, this.height = 14});
+  const AbyssResourceBar({super.key, required this.value, this.secondary = false, this.colors});
 
   /// Diâmetro do ponto lateral e espaço até a trilha.
   static const dotSize = 6.0;
@@ -29,22 +24,19 @@ class AbyssResourceBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = AbyssPalette.of(context);
     final fill = colors ?? (secondary ? p.energy : p.life);
-    final bar = CustomPaint(size: Size(double.infinity, height), painter: _AbyssBarPainter(value: value.clamp(0.0, 1.0), colors: fill, track: p.track));
     return SizedBox(
-      height: height,
+      height: 14,
       width: double.infinity,
-      child: !showDot
-          ? bar
-          : Row(children: [
-              Container(
-                key: const ValueKey('resource-bar-dot'),
-                width: dotSize,
-                height: dotSize,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: fill.last),
-              ),
-              const SizedBox(width: dotGap),
-              Expanded(child: bar),
-            ]),
+      child: Row(children: [
+        Container(
+          key: const ValueKey('resource-bar-dot'),
+          width: dotSize,
+          height: dotSize,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: fill.last),
+        ),
+        const SizedBox(width: dotGap),
+        Expanded(child: CustomPaint(size: const Size(double.infinity, 14), painter: _AbyssBarPainter(value: value.clamp(0.0, 1.0), colors: fill, track: p.track))),
+      ]),
     );
   }
 }

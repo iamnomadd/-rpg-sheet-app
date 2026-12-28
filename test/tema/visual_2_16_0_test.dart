@@ -18,7 +18,6 @@ import 'package:rpg_sheet_app/models/character.dart';
 import 'package:rpg_sheet_app/models/rpg_system.dart';
 import 'package:rpg_sheet_app/screens/campaigns/campaigns_screen.dart';
 import 'package:rpg_sheet_app/screens/character/character_screen.dart';
-import 'package:rpg_sheet_app/screens/character/resource_card.dart';
 import 'package:rpg_sheet_app/screens/home/home_screen.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -468,7 +467,7 @@ void main() {
       expect(furia, findsOneWidget);
       expect(find.byKey(const ValueKey('resource-value-Vazio')), findsNothing, reason: 'zerado fica oculto');
       expect(tester.getTopLeft(furia).dy, greaterThan(tester.getTopLeft(energia).dy));
-      final plus = find.descendant(of: find.ancestor(of: furia, matching: find.byType(ResourceCard)).first, matching: find.byIcon(Icons.add));
+      final plus = find.descendant(of: find.ancestor(of: furia, matching: find.byType(Row)).first, matching: find.byIcon(Icons.add));
       await tester.ensureVisible(plus);
       await tester.tap(plus);
       await _settle(tester);
@@ -517,10 +516,10 @@ void main() {
     });
   });
 
-  test('versão 2.18.0+240 nos 4 arquivos', () {
-    expect(File('pubspec.yaml').readAsStringSync(), contains('version: 2.18.0+240'));
-    expect(File('lib/core/app_version.dart').readAsStringSync(), allOf(contains("appVersion = '2.18.0'"), contains('appBuildNumber = 240')));
-    expect(File('web/version.json').readAsStringSync(), allOf(contains('"version": "2.18.0"'), contains('"build": 240'), contains('"fullVersion": "2.18.0+240"')));
-    expect(File('web/rpg_service_worker.js').readAsStringSync(), contains("const VERSION='2.18.0+240';"));
+  test('versão 2.18.1+241 nos 4 arquivos', () {
+    expect(File('pubspec.yaml').readAsStringSync(), contains('version: 2.18.1+241'));
+    expect(File('lib/core/app_version.dart').readAsStringSync(), allOf(contains("appVersion = '2.18.1'"), contains('appBuildNumber = 241')));
+    expect(File('web/version.json').readAsStringSync(), allOf(contains('"version": "2.18.1"'), contains('"build": 241'), contains('"fullVersion": "2.18.1+241"')));
+    expect(File('web/rpg_service_worker.js').readAsStringSync(), contains("const VERSION='2.18.1+241';"));
   });
 }

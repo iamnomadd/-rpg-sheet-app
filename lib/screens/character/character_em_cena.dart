@@ -134,38 +134,55 @@ class _GeneralTab extends StatelessWidget {
     required String resourceName,
     required bool secondary,
   }) {
+    final theme = Theme.of(context);
     final value = resourceName.isEmpty ? 0 : (character.resourceValues[resourceName] ?? 0);
     final max = resourceName.isEmpty ? 0 : (character.resourceMaxValues[resourceName] ?? 0);
+    final progress = max <= 0 ? 0.0 : (value / max).clamp(0.0, 1.0);
     final themeId = context.select<AppState, String>((s) => s.themeId);
-    // 2.18.0: o card único de recurso (o mesmo da aba Status).
-    if (resourceName.isNotEmpty) {
-      return ResourceCard(
-        key: ValueKey('general-$keyId'),
-        themeId: themeId,
-        name: resourceName,
-        title: title,
-        value: value,
-        max: max,
-        secondary: secondary,
-        onDecrease: () => onChangeResource(character, resourceName, -1),
-        onIncrease: () => onChangeResource(character, resourceName, 1),
-        onEdit: () => onEditResource(character, resourceName),
-      );
-    }
-    // Sem recurso configurado: só o título e o aviso.
     return Card(
       key: ValueKey('general-$keyId'),
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            ThemedResourceIcon(themeId, title, fallbackIcon: secondary ? Icons.bolt : themedIcon(themeId, 'resources')),
+          // 1.3.98: com texto grande em tela estreita, o "atual / máximo" reduz
+          // (scaleDown) em vez de empurrar a linha para fora do cartão.
+          LayoutBuilder(builder: (context, constraints) => Row(children: [
+            ThemedResourceIcon(themeId, resourceName.isNotEmpty ? resourceName : title, fallbackIcon: secondary ? Icons.bolt : themedIcon(themeId, 'resources')),
             const SizedBox(width: 8),
             Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.bold))),
-          ]),
+            if (resourceName.isNotEmpty) ...[
+              IconButton(
+                tooltip: 'Diminuir',
+                visualDensity: VisualDensity.compact,
+                onPressed: () => onChangeResource(character, resourceName, -1),
+                icon: const Icon(Icons.remove),
+              ),
+              // Reserva: ícone (até 40) + 8 + os dois botões (40 cada) + 40 do nome.
+              _fittedTrailing(constraints, Text('$value / $max', style: theme.textTheme.titleMedium), reserved: 40 + 8 + 80 + 40),
+              IconButton(
+                tooltip: 'Aumentar',
+                visualDensity: VisualDensity.compact,
+                onPressed: () => onChangeResource(character, resourceName, 1),
+                icon: const Icon(Icons.add),
+              ),
+            ],
+          ])),
+          if (resourceName.isEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Nenhum recurso configurado.'),
+          ],
           const SizedBox(height: 8),
-          const Text('Nenhum recurso configurado.'),
-          const SizedBox(height: 8),
+          if (resourceName.isNotEmpty)
+            ResourceBarTapTarget(
+              label: resourceName,
+              onTap: () => onEditResource(character, resourceName),
+              child: _ThemedResourceBar(
+                value: progress,
+                themeId: themeId,
+                secondary: secondary,
+                resourceName: resourceName.isNotEmpty ? resourceName : title,
+              ),
+            ),
         ]),
       ),
     );
