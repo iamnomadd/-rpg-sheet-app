@@ -69,6 +69,20 @@ bool _enabledInPage(WidgetTester tester, int i) {
   return found!.enabled;
 }
 
+/// 2.18.0: o movimento do personagem 2D roda a ~30 quadros por segundo
+/// (LowRateTicker): entre um quadro e outro não há quadro agendado, então
+/// "continua animando" é o valor do movimento mudar com o tempo.
+Future<bool> _characterMoving(WidgetTester tester, {Finder? within}) async {
+  final boundary = find.byKey(const ValueKey('character-2d-boundary'), skipOffstage: false);
+  final scope = within == null ? boundary : find.descendant(of: within, matching: boundary);
+  final builder = find.descendant(of: scope.first, matching: find.byType(AnimatedBuilder), skipOffstage: false).first;
+  final animation = tester.widget<AnimatedBuilder>(builder).listenable as Animation<double>;
+  final before = animation.value;
+  await tester.pump(const Duration(milliseconds: 100));
+  await tester.pump(const Duration(milliseconds: 100));
+  return animation.value != before;
+}
+
 void main() {
   group('D1 — Em Cena (Ações) parada', () {
     testWidgets('sem o personagem 2D: nenhum frame agendado depois de assentar', (tester) async {
@@ -81,7 +95,18 @@ void main() {
     testWidgets('com o personagem 2D na tela: continua animando', (tester) async {
       await _pump(tester);
       await _settle(tester);
-      expect(tester.binding.hasScheduledFrame, isTrue, reason: 'respiração do personagem');
+      expect(await _characterMoving(tester), isTrue, reason: 'respiração do personagem');
+      await _finish(tester);
+    });
+  });
+
+  group('2.18.0 — "reduzir movimento" para o controlador do personagem', () {
+    testWidgets('com "reduzir movimento", nenhum frame agendado (o personagem continua na tela)', (tester) async {
+      await _pump(tester, prefs: {'reduce_animations': true});
+      await _settle(tester);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('character-2d-boundary')), findsOneWidget);
+      expect(tester.binding.hasScheduledFrame, isFalse);
       await _finish(tester);
     });
   });
@@ -103,7 +128,7 @@ void main() {
       await tester.tap(find.text('Em Cena'));
       await _settle(tester);
       expect(_enabledInPage(tester, 0), isTrue);
-      expect(tester.binding.hasScheduledFrame, isTrue, reason: 'o personagem 2D volta a animar');
+      expect(await _characterMoving(tester), isTrue, reason: 'o personagem 2D volta a animar');
       await _finish(tester);
     });
 
@@ -132,7 +157,7 @@ void main() {
       await tester.tap(find.text('Inventário'));
       await _settle(tester);
       expect(leftEnabled(), isTrue);
-      expect(tester.binding.hasScheduledFrame, isTrue, reason: 'o personagem 2D do painel continua animando');
+      expect(await _characterMoving(tester, within: left), isTrue, reason: 'o personagem 2D do painel continua animando');
       await _finish(tester);
     });
 

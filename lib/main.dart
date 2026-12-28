@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -5,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'app/app.dart';
 import 'services/app_state.dart';
 import 'services/error_reporter.dart';
+import 'services/fluidez_service.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,6 +23,8 @@ void main() {
     ErrorReporter.report('platform', error, stack);
     return platformOnError?.call(error, stack) ?? false;
   };
+  // 2.18.0: falha da fluidez nativa (vigia do rpg_fluidez.js), uma vez.
+  unawaited(FluidezService.reportPendingFailure());
   runApp(
     ChangeNotifierProvider(
       create: (_) => AppState()..load(),

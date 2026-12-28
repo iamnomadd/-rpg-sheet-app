@@ -6,6 +6,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
+import '../../widgets/low_rate_ticker.dart';
 
 /// Duração de um ciclo da respiração.
 const paintedBreathPeriod = Duration(milliseconds: 2400);
@@ -39,7 +40,8 @@ class PaintedCriticalBreath extends StatefulWidget {
   State<PaintedCriticalBreath> createState() => _PaintedCriticalBreathState();
 }
 
-class _PaintedCriticalBreathState extends State<PaintedCriticalBreath> with SingleTickerProviderStateMixin {
+// 2.18.0: ~30 quadros por segundo (LowRateTicker), sem mudar o movimento.
+class _PaintedCriticalBreathState extends State<PaintedCriticalBreath> with LowRateTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(vsync: this, duration: paintedBreathPeriod);
 
   @override

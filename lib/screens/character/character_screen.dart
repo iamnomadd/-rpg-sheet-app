@@ -56,6 +56,7 @@ import '../../app/app_precache.dart';
 import '../../widgets/surge_dialog.dart';
 import '../../widgets/filter_swap.dart';
 import '../../services/sheet_source.dart';
+import '../../widgets/low_rate_ticker.dart';
 
 part 'character_status_tab.dart';
 part 'character_em_cena.dart';

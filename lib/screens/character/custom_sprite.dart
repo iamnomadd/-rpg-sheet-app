@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import '../../models/character.dart';
 import '../../services/image_readback.dart';
 import 'custom_sprite_encoder.dart';
+import '../../widgets/low_rate_ticker.dart';
 
 part 'custom_sprite_fit.dart';
 
@@ -283,7 +284,8 @@ class CustomSpriteView extends StatefulWidget {
   State<CustomSpriteView> createState() => _CustomSpriteViewState();
 }
 
-class _CustomSpriteViewState extends State<CustomSpriteView> with SingleTickerProviderStateMixin {
+// 2.18.0: o vento a ~30 quadros por segundo (LowRateTicker), sem mudar o movimento.
+class _CustomSpriteViewState extends State<CustomSpriteView> with LowRateTickerProviderStateMixin {
   late final AnimationController _wind = AnimationController(vsync: this, duration: const Duration(milliseconds: 6600));
   ImageProvider? _provider;
   CustomSpriteBounds? _bounds;
