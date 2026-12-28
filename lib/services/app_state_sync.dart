@@ -237,6 +237,9 @@ mixin _AppStateSync on _AppStateBase {
     // aparelho novo): não envia por cima da nuvem. Com exclusões (por exemplo,
     // a última ficha foi excluída), envia a junção normalmente.
     final blockEmptyUpload = wasLocalEmpty && deletedItems.isEmpty;
+    // Rodada 1: chave de imagens ilegível com as imagens na nuvem: as da
+    // nuvem voltam para o aparelho (e são gravadas).
+    await _restoreUnreadableImagesFromCloud(cloud.payload);
     // 2.18.0: ficha com a chave de imagens ilegível leva as imagens da nuvem.
     final local = _keepCloudImagesOfUnreadable(cloudPayload(), cloud.payload);
     final merged = mergeBackups(local, cloud.payload, localTime: lastLocalChangeUtc, cloudTime: cloud.updatedAt);

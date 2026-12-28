@@ -7,6 +7,7 @@ import 'package:rpg_sheet_app/models/campaign.dart';
 import 'package:rpg_sheet_app/models/character.dart';
 import 'package:rpg_sheet_app/models/rpg_system.dart';
 import 'package:rpg_sheet_app/services/app_state.dart';
+import 'package:rpg_sheet_app/services/sheet_source.dart';
 import 'package:rpg_sheet_app/services/system_renames.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -97,27 +98,50 @@ void main() {
     expect(other.abilityDetails['Sopro']!.containsKey('resource'), isFalse);
   });
 
-  test('fichas de NPC das campanhas seguem as mesmas regras; a ilegível é pulada sem quebrar as outras', () async {
-    final npc = _sheet().toJson()..['id'] = 'npc1';
-    final broken = {'id': 'npc2', 'systemId': 'sys', 'attributes': 'isto não é um mapa', 'extra': 1};
-    final otherSystem = (_sheet().toJson()..['id'] = 'npc3')..['systemId'] = 'outro';
-    final campaign = Campaign(id: 'k', name: 'Campanha', npcSheets: [npc, broken, otherSystem]);
+  // Rodada 1 da revisão: o NPC no formato real do app ({id, name, kind,
+  // source, sheet: {...}}), lido e gravado por CampaignNpcSheetSource.
+  Map<String, dynamic> npcItem(String id, Map<String, dynamic>? sheet) => {
+        'id': id,
+        'name': 'NPC $id',
+        'kind': 'npc',
+        'source': 'custom',
+        if (sheet != null) 'sheet': sheet,
+      };
+
+  test('fichas de NPC (formato real, em sheet) seguem as mesmas regras; sem sheet e ilegível são pulados', () async {
+    final broken = {'id': 'x', 'systemId': 'sys', 'attributes': 'isto não é um mapa'};
+    final campaign = Campaign(id: 'k', name: 'Campanha', npcSheets: [
+      npcItem('npc1', _sheet().toJson()),
+      npcItem('npc2', broken),
+      npcItem('npc3', _sheet().toJson()..['systemId'] = 'outro'),
+      npcItem('npc4', null),
+    ]);
     final state = await _state(campaigns: [campaign]);
     await state.updateSystem(_system(resources: ['PV', 'Energia']), resourceRenames: {'Vida': 'PV'});
     final sheets = state.campaigns.single.npcSheets;
-    expect((sheets[0]['resourceValues'] as Map)['PV'], 8);
-    expect((sheets[0]['resourceValues'] as Map).containsKey('Vida'), isFalse);
-    expect(sheets[1], broken, reason: 'ilegível: fica como está');
-    expect((sheets[2]['resourceValues'] as Map)['Vida'], 8, reason: 'outro sistema: não muda');
+    // Lido pelo mesmo caminho do app.
+    final npc = const CampaignNpcSheetSource(campaignId: 'k', npcId: 'npc1').find(state)!;
+    expect(npc.resourceValues['PV'], 8);
+    // (o fromJson recria 'Vida' padrão ao ler; o salvo não tem mais.)
+    expect((sheets[0]['sheet']['resourceValues'] as Map).containsKey('Vida'), isFalse);
+    expect(npc.abilityDetails['Golpe']!['resource'], 'Energia');
+    // Os outros campos do item ficam.
+    expect(sheets[0]['name'], 'NPC npc1');
+    expect(sheets[0]['kind'], 'npc');
+    expect(sheets[0]['source'], 'custom');
+    expect(sheets[0].containsKey('resourceValues'), isFalse, reason: 'a ficha fica só em sheet');
+    expect(sheets[1]['sheet'], broken, reason: 'ilegível: fica como está');
+    expect((sheets[2]['sheet']['resourceValues'] as Map)['Vida'], 8, reason: 'outro sistema: não muda');
+    expect(sheets[3].containsKey('sheet'), isFalse, reason: 'sem sheet: fica como está');
     expect(state.campaigns.single.updatedAt, isNotNull);
   });
 
-  test('sistema usado por uma ficha de NPC não pode ser excluído', () async {
-    final campaign = Campaign(id: 'k', name: 'Campanha', npcSheets: [_sheet().toJson()..['id'] = 'npc1']);
+  test('sistema usado por uma ficha de NPC (formato real) não pode ser excluído', () async {
+    final campaign = Campaign(id: 'k', name: 'Campanha', npcSheets: [npcItem('npc0', null), npcItem('npc1', _sheet().toJson())]);
     final state = await _state(campaigns: [campaign]);
     expect(await state.deleteSystem('sys'), isFalse);
     expect(state.systems.any((s) => s.id == 'sys'), isTrue);
-    state.campaigns.single.npcSheets.clear();
-    expect(await state.deleteSystem('sys'), isTrue);
+    state.campaigns.single.npcSheets.removeAt(1);
+    expect(await state.deleteSystem('sys'), isTrue, reason: 'NPC sem sheet não segura o sistema');
   });
 }

@@ -200,13 +200,17 @@ class AppState extends _AppStateBase with _AppStateLoad, _AppStateSave, _AppStat
     SharedPreferences? prefs;
     try {
       prefs = await SharedPreferences.getInstance();
-      // 2.18.0: primeiro as imagens (só as que mudaram), depois a lista. Se
-      // alguma imagem não couber, a lista antiga continua valendo.
+      // 2.18.0: primeiro as imagens (só as que mudaram), depois a lista.
+      // Rodada 1: ficha a ficha; imagem que não cabe vai dentro da lista, que
+      // é gravada mesmo assim.
       final charactersBlocked = _saveBlocked.contains('characters');
-      final imagesOk = charactersBlocked || await _writeChangedImages(prefs);
-      final charactersOk = charactersBlocked || (imagesOk && await _writeDataKey(prefs, 'characters'));
+      final written = charactersBlocked ? (images: true, list: true) : await _writeCharacters(prefs);
+      final imagesOk = written.images;
+      final charactersOk = written.list;
+      // Imagem que não coube na chave própria foi junto na lista: com a lista
+      // gravada, nada se perdeu (não conta como falha).
       final results = <bool>[
-        imagesOk,
+        imagesOk || charactersOk,
         charactersOk,
         // 1.3.95: uma lista cuja cópia de segurança não pôde ser guardada no
         // load não é gravada (gravar apagaria os dados originais).
@@ -261,6 +265,7 @@ class AppState extends _AppStateBase with _AppStateLoad, _AppStateSave, _AppStat
   }
 
   /// 2.18.0: grava a lista [key] só se ela mudou desde a última gravação.
+  @override
   Future<bool> _writeDataKey(SharedPreferences prefs, String key) async {
     final value = _dataKeyValue(key);
     if (_writtenLists[key] == value && prefs.get(key) == value) return true;
@@ -526,9 +531,17 @@ abstract class _AppStateBase extends ChangeNotifier {
   /// 2.18.0: texto de cada lista na última gravação (só grava o que mudou).
   final Map<String, String> _writtenLists = {};
 
-  /// 2.18.0: texto das imagens de cada ficha na chave própria (lido ou
-  /// gravado nesta sessão).
-  final Map<String, String> _writtenImages = {};
+  /// 2.18.0: imagens de cada ficha na chave própria (lidas ou gravadas nesta
+  /// sessão).
+  final Map<String, Map<String, String>> _writtenImages = {};
+
+  /// Rodada 1: fichas cujas imagens estão dentro da lista salva (formato
+  /// antigo, ainda não migradas, ou que não couberam na chave própria).
+  final Set<String> _inlineImages = {};
+
+  /// Rodada 1: imagens que não couberam na chave própria nesta abertura (não
+  /// tenta de novo a cada gravação; tenta se mudarem).
+  final Map<String, Map<String, String>> _failedImages = {};
 
   /// 2.18.0: fichas com a chave de imagens ilegível (abrem com o personagem
   /// do tema; a chave fica como está).
@@ -567,4 +580,6 @@ abstract class _AppStateBase extends ChangeNotifier {
   Future<String> syncNow({bool silent, bool automatic});
   Future<int> replaceFromBackup(Map<String, dynamic> data);
   Map<String, dynamic> _keepCloudImagesOfUnreadable(Map<String, dynamic> local, Map<String, dynamic>? cloud);
+  Future<void> _restoreUnreadableImagesFromCloud(Map<String, dynamic>? cloud);
+  Future<bool> _writeDataKey(SharedPreferences prefs, String key);
 }

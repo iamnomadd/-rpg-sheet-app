@@ -10,6 +10,13 @@ part of 'app_state.dart';
 // formato antigo e ele vale (mesmo vazio). Só sem o campo a chave própria é
 // lida. Chave ilegível: a ficha abre com o personagem do tema, a chave fica
 // como está e a sincronização não apaga as imagens da nuvem.
+//
+// Rodada 1 da revisão: a migração (e qualquer gravação de imagens) vai ficha
+// a ficha: grava a chave de uma ficha e regrava a lista já sem as imagens
+// dela antes de passar para a próxima, para precisar só do espaço extra de
+// uma ficha. Se a chave de uma ficha não couber, as imagens dela ficam dentro
+// da lista (formato antigo) e a lista é gravada mesmo assim: falta de espaço
+// para as imagens nunca impede salvar a ficha.
 
 /// Prefixo das chaves com as imagens de cada ficha.
 const characterImagesKeyPrefix = 'character_images_';
@@ -17,19 +24,39 @@ const characterImagesKeyPrefix = 'character_images_';
 /// Chave das imagens da ficha [id].
 String characterImagesKey(String id) => '$characterImagesKeyPrefix$id';
 
-/// JSON da ficha na lista local (sem as imagens).
-Map<String, dynamic> _localCharacterJson(Character c) => c.toJson()..remove('customSpriteImages');
+/// JSON da ficha na lista local: sem as imagens, salvo quando elas ficam
+/// dentro da lista ([withImages], formato antigo).
+Map<String, dynamic> _localCharacterJson(Character c, {bool withImages = false}) {
+  final json = c.toJson();
+  if (!withImages) json.remove('customSpriteImages');
+  return json;
+}
+
+/// Mesmas imagens? Compara os textos já guardados, sem montar JSON (o texto
+/// de cada imagem costuma ser o mesmo objeto, e aí a comparação é imediata).
+bool _sameImages(Map<String, String>? a, Map<String, String> b) {
+  if (a == null || a.length != b.length) return false;
+  for (final MapEntry(:key, :value) in b.entries) {
+    if (a[key] != value) return false;
+  }
+  return true;
+}
 
 mixin _AppStateImages on _AppStateBase {
   /// Lê uma ficha da lista local, com as imagens do formato antigo (campo no
   /// JSON) ou da chave própria.
   Character _parseLocalCharacter(SharedPreferences prefs, Map<String, dynamic> json) {
-    if (json.containsKey('customSpriteImages')) return Character.fromJson(json); // formato antigo
+    if (json.containsKey('customSpriteImages')) {
+      // Formato antigo: as imagens estão na lista (até migrarem).
+      final character = Character.fromJson(json);
+      if (character.customSpriteImages.isNotEmpty) _inlineImages.add(character.id);
+      return character;
+    }
     final id = json['id']?.toString() ?? '';
     final raw = id.isEmpty ? null : prefs.get(characterImagesKey(id));
     if (raw == null) {
       final character = Character.fromJson(json);
-      _writtenImages[character.id] = _emptyImages;
+      _writtenImages[character.id] = const {};
       return character;
     }
     Object? decoded;
@@ -45,40 +72,100 @@ mixin _AppStateImages on _AppStateBase {
       return character;
     }
     final character = Character.fromJson({...json, 'customSpriteImages': decoded});
-    _writtenImages[character.id] = raw as String;
+    _writtenImages[character.id] = Map.of(character.customSpriteImages);
     return character;
   }
 
-  static const _emptyImages = '{}';
-
-  /// Texto das imagens de [c] para a chave própria.
-  String _imagesText(Character c) => c.customSpriteImages.isEmpty ? _emptyImages : jsonEncode(c.customSpriteImages);
-
-  /// Grava as chaves de imagens que mudaram (antes da lista). Devolve false
-  /// se alguma gravação falhou (aí a lista não é gravada: a lista antiga
-  /// continua valendo e nada se perde).
-  Future<bool> _writeChangedImages(SharedPreferences prefs) async {
-    var ok = true;
+  /// Grava as imagens que mudaram e a lista de fichas, ficha a ficha.
+  /// Devolve se todas as imagens foram para as chaves próprias e se a lista
+  /// foi gravada (a lista é gravada mesmo quando alguma imagem não coube:
+  /// essas imagens vão dentro dela).
+  Future<({bool images, bool list})> _writeCharacters(SharedPreferences prefs) async {
+    var imagesOk = true;
     for (final c in characters) {
-      final text = _imagesText(c);
+      final images = c.customSpriteImages;
       // Chave ilegível e nenhuma imagem nova: a chave fica como está.
-      if (_unreadableImages.contains(c.id) && text == _emptyImages) continue;
-      if (_writtenImages[c.id] == text) continue;
-      try {
-        if (text == _emptyImages) {
-          await prefs.remove(characterImagesKey(c.id));
-        } else if (!await _setString(prefs, characterImagesKey(c.id), text)) {
-          ok = false;
-          continue;
-        }
-      } catch (_) {
-        ok = false;
+      if (_unreadableImages.contains(c.id) && images.isEmpty) continue;
+      if (!_inlineImages.contains(c.id) && _sameImages(_writtenImages[c.id], images)) continue;
+      // Estas mesmas imagens já não couberam nesta abertura: continuam na
+      // lista, sem tentar de novo a cada gravação (tenta se mudarem).
+      if (_sameImages(_failedImages[c.id], images)) {
+        imagesOk = false;
         continue;
       }
-      _writtenImages[c.id] = text;
+      final key = characterImagesKey(c.id);
+      if (images.isEmpty) {
+        try {
+          await prefs.remove(key);
+        } catch (_) {
+          imagesOk = false;
+          continue;
+        }
+        _writtenImages[c.id] = const {};
+        _inlineImages.remove(c.id);
+        _unreadableImages.remove(c.id);
+        continue;
+      }
+      var ok = false;
+      try {
+        ok = await _setString(prefs, key, jsonEncode(images));
+      } catch (_) {
+        ok = false;
+      }
+      if (!ok) {
+        // Não coube: as imagens desta ficha ficam dentro da lista.
+        _inlineImages.add(c.id);
+        _failedImages[c.id] = Map.of(images);
+        imagesOk = false;
+        continue;
+      }
+      _writtenImages[c.id] = Map.of(images);
+      _failedImages.remove(c.id);
       _unreadableImages.remove(c.id);
+      final wasInline = _inlineImages.remove(c.id);
+      // Migração: a lista já sem as imagens desta ficha libera o espaço antes
+      // da próxima. Se falhar aqui, a gravação final da lista tenta de novo.
+      if (wasInline) await _writeDataKey(prefs, 'characters');
     }
-    return ok;
+    final listOk = await _writeDataKey(prefs, 'characters');
+    if (listOk) {
+      // Com a lista gravada, as imagens que ficaram dentro dela valem: uma
+      // chave antiga (ou ilegível) dessas fichas não serve mais e sai.
+      for (final id in _inlineImages) {
+        _unreadableImages.remove(id);
+        _writtenImages.remove(id);
+        try {
+          final key = characterImagesKey(id);
+          if (prefs.containsKey(key)) await prefs.remove(key);
+        } catch (_) {}
+      }
+    }
+    return (images: imagesOk, list: listOk);
+  }
+
+  /// Chave de imagens ilegível com as imagens na nuvem: traz as da nuvem para
+  /// o aparelho (e grava), para sair do caminho completo de sincronização.
+  @override
+  Future<void> _restoreUnreadableImagesFromCloud(Map<String, dynamic>? cloud) async {
+    if (_unreadableImages.isEmpty || cloud == null || cloud['characters'] is! List) return;
+    var restored = false;
+    for (final item in cloud['characters'] as List) {
+      if (item is! Map || item['customSpriteImages'] is! Map) continue;
+      final id = item['id']?.toString() ?? '';
+      if (!_unreadableImages.contains(id)) continue;
+      final index = characters.indexWhere((c) => c.id == id);
+      if (index < 0 || characters[index].customSpriteImages.isNotEmpty) continue;
+      Map<String, String> images;
+      try {
+        images = Character.fromJson({'id': id, 'customSpriteImages': item['customSpriteImages']}).customSpriteImages;
+      } catch (_) {
+        continue;
+      }
+      if (images.isEmpty) continue;
+      characters[index].customSpriteImages = images;
+      restored = true;
+    }
+    if (restored) await save(markLocalChange: false);
   }
 
   /// Depois da lista gravada: apaga as chaves das fichas que saíram da lista
@@ -101,6 +188,8 @@ mixin _AppStateImages on _AppStateBase {
     }
     _writtenImages.clear();
     _unreadableImages.clear();
+    _inlineImages.clear();
+    _failedImages.clear();
   }
 
   /// Para o envio: fichas com a chave de imagens ilegível levam as imagens

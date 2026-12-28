@@ -12,7 +12,7 @@ mixin _AppStateSave on _AppStateBase {
 
   String _dataKeyValue(String key) => switch (key) {
         // 2.18.0: sem as imagens (ficam na chave própria de cada ficha).
-        'characters' => jsonEncode(characters.map(_localCharacterJson).toList()),
+        'characters' => jsonEncode([for (final c in characters) _localCharacterJson(c, withImages: _inlineImages.contains(c.id))]),
         'systems' => jsonEncode(systems.map((e) => e.toJson()).toList()),
         'campaigns' => jsonEncode(campaigns.map((e) => e.toJson()).toList()),
         _ => jsonEncode(deletedItems),
@@ -36,7 +36,8 @@ mixin _AppStateSave on _AppStateBase {
       total += AppState._entrySize(key, _dataKeyValue(key));
     }
     for (final MapEntry(:key, value: c) in imageKeys.entries) {
-      if (c.customSpriteImages.isEmpty) continue;
+      // Imagens dentro da lista já contam nela.
+      if (c.customSpriteImages.isEmpty || _inlineImages.contains(c.id)) continue;
       total += AppState._entrySize(key, jsonEncode(c.customSpriteImages));
     }
     return total;
@@ -126,7 +127,6 @@ mixin _AppStateSave on _AppStateBase {
   Future<void> publishExistingShareCodes() async {
     if (_publishedExistingShareCodes) return;
     if (!CloudService.configured && sharedCharacterPublisherOverride == null) return;
-    _publishedExistingShareCodes = true;
     try {
       final override = sharedCharacterPublisherOverride;
       final session = override == null ? await CloudService.ensureSession() : null;
@@ -139,6 +139,9 @@ mixin _AppStateSave on _AppStateBase {
           await CloudService.publishCharacter(session!, snapshot, character.shareCode);
         }
       }
+      // Rodada 1: só marca depois de dar certo (falha de rede tenta de novo
+      // na próxima chamada, não só na próxima abertura).
+      _publishedExistingShareCodes = true;
     } catch (_) {}
   }
 
@@ -207,13 +210,17 @@ mixin _AppStateSave on _AppStateBase {
     for (final campaign in campaigns) {
       var changed = false;
       for (var i = 0; i < campaign.npcSheets.length; i++) {
-        final raw = campaign.npcSheets[i];
-        if (raw['systemId'] != system.id) continue;
+        // Cada NPC é {id, name, kind, source, sheet: {...}}: a ficha (com o
+        // systemId) fica em 'sheet'.
+        final npc = campaign.npcSheets[i];
+        final raw = npc['sheet'];
+        if (raw is! Map || raw['systemId'] != system.id) continue;
         try {
           final sheet = applySystemToSheet(Character.fromJson(Map<String, dynamic>.from(raw)), system,
               attributeRenames: attributeRenames, skillRenames: skillRenames, resourceRenames: resourceRenames, sectionRenames: sectionRenames);
           sheet.updatedAt = now;
-          campaign.npcSheets[i] = {...raw, ...sheet.toJson()};
+          // Mapa novo no item (os outros campos do item ficam).
+          campaign.npcSheets[i] = {...npc, 'sheet': {...Map<String, dynamic>.from(raw), ...sheet.toJson()}};
           changed = true;
         } catch (_) {
           // Ilegível: não quebra as outras.
@@ -253,7 +260,7 @@ mixin _AppStateSave on _AppStateBase {
     if (id == 'generic') return false;
     if (characters.any((c) => c.systemId == id)) return false;
     // 2.18.0: sistema usado por uma ficha de NPC também não sai.
-    if (campaigns.any((k) => k.npcSheets.any((npc) => npc['systemId'] == id))) return false;
+    if (campaigns.any((k) => k.npcSheets.any((npc) => npc['sheet'] is Map && (npc['sheet'] as Map)['systemId'] == id))) return false;
     if (systems.any((s) => s.id == id)) _recordDeletion('system', id);
     systems.removeWhere((s) => s.id == id);
     await save();

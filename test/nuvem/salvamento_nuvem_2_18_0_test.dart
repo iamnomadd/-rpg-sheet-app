@@ -6,6 +6,7 @@
 // A nuvem é simulada com um MockClient (http.runWithClient).
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -131,23 +132,29 @@ void main() {
       expect(state.characters.single.customSpriteImages, isEmpty);
     });
 
-    test('espaço acabando no meio: a lista antiga (com o campo) fica e nada se perde', () async {
+    // Rodada 1 da revisão: a imagem que não cabe na chave própria vai dentro
+    // da lista, e a lista é gravada mesmo assim (antes, a lista antiga ficava
+    // e a mudança não era salva).
+    test('espaço acabando na chave: as imagens novas vão dentro da lista e nada se perde', () async {
       final state = await _open({'characters': jsonEncode([_sheet('p1', 'Ana', images: _images())])});
       state.characters.single.customSpriteImages = _images('novo');
+      state.characters.single.resourceValues['Vida'] = 4;
       state.writeStringOverride = (key, value) async {
         if (key.startsWith(characterImagesKeyPrefix)) throw Exception('QuotaExceededError');
         final prefs = await SharedPreferences.getInstance();
         return prefs.setString(key, value);
       };
       await state.updateCharacter(state.characters.single);
-      expect(state.lastSaveFailed, isTrue);
+      expect(state.lastSaveFailed, isFalse, reason: 'a lista foi gravada: nada se perdeu');
       final prefs = await SharedPreferences.getInstance();
       final list = jsonDecode(prefs.getString('characters')!) as List;
-      expect((list.single as Map)['customSpriteImages'], _images(), reason: 'a lista antiga não foi regravada');
+      expect((list.single as Map)['customSpriteImages'], _images('novo'), reason: 'as imagens vão dentro da lista');
+      expect(prefs.containsKey(characterImagesKey('p1')), isFalse);
       state.writeStringOverride = null;
       final reopened = AppState();
       await reopened.load();
-      expect(reopened.characters.single.customSpriteImages, _images());
+      expect(reopened.characters.single.customSpriteImages, _images('novo'));
+      expect(reopened.characters.single.resourceValues['Vida'], 4);
     });
 
     test('chave ilegível: abre com o personagem do tema e a chave não é apagada', () async {
@@ -434,6 +441,155 @@ void main() {
       await state.publishExistingShareCodes();
       expect(sent, hasLength(1));
       expect(sent.single.containsKey('customSpriteImages'), isFalse, reason: 'acima do limite vai sem as imagens');
+    });
+  });
+
+  // Rodada 1 da revisão (ALTO 1): espaço total limitado, como o localStorage.
+  group('migração com espaço limitado', () {
+    Map<String, String> big(String tag, int chars) => {
+          for (final pose in ['normal', 'agony', 'critical', 'incapacitated']) pose: 'data:image/png;base64,$tag${'A' * (chars ~/ 4)}',
+        };
+
+    /// Grava respeitando um limite total (soma dos textos guardados).
+    Future<bool> Function(String, String) limited(int limit, {List<String>? writes}) => (key, value) async {
+          final prefs = await SharedPreferences.getInstance();
+          var used = 0;
+          for (final k in prefs.getKeys()) {
+            if (k == key) continue;
+            final v = prefs.get(k);
+            used += k.length + (v is String ? v.length : 8);
+          }
+          if (used + key.length + value.length > limit) throw Exception('QuotaExceededError');
+          writes?.add(key);
+          return prefs.setString(key, value);
+        };
+
+    int usage(SharedPreferences prefs) => prefs.getKeys().fold(0, (sum, k) {
+          final v = prefs.get(k);
+          return sum + k.length + (v is String ? v.length : 8);
+        });
+
+    test('4 fichas de 650 KB no formato antigo: migram ficha a ficha e a mudança de vida fica salva', () async {
+      final sheets = [for (var i = 1; i <= 4; i++) _sheet('p$i', 'Ficha $i', images: big('$i', 650000))];
+      final state = await _open({'characters': jsonEncode(sheets)});
+      final prefs = await SharedPreferences.getInstance();
+      // Cabe o formato antigo mais o espaço de UMA ficha (não o de todas).
+      final limit = usage(prefs) + 700000;
+      final writes = <String>[];
+      state.writeStringOverride = limited(limit, writes: writes);
+      state.characters.first.resourceValues['Vida'] = 3;
+      await state.updateCharacter(state.characters.first);
+      expect(state.lastSaveFailed, isFalse);
+      // Uma chave por vez, com a lista regravada entre elas.
+      final keys = writes.where((k) => k.startsWith(characterImagesKeyPrefix)).toList();
+      expect(keys, [for (var i = 1; i <= 4; i++) characterImagesKey('p$i')]);
+      for (var i = 1; i < 4; i++) {
+        final between = writes.sublist(writes.indexOf(keys[i - 1]) + 1, writes.indexOf(keys[i]));
+        expect(between, contains('characters'), reason: 'a lista sai das imagens antes da próxima ficha');
+      }
+      expect(usage(prefs), lessThanOrEqualTo(limit));
+      state.writeStringOverride = null;
+      final reopened = AppState();
+      await reopened.load();
+      expect(reopened.characters.first.resourceValues['Vida'], 3);
+      for (var i = 0; i < 4; i++) {
+        expect(reopened.characters[i].customSpriteImages, big('${i + 1}', 650000));
+      }
+      final list = jsonDecode(prefs.getString('characters')!) as List;
+      expect(list.every((c) => !(c as Map).containsKey('customSpriteImages')), isTrue, reason: 'todas migraram');
+    });
+
+    test('3 fichas de 1.200 KB e espaço para nenhuma chave: a lista é gravada com as imagens dentro', () async {
+      final sheets = [for (var i = 1; i <= 3; i++) _sheet('p$i', 'Ficha $i', images: big('$i', 1200000))];
+      final state = await _open({'characters': jsonEncode(sheets)});
+      final prefs = await SharedPreferences.getInstance();
+      final limit = usage(prefs) + 50000;
+      state.writeStringOverride = limited(limit);
+      state.characters[1].resourceValues['Vida'] = 7;
+      await state.updateCharacter(state.characters[1]);
+      expect(state.lastSaveFailed, isFalse, reason: 'a lista foi gravada');
+      expect(prefs.getKeys().where((k) => k.startsWith(characterImagesKeyPrefix)), isEmpty, reason: 'nenhuma chave parcial fica');
+      // Próxima gravação não tenta de novo as mesmas imagens.
+      final writes = <String>[];
+      state.writeStringOverride = limited(limit, writes: writes);
+      state.characters[1].resourceValues['Vida'] = 6;
+      await state.updateCharacter(state.characters[1]);
+      expect(writes.where((k) => k.startsWith(characterImagesKeyPrefix)), isEmpty);
+      expect(writes, contains('characters'));
+      state.writeStringOverride = null;
+      final reopened = AppState();
+      await reopened.load();
+      expect(reopened.characters[1].resourceValues['Vida'], 6);
+      for (var i = 0; i < 3; i++) {
+        expect(reopened.characters[i].customSpriteImages, big('${i + 1}', 1200000));
+      }
+    });
+
+    test('sem mudança nas imagens, gravar de novo não regrava a chave nem monta o JSON das imagens', () async {
+      final state = await _open({
+        'characters': jsonEncode([_sheet('p1', 'Ana', images: _images(), withField: false)]),
+        characterImagesKey('p1'): jsonEncode(_images()),
+      });
+      final writes = <String>[];
+      state.writeStringOverride = (key, value) async {
+        writes.add(key);
+        return (await SharedPreferences.getInstance()).setString(key, value);
+      };
+      // Mapa novo com os mesmos textos (como depois de uma cópia da ficha).
+      state.characters.single.customSpriteImages = Map.of(_images());
+      state.characters.single.resourceValues['Vida'] = 2;
+      await state.updateCharacter(state.characters.single);
+      expect(writes.where((k) => k.startsWith(characterImagesKeyPrefix)), isEmpty);
+      expect(writes, contains('characters'));
+      final src = File('lib/services/app_state_images.dart').readAsStringSync();
+      final writer = src.substring(src.indexOf('_writeCharacters('), src.indexOf('_restoreUnreadableImagesFromCloud('));
+      expect(RegExp(r'jsonEncode\(').allMatches(writer).length, 1, reason: 'só ao gravar uma chave');
+    });
+  });
+
+  // Rodada 1 da revisão (BAIXO 2 e 3).
+  group('ajustes da revisão', () {
+    test('chave ilegível e imagens na nuvem: as imagens voltam para o aparelho e a próxima sincronização é leve', () async {
+      final cloud = _Cloud()..otherDeviceUploads({
+        'backupSchema': 5,
+        'characters': [_sheet('p1', 'Ana', images: _images())..['updatedAt'] = '2026-01-01T00:00:00.000Z'],
+        'systems': <Object>[],
+        'campaigns': <Object>[],
+        'deletedItems': <Object>[],
+      });
+      await http.runWithClient(() async {
+        final state = await _open({
+          ..._session,
+          'characters': jsonEncode([_sheet('p1', 'Ana', withField: false)..['updatedAt'] = '2026-01-01T00:00:00.000Z']),
+          characterImagesKey('p1'): '{ilegível',
+        });
+        await state.syncNow(silent: true);
+        expect(state.characters.single.customSpriteImages, _images());
+        final prefs = await SharedPreferences.getInstance();
+        expect(jsonDecode(prefs.getString(characterImagesKey('p1'))!), _images(), reason: 'gravadas no aparelho');
+        final fullBefore = cloud.fullGets;
+        await state.syncNow(silent: true);
+        expect(cloud.fullGets, fullBefore, reason: 'sem chave ilegível: caminho leve');
+        expect(cloud.lightGets, greaterThan(0));
+        final reopened = AppState();
+        await reopened.load();
+        expect(reopened.characters.single.customSpriteImages, _images());
+      }, cloud.client);
+    });
+
+    test('publishExistingShareCodes: falha de rede tenta de novo na próxima chamada; depois de dar certo, não repete', () async {
+      final state = await _open({'characters': jsonEncode([_sheet('p1', 'Ana')..['shareCode'] = 'ABC123'])});
+      var calls = 0;
+      var fail = true;
+      state.sharedCharacterPublisherOverride = (snapshot, code) async {
+        calls++;
+        if (fail) throw http.ClientException('sem rede');
+      };
+      await state.publishExistingShareCodes();
+      fail = false;
+      await state.publishExistingShareCodes();
+      await state.publishExistingShareCodes();
+      expect(calls, 2);
     });
   });
 }
