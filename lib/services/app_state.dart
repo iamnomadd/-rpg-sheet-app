@@ -16,6 +16,7 @@ import 'character_publish_queue.dart';
 import 'cloud_service.dart';
 import 'error_reporter.dart';
 import 'safe_items.dart';
+import 'system_renames.dart';
 
 part 'app_state_load.dart';
 part 'app_state_save.dart';
